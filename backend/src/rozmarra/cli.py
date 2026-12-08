@@ -34,6 +34,9 @@ model_app = typer.Typer(help="Train and evaluate the prediction models.", no_arg
 demo_app = typer.Typer(
     help="Prepare the demo patients and their saved results.", no_args_is_help=True
 )
+research_app = typer.Typer(
+    help="Run the exploratory research tests G1 to G3 on the open data.", no_args_is_help=True
+)
 ehr_app = typer.Typer(
     help="Create synthetic health records in FHIR R4 format.", no_args_is_help=True
 )
@@ -44,6 +47,7 @@ app.add_typer(twin_app, name="twin")
 app.add_typer(synth_app, name="synth")
 app.add_typer(model_app, name="model")
 app.add_typer(demo_app, name="demo")
+app.add_typer(research_app, name="research")
 
 
 class Dataset(StrEnum):
@@ -231,6 +235,45 @@ def model_sensitivity(
         f"{low:.0%} of the fasting episodes. The E1 model reached an AUROC of "
         f"{result['e1']['auroc']} and an AUPRC of {result['e1']['auprc']} on the test group."
     )
+
+
+@research_app.command("g1")
+def research_g1(
+    workers: int = typer.Option(6, help="The number of people to process at once."),
+    draws: int = typer.Option(1000, help="The number of parameter draws for each day."),
+) -> None:
+    """Test G1: whether the twin's band for the daily lowest glucose covers the real value."""
+    from rozmarra.research.g1 import run
+
+    result = run(workers=workers, draws=draws)
+    typer.echo(
+        f"G1 is {result['status']}. The report is in reports/research/g1.md. "
+        "This test on open data is exploratory."
+    )
+
+
+@research_app.command("g2")
+def research_g2() -> None:
+    """Test G2: whether the twin adds warning of low blood sugar beyond the glucose readings."""
+    import warnings
+
+    from rozmarra.research.g2 import run
+
+    warnings.filterwarnings("ignore")
+    result = run()
+    typer.echo(
+        f"G2 is {result['status']}. The report is in reports/research/g2.md. "
+        "This test on open data is exploratory."
+    )
+
+
+@research_app.command("g3-pairs")
+def research_g3_pairs() -> None:
+    """Count the day pairs with a dose change that test G3 would need."""
+    from rozmarra.research.g3 import run
+
+    run()
+    typer.echo("The G3 pair count is in reports/research/g3_pairs.md.")
 
 
 @ehr_app.command("generate")

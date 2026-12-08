@@ -36,3 +36,10 @@ def test_a_command_that_is_not_built_says_so_and_fails():
     result = runner.invoke(demo, [])
     assert result.exit_code == 1
     assert "not built yet" in result.output
+
+
+def test_research_group_lists_the_exploratory_tests():
+    result = runner.invoke(app, ["research", "--help"], env={"COLUMNS": "200"})
+    assert result.exit_code == 0
+    for name in ("g1", "g2", "g3-pairs"):
+        assert name in result.output
