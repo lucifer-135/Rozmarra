@@ -5,7 +5,7 @@
   comparison on the validation patients of the training group (never the test group)
   showed better results with stronger regularisation: 15 leaves, at least 200 time points
   in each leaf, 60% of the features for each tree and an L2 penalty of 5.
-- The training patients are split 80/20 by patient. The model learns on the 80% part.
+- The training patients are split 80/20 by person. The model learns on the 80% part.
   Isotonic regression calibrates the probabilities on the 20% part.
 - Two alert thresholds come from the calibrated probabilities on the 20% part: the first
   detects 80% of the positive time points, and the second is the point where sensitivity
@@ -27,6 +27,7 @@ from sklearn.isotonic import IsotonicRegression
 
 from rozmarra.config import MODELS_DIR, RANDOM_SEED
 from rozmarra.ml.alerts import threshold_for_events
+from rozmarra.synth.split import person_of
 
 LGB_SETTINGS = dict(
     n_estimators=300,
@@ -67,13 +68,18 @@ def alert_risk_word(chance: float, alert_threshold: float) -> str:
 def split_patients(
     patients: pd.Series, share: float = VALIDATION_SHARE, seed: int = RANDOM_SEED
 ) -> tuple[np.ndarray, np.ndarray]:
-    """Return masks for the fitting part and the validation part, split by patient."""
-    unique = np.array(sorted(patients.unique()))
+    """Return masks for the fitting part and the validation part, split by person.
+
+    Two recording periods of one person stay on the same side, so calibration and the
+    alert levels are never chosen on a person whom the model has already seen.
+    """
+    persons = patients.map(person_of)
+    unique = np.array(sorted(persons.unique()))
     rng = np.random.default_rng(seed)
     validation = set(
         rng.choice(unique, size=max(1, int(round(share * len(unique)))), replace=False)
     )
-    is_validation = patients.isin(validation).to_numpy()
+    is_validation = persons.isin(validation).to_numpy()
     return ~is_validation, is_validation
 
 

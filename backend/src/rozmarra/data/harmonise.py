@@ -8,6 +8,9 @@ The format follows docs/techstack.md, Section 4.1:
 
 The open datasets shift their dates for privacy, so Rozmarra uses the time of day
 and the day number, not the calendar date. Rozmarra never fills a gap in the data.
+
+Each row carries its source: "real_open" for the open datasets, and "restricted_hospital"
+for records from a partner hospital, which no file export may write.
 """
 
 from __future__ import annotations
@@ -33,6 +36,33 @@ TIMESERIES_COLUMNS = [
 EVENT_COLUMNS = ["patient_id", "start", "end", "event_type", "details"]
 
 REAL_OPEN = "real_open"
+# Records from a partner hospital. Only aggregate tables may leave the hospital, so every
+# file export of per-patient detail refuses this source (see refuse_restricted_export).
+RESTRICTED_HOSPITAL = "restricted_hospital"
+SOURCES = (REAL_OPEN, RESTRICTED_HOSPITAL)
+
+
+class RestrictedExportError(PermissionError):
+    """A file with per-patient detail would be written from restricted hospital data."""
+
+
+def check_source(source: str) -> str:
+    """Return the source label, or stop when it is not one of the known labels."""
+    if source not in SOURCES:
+        raise ValueError(
+            f'The source "{source}" is not known. Use one of these: {", ".join(SOURCES)}.'
+        )
+    return source
+
+
+def refuse_restricted_export(sources: Iterable[str], what: str) -> None:
+    """Stop before a file is written when any of its records comes from restricted data."""
+    if RESTRICTED_HOSPITAL in {str(source) for source in sources}:
+        raise RestrictedExportError(
+            f"Rozmarra does not write {what} from restricted hospital data, because only "
+            "aggregate tables may leave the hospital. The module rozmarra.research.g5 gives "
+            "the aggregate tables."
+        )
 
 
 def long_signal(
@@ -45,6 +75,7 @@ def long_signal(
     dataset: str,
     device: str,
     timezone: str,
+    source: str = REAL_OPEN,
 ) -> pd.DataFrame:
     """Build rows of the time-series table for one signal, without the missing readings."""
     frame = pd.DataFrame({"timestamp_local": pd.to_datetime(times), "value": values})
@@ -54,7 +85,7 @@ def long_signal(
     frame["timezone"] = timezone
     frame["signal"] = signal
     frame["unit"] = unit
-    frame["source"] = REAL_OPEN
+    frame["source"] = check_source(source)
     frame["dataset"] = dataset
     frame["device"] = device
     return frame[TIMESERIES_COLUMNS]

@@ -11,7 +11,8 @@
   alert in the hour before them, the median warning time, and false alerts per patient per
   day. An alert is not repeated within 30 minutes unless the chance rises by 10 percentage
   points (ml/alerts.py). Alert level A detects 80% of the events of the validation patients.
-- Confidence intervals: 95% intervals from bootstrap samples drawn by patient.
+- Confidence intervals: 95% intervals from bootstrap samples drawn by person, so two
+  recording periods of one person are always drawn together.
 - Baselines: the last glucose value, a straight-line trend, the IDF-DAR score alone, a model
   that uses only CGM data, and the twin alone. The ablation study compares models that use
   one data stream each with the model that uses all streams.
@@ -39,6 +40,7 @@ from rozmarra.ml.features import (
     WEARABLE_FEATURES,
 )
 from rozmarra.ml.train import TrainedModel, fit_model
+from rozmarra.synth.split import person_of
 
 BOOTSTRAPS = 1000
 BOOTSTRAPS_SMALL = 200
@@ -133,10 +135,19 @@ def calibration_curve(y: np.ndarray, p: np.ndarray, bins: int = 10) -> list[dict
     return rows
 
 
+def person_groups(frame: pd.DataFrame) -> dict:
+    """The row positions of each person in a table with a patient_id column.
+
+    Two ShanghaiT2DM recording periods of one person are not independent, so a bootstrap
+    sample always draws them together.
+    """
+    return frame.groupby(frame["patient_id"].map(person_of).to_numpy()).indices
+
+
 def bootstrap(frame: pd.DataFrame, metric_fn, n: int, seed: int = RANDOM_SEED) -> dict:
-    """95% intervals of each metric from bootstrap samples drawn by patient."""
+    """The 95% intervals of each metric from bootstrap samples drawn by person."""
     rng = np.random.default_rng(seed)
-    groups = frame.groupby("patient_id").indices
+    groups = person_groups(frame)
     keys = list(groups)
     results: dict[str, list[float]] = {}
     for _ in range(n):
@@ -188,11 +199,11 @@ def bootstrap_with_events(
     n: int,
     seed: int = RANDOM_SEED,
 ) -> dict:
-    """Bootstrap by patient. Alerts within a patient do not change when patients are
-    resampled, so the event counts of each patient are computed once and then summed."""
+    """Bootstrap by person. Alerts within a person do not change when persons are
+    resampled, so each person's event counts are computed once and then summed."""
     alert = raise_alerts(frame, p, threshold)
     runs = event_runs(frame, y, step)
-    groups = frame.groupby("patient_id").indices
+    groups = person_groups(frame)
     keys = list(groups)
     counts = {}
     for key in keys:

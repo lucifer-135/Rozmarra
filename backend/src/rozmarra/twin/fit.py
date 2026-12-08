@@ -15,8 +15,13 @@
 - Uncertainty: the covariance of the log parameters comes from the Jacobian of the fit
   (a Laplace approximation).
 
-The forecasts in the fit report use the meals and doses recorded in the data, in the
-same way that a fasting plan provides them.
+The forecasts in the fit report use only the meals and doses recorded at or before each
+forecast start, which is what a real system would know at that time.
+
+Missing inputs: for the open datasets, a missing eGFR, body weight or fasting insulin takes
+a population default, and a patient may have no meals or doses. Restricted hospital records
+must carry their meals with carbohydrates, their doses and their eGFR, and the loading stops
+with IncompleteRecordError when any of them is missing.
 """
 
 from __future__ import annotations
@@ -29,11 +34,12 @@ import numpy as np
 import pandas as pd
 from scipy.optimize import least_squares
 
+from rozmarra.data.harmonise import REAL_OPEN, RESTRICTED_HOSPITAL, check_source
 from rozmarra.fasting.meals import FoodCategory
 from rozmarra.medicines import MedicineClass, get_medicine
 from rozmarra.twin import model
 from rozmarra.twin.medicines import Dose, Meal, meal_appearance
-from rozmarra.twin.model import FITTED, Parameters
+from rozmarra.twin.model import Parameters, fitted_parameters
 from rozmarra.twin.simulate import build_forcing
 from rozmarra.twin.solver import integrate
 
@@ -69,6 +75,7 @@ class PatientData:
     cr_factor: float
     fasting_glucose: float | None
     split_minute: int = 0
+    source: str = REAL_OPEN
 
     @property
     def takes_secretagogue(self) -> bool:
@@ -121,6 +128,7 @@ class TwinFit:
     log_mean: list[float]
     log_cov: list[list[float]]
     metrics: dict = field(default_factory=dict)
+    source: str = REAL_OPEN
 
     def to_json(self) -> dict:
         return self.__dict__.copy()
@@ -144,10 +152,43 @@ def meal_category(details: dict) -> FoodCategory:
     return FoodCategory.MIXED
 
 
+class IncompleteRecordError(ValueError):
+    """A restricted record lacks an input that the twin needs, so the twin is not fitted."""
+
+
+def _require_recorded_inputs(
+    pid: str, meals: list[Meal], meals_with_carbs: int, doses: list[Dose], egfr
+) -> None:
+    """Stop when a restricted record would need a default meal, dose list or eGFR.
+
+    Hospital CGM exports often carry no meal logs or dose times. Filling them in would make
+    the fit of a hospital record mostly invented, so the fit is refused instead.
+    """
+    missing = []
+    if not meals:
+        missing.append("no meals")
+    elif meals_with_carbs < len(meals):
+        missing.append("meals without recorded carbohydrates")
+    if not doses:
+        missing.append("no doses with their times")
+    if egfr is None or pd.isna(egfr):
+        missing.append("no eGFR")
+    if missing:
+        listed = missing[-1]
+        if len(missing) > 1:
+            listed = ", ".join(missing[:-1]) + " and " + listed
+        raise IncompleteRecordError(
+            f"The record {pid} comes from restricted hospital data and has {listed}. Rozmarra "
+            "does not fill these inputs with defaults for hospital data, so it does not fit a "
+            "twin to this record."
+        )
+
+
 def load_patient(
     patient: pd.Series, timeseries: pd.DataFrame, events: pd.DataFrame
 ) -> PatientData | None:
     pid = patient["patient_id"]
+    source = check_source(str(patient.get("source", REAL_OPEN)))
     cgm = timeseries[(timeseries["patient_id"] == pid) & (timeseries["signal"] == "glucose_cgm")]
     cgm = cgm.sort_values("timestamp_local")
     if len(cgm) < 100:
@@ -177,6 +218,8 @@ def load_patient(
             )
         elif kind in {"insulin", "medicine"} and d.get("route") in {"subcutaneous", "oral"}:
             doses.append(Dose(float(minute), d["name"], float(d["dose"])))
+    if source == RESTRICTED_HOSPITAL:
+        _require_recorded_inputs(pid, meals, len(recorded), doses, patient.get("egfr"))
 
     mets = np.ones(minutes)
     activity = timeseries[(timeseries["patient_id"] == pid) & (timeseries["signal"] == "mets")]
@@ -207,6 +250,7 @@ def load_patient(
         egfr=number("egfr", 90.0),
         cr_factor=model.CR_REDUCED if years > 15 else 1.0,
         fasting_glucose=number("fasting_glucose_mg_dl", float("nan")),
+        source=source,
     )
     days = sorted({(start + pd.Timedelta(minutes=int(m))).date() for m in data.cgm_minute})
     n_fit = int(np.ceil(FIT_SHARE * len(days)))
@@ -302,6 +346,11 @@ class WindowSimulator:
     def __init__(self, data: PatientData, base: Parameters, cyp_factor: float = 1.0):
         self.data = data
         self.base = base
+        self.cyp_factor = cyp_factor
+        self._meals = sorted(data.meals, key=lambda m: m.minute)
+        self._doses = sorted(data.doses, key=lambda d: d.minute)
+        self._meal_minutes = np.array([m.minute for m in self._meals], dtype=float)
+        self._dose_minutes = np.array([d.minute for d in self._doses], dtype=float)
         self.forcing = build_forcing(
             data.meals, data.doses, data.minutes, data.body_weight, cyp_factor, data.mets
         )
@@ -317,6 +366,15 @@ class WindowSimulator:
     def parameters(self, values: dict[str, np.ndarray]) -> Parameters:
         return model.calibrate_production(self.base.with_fitted(values), self.morning)
 
+    def _simulate(self, p: Parameters, windows: Windows, shared: model.Forcing) -> np.ndarray:
+        K, W = len(p.P0), len(windows)
+        batch = repeat_parameters(p, W)
+        g0 = np.tile(windows.g0, K)
+        slope = np.tile(windows.slope, K)
+        start = model.trend_matched_start(batch, g0, slope, shared.column(0))
+        G = integrate(*start, batch, shared).G
+        return G.reshape(K, W, windows.length + 1)
+
     def run(self, values: dict[str, np.ndarray], windows: Windows) -> np.ndarray:
         """Return simulated glucose with the shape (K, W, L + 1)."""
         p = self.parameters(values)
@@ -327,12 +385,49 @@ class WindowSimulator:
         index = windows.starts[:, None] + np.arange(windows.length)[None, :]
         shared = self.forcing.windows(windows.starts, windows.length).tiled(K)
         shared.ra = ra[:, index].reshape(K * W, windows.length)
-        batch = repeat_parameters(p, W)
-        g0 = np.tile(windows.g0, K)
-        slope = np.tile(windows.slope, K)
-        start = model.trend_matched_start(batch, g0, slope, shared.column(0))
-        G = integrate(*start, batch, shared).G
-        return G.reshape(K, W, windows.length + 1)
+        return self._simulate(p, windows, shared)
+
+    def run_past(self, values: dict[str, np.ndarray], windows: Windows) -> np.ndarray:
+        """Simulate windows using only meals, doses and activity known at each start."""
+        p = self.parameters(values)
+        K, W = len(p.P0), len(windows)
+        if W == 0:
+            return np.empty((K, 0, windows.length + 1))
+        rows_by_key: dict[tuple[int, int], list[int]] = {}
+        for row, start in enumerate(windows.starts):
+            key = (
+                int(np.searchsorted(self._meal_minutes, int(start), side="right")),
+                int(np.searchsorted(self._dose_minutes, int(start), side="right")),
+            )
+            rows_by_key.setdefault(key, []).append(row)
+        fields = {n: np.empty((K, W, windows.length)) for n in model.Forcing.FIELDS}
+        for (n_meals, n_doses), group_rows in rows_by_key.items():
+            rows = np.array(group_rows)
+            starts = windows.starts[rows]
+            first = int(starts.min())
+            size = int(starts.max()) - first + windows.length
+            forcing = build_forcing(
+                [Meal(m.minute - first, m.carbs_g, m.category) for m in self._meals[:n_meals]],
+                [Dose(d.minute - first, d.name, d.amount) for d in self._doses[:n_doses]],
+                size,
+                self.data.body_weight,
+                self.cyp_factor,
+                np.ones(size),
+                p.k_abs_factor,
+                p.meal_factor,
+                # The count before the first known meal must continue the timeline from minute 0.
+                before_start_min=600 + first,
+            )
+            index = (starts - first)[:, None] + np.arange(windows.length)[None, :]
+            for n in model.Forcing.FIELDS:
+                arr = np.broadcast_to(np.atleast_2d(getattr(forcing, n)), (K, forcing.length))
+                fields[n][:, rows, :] = arr[:, index]
+        # Activity after the forecast start is unknown, so only the first minute keeps it.
+        fields["mets"][:, :, 0] = self.data.mets[windows.starts]
+        shared = model.Forcing(
+            *(fields[n].reshape(K * W, windows.length) for n in model.Forcing.FIELDS)
+        )
+        return self._simulate(p, windows, shared)
 
 
 def repeat_parameters(p: Parameters, copies: int) -> Parameters:
@@ -349,6 +444,7 @@ def repeat_parameters(p: Parameters, copies: int) -> Parameters:
         "meal_factor",
         "gamma_su",
         "cr_factor",
+        "clearance_factor",
         "P0",
     ):
         array = np.atleast_1d(getattr(p, name))
@@ -432,9 +528,13 @@ def twin_simulator(data: PatientData) -> WindowSimulator:
     return WindowSimulator(data, base)
 
 
-def build_problem(data: PatientData) -> FitProblem:
+def build_problem(data: PatientData, centres: dict[str, float] | None = None) -> FitProblem:
+    """The fit of one patient. Other prior centres (model.prior_centres) can replace the
+    current ones, for example centres taken only from the training folds."""
     simulator = twin_simulator(data)
-    chosen = [p for p in FITTED if p.name != "gamma_su" or data.takes_secretagogue]
+    chosen = [
+        p for p in fitted_parameters(centres) if p.name != "gamma_su" or data.takes_secretagogue
+    ]
     sd = []
     for p in chosen:
         # Meals in CGMacros have recorded carbohydrates, so the meal-size factor stays closer to 1.
@@ -450,8 +550,10 @@ def build_problem(data: PatientData) -> FitProblem:
     )
 
 
-def fit_patient(data: PatientData, max_evaluations: int = 30) -> TwinFit | None:
-    problem = build_problem(data)
+def fit_patient(
+    data: PatientData, max_evaluations: int = 30, centres: dict[str, float] | None = None
+) -> TwinFit | None:
+    problem = build_problem(data, centres)
     if len(problem.windows) < 2:
         return None
     result = least_squares(
@@ -487,6 +589,7 @@ def fit_patient(data: PatientData, max_evaluations: int = 30) -> TwinFit | None:
         fitted=values,
         log_mean=theta.tolist(),
         log_cov=cov.tolist(),
+        source=data.source,
     )
     fit.metrics = evaluate_fit(data, problem, values)
     fit.metrics["optimiser_evaluations"] = int(result.nfev)
@@ -532,7 +635,7 @@ def forecast_pairs(
 ) -> dict[int, dict[str, np.ndarray]]:
     """The measured value and each forecast of it, for every horizon with readings."""
     arrays = {k: np.array([v]) for k, v in values.items()}
-    G = simulator.run(arrays, forecasts)[0]
+    G = simulator.run_past(arrays, forecasts)[0]
     pairs = {}
     for horizon in FORECAST_HORIZONS:
         hit = (forecasts.offsets == horizon) & forecasts.mask

@@ -16,8 +16,8 @@ app = typer.Typer(
     name="rozmarra",
     help=(
         "Rozmarra is a digital twin that predicts low and high blood sugar during religious "
-        "fasting for people with Type 2 Diabetes. Rozmarra supports clinical decisions. "
-        "It does not replace the judgement of a doctor."
+        "fasting for people with Type 2 Diabetes. Rozmarra is a research prototype, not for "
+        "the care of any person."
     ),
     no_args_is_help=True,
     add_completion=False,

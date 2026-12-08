@@ -17,6 +17,7 @@ Changes to the starting design in docs/techstack.md:
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from dataclasses import dataclass, field, replace
 
 import numpy as np
@@ -43,6 +44,16 @@ I_B_RANGE = (5.0, 25.0)
 X_MIN_FACTOR = -0.5  # The trend-matched start keeps X_0 at or above -0.5 × S_G
 X_MAX = 0.05  # and at or below 0.05 per minute.
 G_FLOOR = 10.0  # The solver keeps glucose at or above this value, mg/dL
+# The kidneys clear part of the insulin in the blood and some sulfonylureas, so both act for
+# longer when eGFR is low. The option kidney_effects scales insulin clearance by this factor
+# and lengthens the sulfonylurea curves by its inverse. The factor is an untested prior:
+# no patient in the fitting data has an eGFR below 60, so the data cannot check it yet.
+KIDNEY_FLOOR = 0.5  # The factor at an eGFR of 0, rising in a straight line to 1 at 90
+
+
+def kidney_factor(renal_factor: np.ndarray | float) -> np.ndarray | float:
+    """The share of the usual insulin and sulfonylurea clearance, from min(eGFR / 90, 1)."""
+    return KIDNEY_FLOOR + (1 - KIDNEY_FLOOR) * np.clip(renal_factor, 0.0, 1.0)
 
 
 @dataclass(frozen=True)
@@ -80,6 +91,32 @@ FITTED_NAMES = tuple(p.name for p in FITTED)
 CENTRES = {p.name: p.centre for p in FITTED}
 
 
+def prior_centres(twins: Iterable[dict] | None = None) -> dict[str, float]:
+    """The centres of the priors, as the median of each parameter over the given twins.
+
+    The centres in FITTED are close to the first-round medians over all 89 patients, so the
+    test folds helped to set the prior of every fold. To keep a fold's test patients out of
+    its prior, pass only the first-round twins of the other folds (each a dict with a
+    "fitted" entry, as in models/twins.json). Without twins, the current centres are used.
+    A parameter that none of the twins has keeps its current centre.
+    """
+    if twins is None:
+        return dict(CENTRES)
+    twins = list(twins)
+    centres = {}
+    for p in FITTED:
+        values = [t["fitted"][p.name] for t in twins if p.name in t.get("fitted", {})]
+        centres[p.name] = float(np.clip(np.median(values), p.low, p.high)) if values else p.centre
+    return centres
+
+
+def fitted_parameters(centres: dict[str, float] | None = None) -> tuple[FittedParameter, ...]:
+    """The fitted parameters with other prior centres. The ranges stay the same."""
+    if centres is None:
+        return FITTED
+    return tuple(replace(p, centre=centres.get(p.name, p.centre)) for p in FITTED)
+
+
 def _centre(name: str):
     return field(default_factory=lambda: np.array([CENTRES[name]]))
 
@@ -99,6 +136,8 @@ class Parameters:
     meal_factor: np.ndarray = _centre("meal_factor")
     gamma_su: np.ndarray = _centre("gamma_su")
     cr_factor: np.ndarray = field(default_factory=lambda: np.array([1.0]))
+    # The share of the usual insulin clearance. It is 1 unless the kidney option is on.
+    clearance_factor: np.ndarray = field(default_factory=lambda: np.array([1.0]))
     k_hgp: float = K_HGP
     a_f: float = A_F
     P0: np.ndarray | None = None
@@ -116,6 +155,7 @@ class Parameters:
             "meal_factor",
             "gamma_su",
             "cr_factor",
+            "clearance_factor",
         ):
             setattr(self, name, np.atleast_1d(np.asarray(getattr(self, name), dtype=float)))
 
@@ -197,14 +237,14 @@ def derivatives(G, X, I, p: Parameters, inputs: tuple[np.ndarray, ...]):
     dX = -P2 * X + P2 * p.S_I * (I - p.I_b)
     boost = 1 + E_DPP4 * np.minimum(dpp4, 1) * (G > p.G_b)
     secretion = p.beta * (G - p.G_b) * boost + p.gamma_su * secretagogue_effect(secretagogue)
-    dI = -N_CLEARANCE * (I - p.I_b) + secretion + p.insulin_scale * ri
+    dI = -N_CLEARANCE * p.clearance_factor * (I - p.I_b) + secretion + p.insulin_scale * ri
     return dG, dX, dI
 
 
 def steady_insulin(p: Parameters, ri: np.ndarray, secretagogue: np.ndarray) -> np.ndarray:
     """Plasma insulin at glucose G_b when the inputs change slowly."""
     extra = p.gamma_su * secretagogue_effect(secretagogue) + p.insulin_scale * ri
-    return np.maximum(p.I_b + extra / N_CLEARANCE, 0.0)
+    return np.maximum(p.I_b + extra / (N_CLEARANCE * p.clearance_factor), 0.0)
 
 
 def calibrate_production(p: Parameters, morning: tuple[np.ndarray, ...]) -> Parameters:

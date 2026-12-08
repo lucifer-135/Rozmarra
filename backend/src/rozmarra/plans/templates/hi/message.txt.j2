@@ -1,12 +1,9 @@
-{# A short version of the plan for SMS or WhatsApp. This is a concept: Rozmarra sends no messages. #}
+{# A short version of the plan for SMS or WhatsApp. This is a concept: Rozmarra sends no messages.
+   The message names no medicine and no dose, because a short text without the full plan could be
+   read as a prescription. No clinician has reviewed this template. It is a draft for synthetic
+   patients only. #}
 {{ patient_name }}: {{ date }} को आपका {{ word }} {{ fast_start }} शुरू होगा और {{ fast_end }} खत्म होगा।
 कृपया {{ checks }} अपनी शुगर की जाँच करें।
 अगर शुगर 70 mg/dL से कम या 300 mg/dL से ज़्यादा हो, या आपकी तबीयत ठीक न लगे, तो कृपया तुरंत {{ word }} खोल दें।
-{% for m in medicines %}
-{% if m.kind == "removed" %}
-कृपया {{ m.time }} {{ m.name }} {{ m.dose }} न लें।
-{% elif m.kind != "same" %}
-कृपया {{ m.time }} {{ m.name }} {{ m.dose }} लें।
-{% endif %}
-{% endfor %}
 Dr {{ doctor }}
+कृत्रिम मरीज़। यह दवा की पर्ची नहीं है।

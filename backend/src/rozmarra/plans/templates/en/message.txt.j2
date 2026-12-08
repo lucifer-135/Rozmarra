@@ -1,12 +1,9 @@
-{# A short version of the plan for SMS or WhatsApp. This is a concept: Rozmarra sends no messages. #}
+{# A short version of the plan for SMS or WhatsApp. This is a concept: Rozmarra sends no messages.
+   The message names no medicine and no dose, because a short text without the full plan could be
+   read as a prescription. No clinician has reviewed this template. It is a draft for synthetic
+   patients only. #}
 {{ patient_name }}: Your fast on {{ date }} will start at {{ fast_start }} and will end at {{ fast_end }}.
 Please check your blood sugar at {{ checks }}.
 Please break your fast immediately if your blood sugar is below 70 mg/dL or above 300 mg/dL, or if you feel unwell.
-{% for m in medicines %}
-{% if m.kind == "removed" %}
-Please do not take {{ m.name }} {{ m.dose }} at {{ m.time }}.
-{% elif m.kind != "same" %}
-Please take {{ m.name }} {{ m.dose }} at {{ m.time }}.
-{% endif %}
-{% endfor %}
 Dr {{ doctor }}
+Synthetic patient. Not a prescription.

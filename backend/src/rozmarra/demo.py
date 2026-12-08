@@ -9,16 +9,37 @@ planned fast, and a summary. Later steps will add the predictions.
 from __future__ import annotations
 
 import json
+from datetime import datetime, time
 from pathlib import Path
 
 from rozmarra.config import DEMO_DIR, REPORTS_DIR
 from rozmarra.ehr.demo_patients import DEMO_FASTS, DEMO_PATIENTS
 from rozmarra.ehr.store import write_bundle
+from rozmarra.fasting.plan import FastingPlan
 from rozmarra.fasting.templates import build_plan, get_template
 from rozmarra.formatting import long_date
 from rozmarra.risk.idf_dar import calculate
 from rozmarra.risk.rules import dehydration_caution
 from rozmarra.synth.cohort import build_demo_days
+
+
+def sunita_plan_b(plan_a: FastingPlan) -> FastingPlan:
+    """Build Sunita's demo Plan B: dapagliflozin after the fast and morning metformin with sargi.
+
+    Moving dapagliflozin to after the fast (when water is allowed) and moving morning metformin
+    to sargi (with food) adjusts non-sulfonylurea medicines that the twin models directly and
+    keeps the glimepiride dose unchanged.
+    """
+    plan_b = plan_a.model_copy(deep=True)
+    plan_b.plan_name = "Plan B: dapagliflozin after the fast and morning metformin with sargi"
+    sargi = datetime.combine(plan_a.date, time(4, 30))
+    evening_dose = datetime.combine(plan_a.date, time(20, 30))
+    for dose in plan_b.medicines:
+        if dose.name == "dapagliflozin":
+            dose.time = evening_dose
+        elif dose.name == "metformin" and dose.time.hour < 12:
+            dose.time = sargi
+    return plan_b
 
 
 def build_demo(folder: Path = DEMO_DIR) -> list[dict]:
@@ -32,6 +53,9 @@ def build_demo(folder: Path = DEMO_DIR) -> list[dict]:
         plan_path = folder / "plans" / f"{record.patient_id}_plan_a.json"
         plan_path.parent.mkdir(parents=True, exist_ok=True)
         plan_path.write_text(plan.model_dump_json(indent=2), encoding="utf-8")
+        if record.patient_id == "SY-0001":
+            plan_b_path = folder / "plans" / f"{record.patient_id}_plan_b.json"
+            plan_b_path.write_text(sunita_plan_b(plan).model_dump_json(indent=2), encoding="utf-8")
         write_bundle(record, folder / "patients")
 
         score = calculate(record.idf_dar_inputs(fast.date, plan))

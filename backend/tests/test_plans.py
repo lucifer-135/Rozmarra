@@ -44,6 +44,41 @@ def test_check_times_follow_the_rules():
     assert min(gaps) >= timedelta(minutes=75)
 
 
+def test_pre_dawn_check_is_included_for_fasts_with_a_pre_dawn_meal():
+    sunita_checks = check_times(_plan("SY-0001"), datetime(2026, 10, 28, 12, 46))
+    assert datetime(2026, 10, 28, 4, 30) in sunita_checks
+
+    abdul_plan = _plan("SY-0003")
+    abdul_checks = check_times(abdul_plan, None)
+    suhoor = abdul_plan.meals[0].time
+    expected_pre_dawn = suhoor.replace(minute=0, second=0, microsecond=0) + timedelta(
+        minutes=round(suhoor.minute / 30) * 30
+    )
+    assert expected_pre_dawn in abdul_checks
+
+
+def test_three_am_check_is_included_only_when_sulfonylurea_or_insulin_is_taken_at_breaking_meal():
+    # Ramesh takes premixed insulin at 8:00 pm, near the 7:30 pm meal that breaks the fast.
+    ramesh_checks = check_times(_plan("SY-0002"), None)
+    assert datetime(2026, 10, 16, 3, 0) in ramesh_checks
+
+    # Sunita's usual plan has only metformin at the breaking meal, so no 3:00 am check is added.
+    sunita_plan = _plan("SY-0001")
+    assert datetime(2026, 10, 29, 3, 0) not in check_times(sunita_plan, None)
+
+    # Moving glimepiride to the breaking meal adds the 3:00 am check.
+    breaking = sunita_plan.breaking_meal.time
+    moved_su = [
+        d.model_copy(update={"time": breaking}) if d.name == "glimepiride" else d
+        for d in sunita_plan.medicines
+    ]
+    with_su_at_breaking = sunita_plan.model_copy(update={"medicines": moved_su})
+    assert datetime(2026, 10, 29, 3, 0) in check_times(with_su_at_breaking, None)
+
+    # Abdul's glargine is at 10:00 pm, more than 3 hours after sunset iftar, so no 3:00 am check.
+    assert datetime(2027, 2, 21, 3, 0) not in check_times(_plan("SY-0003"), None)
+
+
 def test_no_check_wakes_the_patient_at_night():
     plan = _plan("SY-0004")  # Ekadashi until the next morning
     for moment in check_times(plan, None):
@@ -59,6 +94,13 @@ def test_both_templates_render_without_missing_values(patient_id, language):
     assert "Dr Meera Iyer" in html and RECORDS[patient_id].fast_word in html
     message = render_message(RECORDS[patient_id], plan, language)
     assert "70 mg/dL" in message and "{{" not in message
+    expected_line = (
+        "Synthetic patient. Not a prescription."
+        if language == "en"
+        else "कृत्रिम मरीज़। यह दवा की पर्ची नहीं है।"
+    )
+    assert expected_line in html
+    assert expected_line in message
 
 
 def test_the_plan_states_the_doctors_medicine_changes():

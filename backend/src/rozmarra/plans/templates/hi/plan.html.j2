@@ -1,10 +1,11 @@
-{# The patient fasting plan in Hindi. Every sentence below is fixed. A native Hindi speaker
-   reviews this template before the submission. #}
+{# The patient fasting plan in Hindi. Every sentence below is fixed. No clinician has reviewed
+   this template. It is a draft for synthetic patients only. #}
 {% extends "base.html.j2" %}
 {% block title %}{{ patient_name }} की उपवास योजना{% endblock %}
 {% block content %}
 <h1>{{ date }} को {{ fast_name }} के {{ word_oblique }} के लिए आपकी योजना</h1>
 <p class="patient">{{ patient_name }}, उम्र {{ age }}</p>
+<p class="note"><strong>कृत्रिम मरीज़। यह दवा की पर्ची नहीं है।</strong></p>
 
 <div class="rule" role="note">
   <span class="rule-title">सबसे ज़रूरी नियम</span>

@@ -1,1 +1,1 @@
-"""Loading of the open datasets and conversion into the standard time-series format."""
+"""Loading of the open datasets and of hospital tables, and conversion into the standard format."""

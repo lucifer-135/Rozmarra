@@ -66,20 +66,25 @@ def activity_curve(t_min: np.ndarray, curve: ActivityCurve) -> np.ndarray:
     return out
 
 
-def adjusted_curve(name: str, cyp_clearance_factor: float = 1.0) -> ActivityCurve | None:
+def adjusted_curve(
+    name: str, cyp_clearance_factor: float = 1.0, kidney_factor: float = 1.0
+) -> ActivityCurve | None:
     """The activity curve of a medicine. CYP2C9 slows the clearance of sulfonylureas.
 
     Rozmarra divides the sulfonylurea half-life and maximum duration by the clearance
-    factor c_cyp (docs/techstack.md, Section 5.3).
+    factor c_cyp (docs/techstack.md, Section 5.3). With the kidney option of the twin, it
+    also divides them by the kidney factor (twin.model.kidney_factor), so a sulfonylurea
+    acts for longer when eGFR is low. That second step is an untested prior.
     """
     medicine = get_medicine(name)
     curve = medicine.curve
     if curve is None or medicine.medicine_class is not MedicineClass.SULFONYLUREA:
         return curve
+    clearance = cyp_clearance_factor * kidney_factor
     return ActivityCurve(
         curve.t_peak_min,
-        curve.half_life_min / cyp_clearance_factor,
-        curve.t_max_min / cyp_clearance_factor,
+        curve.half_life_min / clearance,
+        curve.t_max_min / clearance,
     )
 
 
@@ -94,13 +99,16 @@ class MedicineActivity:
 
 
 def medicine_activity(
-    doses: Iterable[Dose], minutes: int, cyp_clearance_factor: float = 1.0
+    doses: Iterable[Dose],
+    minutes: int,
+    cyp_clearance_factor: float = 1.0,
+    kidney_factor: float = 1.0,
 ) -> MedicineActivity:
     grid = np.arange(minutes, dtype=float)
     groups = {key: np.zeros(minutes) for key in ("secretagogue", "metformin", "dpp4", "sglt2")}
     for dose in doses:
         medicine = get_medicine(dose.name)
-        curve = adjusted_curve(dose.name, cyp_clearance_factor)
+        curve = adjusted_curve(dose.name, cyp_clearance_factor, kidney_factor)
         if curve is None:
             continue
         match medicine.medicine_class:

@@ -25,7 +25,7 @@ def test_three_low_readings_in_a_row_make_an_event_with_5_minute_data():
     assert event.start == 10
     assert event.end == 20
     assert event.extreme == 65
-    assert not event.severe
+    assert not event.level2
 
 
 def test_two_low_readings_are_not_enough_with_5_minute_data():
@@ -37,7 +37,46 @@ def test_two_low_readings_in_a_row_make_an_event_with_15_minute_data():
     minutes, values = series([100, 68, 52, 80, 85, 90], 15)
     (event,) = find_events(minutes, values, 15)
     assert (event.start, event.end) == (15, 30)
-    assert event.severe, "A value below 54 mg/dL makes the event severe."
+    assert event.extreme == 52
+    assert not event.level2, "One reading below 54 mg/dL is not level 2."
+
+
+def test_15_minutes_below_54_make_a_level_2_event():
+    minutes, values = series([100, 66, 53, 52, 50, 60, 80, 85, 90], 5)
+    (event,) = find_events(minutes, values, 5)
+    assert event.level2
+
+
+def test_a_single_reading_below_54_with_5_minute_data_is_level_1_only():
+    minutes, values = series([100, 66, 60, 50, 60, 62, 80, 85, 90], 5)
+    (event,) = find_events(minutes, values, 5)
+    assert event.extreme == 50
+    assert not event.level2
+
+
+def test_level_2_needs_its_own_run_without_a_reading_at_or_above_54():
+    minutes, values = series([100, 66, 52, 53, 58, 50, 51, 60, 80, 85, 90], 5)
+    (event,) = find_events(minutes, values, 5)
+    assert not event.level2, "Two runs of two readings below 54 mg/dL are not 15 minutes."
+
+
+def test_two_readings_below_54_in_a_row_make_level_2_with_15_minute_data():
+    minutes, values = series([100, 68, 52, 50, 80, 85, 90], 15)
+    (event,) = find_events(minutes, values, 15)
+    assert event.level2
+
+
+def test_a_gap_in_the_data_breaks_a_level_2_run():
+    minutes = np.array([0, 5, 10, 15, 20, 50, 55, 60, 65, 70])
+    values = np.array([100, 60, 60, 52, 50, 51, 62, 80, 85, 90], dtype=float)
+    (event,) = find_events(minutes, values, 5)
+    assert not event.level2, "The 30 minutes without readings split the run below 54 mg/dL."
+
+
+def test_the_labels_have_no_flag_named_severe():
+    minutes, values = series([100, 66, 53, 52, 50, 60, 80, 85, 90], 5)
+    (event,) = find_events(minutes, values, 5)
+    assert not hasattr(event, "severe"), "Severe is kept for level 3, which CGM cannot show."
 
 
 def test_a_gap_in_the_data_breaks_the_run():
@@ -56,7 +95,7 @@ def test_the_event_ends_only_after_15_minutes_at_or_above_70():
 
 def test_high_events_use_the_same_rule():
     minutes, values = series([200, 255, 260, 270, 240, 230, 220], 5)
-    (event,) = find_events(minutes, values, 5, threshold=250, below=False, severe_threshold=None)
+    (event,) = find_events(minutes, values, 5, threshold=250, below=False, level2_threshold=None)
     assert event.extreme == 270
 
 

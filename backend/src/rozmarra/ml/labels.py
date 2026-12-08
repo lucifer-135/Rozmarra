@@ -4,7 +4,10 @@
   minutes. With 5-minute data, this means three readings in a row. With 15-minute data,
   it means two readings in a row. The event ends when glucose stays at or above 70 mg/dL
   for at least 15 minutes. Readings count as "in a row" only when no reading is missing
-  between them. The event is severe if glucose falls below 54 mg/dL.
+  between them. The event reaches level 2 when it contains its own run of at least 15
+  minutes below 54 mg/dL, under the same rule for readings in a row. A single reading below
+  54 mg/dL is not enough. The word "severe" is kept for level 3, an event in which the person
+  needs help from someone else. CGM data cannot show level 3, so the labels never mark it.
 - E1: each time point during a fasting window (every 5 minutes) has the label 1 if a low
   blood sugar event starts within the next 60 minutes. Time points where glucose is
   already below 70 mg/dL are not used.
@@ -24,6 +27,7 @@ import numpy as np
 import pandas as pd
 
 MIN_DURATION_MIN = 15
+LEVEL2_MG_DL = 54.0
 COMPLETENESS = 0.7
 HISTORY_MIN = 120
 STEP_MIN = 5
@@ -36,12 +40,24 @@ class GlucoseEvent:
     start: int  # Minute of the first reading of the event
     end: int  # Minute of the last reading of the event
     extreme: float  # The lowest value of a low event, or the highest value of a high event
-    severe: bool
+    level2: bool  # At least 15 minutes in a row below 54 mg/dL within the event
 
 
 def readings_needed(interval_min: int, duration_min: int = MIN_DURATION_MIN) -> int:
     """The number of readings in a row that cover the duration: 3 for 5-minute data, 2 for 15."""
     return max(2, int(np.ceil(duration_min / interval_min)))
+
+
+def _has_run(inside: np.ndarray, breaks: np.ndarray, needed: int) -> bool:
+    """Whether the readings contain `needed` readings in a row that are inside the range."""
+    run = 0
+    for is_inside, is_break in zip(inside, breaks, strict=True):
+        if is_break:
+            run = 0
+        run = run + 1 if is_inside else 0
+        if run >= needed:
+            return True
+    return False
 
 
 def find_events(
@@ -50,7 +66,7 @@ def find_events(
     interval_min: int,
     threshold: float = 70.0,
     below: bool = True,
-    severe_threshold: float | None = 54.0,
+    level2_threshold: float | None = LEVEL2_MG_DL,
 ) -> list[GlucoseEvent]:
     """Find events in one patient's CGM series. The minutes must be sorted."""
     minutes = np.asarray(minutes)
@@ -59,6 +75,17 @@ def find_events(
     inside = values < threshold if below else values > threshold
     # Two readings are "in a row" when the time between them is at most 1.5 intervals.
     breaks = np.concatenate([[True], np.diff(minutes) > 1.5 * interval_min])
+
+    def event(first: int, last: int, extreme: float) -> GlucoseEvent:
+        level2 = False
+        if level2_threshold is not None:
+            part = values[first : last + 1]
+            beyond = part < level2_threshold if below else part > level2_threshold
+            # The first reading of the event starts a new run, whatever came before it.
+            part_breaks = breaks[first : last + 1].copy()
+            part_breaks[0] = True
+            level2 = _has_run(beyond, part_breaks, needed)
+        return GlucoseEvent(int(minutes[first]), int(minutes[last]), float(extreme), level2)
 
     events: list[GlucoseEvent] = []
     run_in, run_out = 0, 0
@@ -81,22 +108,11 @@ def find_events(
             run_out += 1
             run_in = 0
             if current_start is not None and run_out >= needed:
-                last = i - needed
-                events.append(
-                    _event(minutes, current_start, last, extreme, below, severe_threshold)
-                )
+                events.append(event(current_start, i - needed, extreme))
                 current_start = None
     if current_start is not None:
-        last = int(np.nonzero(inside)[0][-1])
-        events.append(_event(minutes, current_start, last, extreme, below, severe_threshold))
+        events.append(event(current_start, int(np.nonzero(inside)[0][-1]), extreme))
     return events
-
-
-def _event(minutes, first, last, extreme, below, severe_threshold) -> GlucoseEvent:
-    severe = severe_threshold is not None and (
-        extreme < severe_threshold if below else extreme > severe_threshold
-    )
-    return GlucoseEvent(int(minutes[first]), int(minutes[last]), float(extreme), bool(severe))
 
 
 def completeness(minutes: np.ndarray, start: float, end: float, interval_min: int) -> float:
@@ -155,7 +171,7 @@ def breaking_meal_labels(
 ) -> pd.DataFrame:
     """E2 labels for the meals that break a fast."""
     events = find_events(
-        minutes, values, interval_min, threshold, below=False, severe_threshold=None
+        minutes, values, interval_min, threshold, below=False, level2_threshold=None
     )
     rows = []
     for meal in meal_minutes:

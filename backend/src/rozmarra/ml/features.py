@@ -2,15 +2,16 @@
 
 The same code builds features for synthetic and real patients. It uses only what a real
 system would know at the time of the prediction: the CGM readings up to that time, the
-smartwatch signals up to that time, the logged meals and doses, the fasting plan, the
-health record and the estimated twin. Every twin forecast starts with the trend-matched
-start (docs/techstack.md, Section 5.7).
+smartwatch signals up to that time, the meals and doses logged up to that time, the health
+record and the estimated twin. Synthetic fasting plans may also use the planned meals and
+doses, which are known in advance (TwinForecaster, inputs="planned"). Every twin forecast
+starts with the trend-matched start (docs/techstack.md, Section 5.7).
 """
 
 from __future__ import annotations
 
 import warnings
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 import numpy as np
 import pandas as pd
@@ -325,59 +326,145 @@ def context_features(ps: PatientSeries, points: np.ndarray) -> pd.DataFrame:
 # --- Twin forecasts ----------------------------------------------------------------------
 
 
-class TwinForecaster:
-    """Runs the estimated twin from many start points of one patient in one batch."""
+INPUT_MODES = ("past", "planned")
+REST_METS = 1.2
+CARBS_AHEAD_MIN = 360
+MORNING_MINUTE = 7 * 60
 
-    def __init__(self, ps: PatientSeries, samples: int = TWIN_SAMPLES, seed: int = 2026):
+
+class TwinForecaster:
+    """Runs the estimated twin from many start points of one patient in one batch.
+
+    The inputs decide which meals, doses and activities a forecast may use:
+
+    - "past" (the default): only the events at or before the start of each forecast.
+      This is what a real system knows at that time, so every real-data feature table
+      uses it. Without it, a forecast from 10:00 would already contain the lunch eaten
+      at 13:00, and the features would leak the future into the models.
+    - "planned": every event of the timeline. This suits synthetic fasting plans, where
+      the meals and doses of the plan are known in advance.
+
+    In the "past" mode, an activity that is going on at the start counts only for the
+    first minute, because its end is not known yet. Liver glucose production is
+    calibrated only on the usual mornings that have already passed.
+    """
+
+    def __init__(
+        self,
+        ps: PatientSeries,
+        samples: int = TWIN_SAMPLES,
+        seed: int = 2026,
+        inputs: str = "past",
+    ):
+        if inputs not in INPUT_MODES:
+            raise ValueError(f'The twin inputs must be one of {INPUT_MODES}, not "{inputs}".')
         self.ps = ps
+        self.inputs = inputs
         rng = np.random.default_rng(seed)
-        values = ps.profile.sample(samples, rng)
+        self.values = ps.profile.sample(samples, rng)
         self.samples = samples
-        mets = np.full(ps.minutes, 1.2)
+        self.mets = np.full(ps.minutes, REST_METS)
         for a, b, level in ps.activities:
-            mets[max(0, a) : min(ps.minutes, b)] = level
-        self.forcing = build_forcing(
-            ps.meals,
-            ps.doses,
-            ps.minutes,
-            ps.profile.body_weight,
-            ps.profile.cyp_factor,
+            self.mets[max(0, a) : min(ps.minutes, b)] = level
+        self.meals = sorted(ps.meals, key=lambda m: m.minute)
+        self.doses = sorted(ps.doses, key=lambda d: d.minute)
+        self._meal_minutes = np.array([m.minute for m in self.meals], dtype=float)
+        self._dose_minutes = np.array([d.minute for d in self.doses], dtype=float)
+        # The inputs at each minute depend only on the events at or before that minute, so
+        # the full forcing gives the true current state in both modes. Only the minutes
+        # after a forecast start must come from the known events in the "past" mode.
+        self.forcing = self._build(self.meals, self.doses, 0, ps.minutes, self.mets)
+        self._uncalibrated = ps.profile.parameters(self.values)
+        mornings = [d * DAY + MORNING_MINUTE for d in range(1, max(2, ps.minutes // DAY))]
+        self.mornings = [m for m in mornings if m < ps.minutes]
+        self._calibrated: dict[tuple[int, ...], np.ndarray] = {}
+        everyday = tuple(self.mornings) or (min(MORNING_MINUTE, ps.minutes - 1),)
+        self.p = replace(self._uncalibrated, P0=self._production(everyday))
+
+    def _build(self, meals, doses, first: int, length: int, mets: np.ndarray) -> Forcing:
+        """The inputs for `length` minutes from minute `first` of the timeline."""
+        return build_forcing(
+            [Meal(m.minute - first, m.carbs_g, m.category) for m in meals],
+            [Dose(d.minute - first, d.name, d.amount) for d in doses],
+            length,
+            self.ps.profile.body_weight,
+            self.ps.profile.cyp_factor,
             mets,
-            values["k_abs_factor"],
-            values["meal_factor"],
+            self.values["k_abs_factor"],
+            self.values["meal_factor"],
+            # The count before the first meal must continue the count of the whole timeline.
+            before_start_min=600 + first,
+            kidney_factor=self.ps.profile.kidney_factor,
         )
-        self.p = ps.profile.parameters(values)
-        mornings = [d * DAY + 7 * 60 for d in range(1, max(2, ps.minutes // DAY))]
-        mornings = [m for m in mornings if m < ps.minutes] or [min(7 * 60, ps.minutes - 1)]
-        columns = [morning_inputs(self.forcing, m) for m in mornings]
-        morning = tuple(
-            np.median(np.stack([np.broadcast_to(c[i], (samples,)) for c in columns]), axis=0)
-            for i in range(8)
+
+    def _production(self, mornings: tuple[int, ...]) -> np.ndarray:
+        """P0 calibrated on the median inputs of the given usual mornings."""
+        if mornings not in self._calibrated:
+            K = self.samples
+            columns = [morning_inputs(self.forcing, m) for m in mornings]
+            morning = tuple(
+                np.median(np.stack([np.broadcast_to(c[i], (K,)) for c in columns]), axis=0)
+                for i in range(8)
+            )
+            self._calibrated[mornings] = calibrate_production(self._uncalibrated, morning).P0
+        return self._calibrated[mornings]
+
+    def _known_mornings(self, start: int) -> tuple[int, ...]:
+        """The usual mornings at or before a start, or one early minute if none has passed."""
+        known = tuple(m for m in self.mornings if m <= start)
+        if known:
+            return known
+        first = min(MORNING_MINUTE, self.ps.minutes - 1)
+        return (first if first <= start else 0,)
+
+    def _known_events(self, start: int) -> tuple[int, int]:
+        """The number of meals and of doses recorded at or before a minute."""
+        return (
+            int(np.searchsorted(self._meal_minutes, start, side="right")),
+            int(np.searchsorted(self._dose_minutes, start, side="right")),
         )
-        self.p = calibrate_production(self.p, morning)
+
+    def _groups(self, starts: np.ndarray, length: int):
+        """Split the starts into groups that share one forcing.
+
+        Each group gives the row numbers, the forcing, the minute where the forcing begins
+        and P0. In the "past" mode, starts with the same known events share a forcing.
+        """
+        if self.inputs == "planned":
+            yield np.arange(len(starts)), self.forcing, 0, self.p.P0
+            return
+        rows_by_key: dict[tuple, list[int]] = {}
+        for row, start in enumerate(starts):
+            key = (*self._known_events(int(start)), self._known_mornings(int(start)))
+            rows_by_key.setdefault(key, []).append(row)
+        for (meals, doses, mornings), rows in rows_by_key.items():
+            rows = np.array(rows)
+            first = int(starts[rows].min())
+            size = min(self.ps.minutes - first, int(starts[rows].max()) - first + length)
+            forcing = self._build(
+                self.meals[:meals], self.doses[:doses], first, size, np.full(size, REST_METS)
+            )
+            yield rows, forcing, first, self._production(mornings)
 
     def run(
         self, starts: np.ndarray, glucose: np.ndarray, slope: np.ndarray, horizon: int
     ) -> np.ndarray:
         """Return the forecasts with the shape (points, samples, horizon + 1)."""
         P, K = len(starts), self.samples
-        starts = np.clip(starts, 0, self.ps.minutes - horizon - 1)
-        index = starts[:, None] + np.arange(horizon)[None, :]
-        shared = Forcing(
-            *(
-                np.broadcast_to(getattr(self.forcing, n), (K, self.ps.minutes))
-                if getattr(self.forcing, n).ndim == 1
-                else getattr(self.forcing, n)
-                for n in Forcing.FIELDS
-            )
-        )
-        batch = Forcing(
-            *(
-                getattr(shared, n)[:, index].transpose(1, 0, 2).reshape(P * K, horizon)
-                for n in Forcing.FIELDS
-            )
-        )
-        p = _repeat_points(self.p, P)
+        starts = np.clip(np.asarray(starts, dtype=int), 0, self.ps.minutes - horizon - 1)
+        fields = {n: np.empty((P, K, horizon)) for n in Forcing.FIELDS}
+        P0 = np.empty((P, K))
+        for rows, forcing, first, production in self._groups(starts, horizon):
+            index = (starts[rows] - first)[:, None] + np.arange(horizon)[None, :]
+            for n in Forcing.FIELDS:
+                values = np.broadcast_to(np.atleast_2d(getattr(forcing, n)), (K, forcing.length))
+                fields[n][rows] = values[:, index].transpose(1, 0, 2)
+            P0[rows] = production
+        if self.inputs == "past":
+            # The activity at the start is known, but not how long it will go on.
+            fields["mets"][:, :, 0] = self.mets[starts][:, None]
+        batch = Forcing(*(fields[n].reshape(P * K, horizon) for n in Forcing.FIELDS))
+        p = replace(_repeat_points(self.p, P), P0=P0.reshape(-1))
         g0 = np.repeat(glucose, K)
         s0 = np.repeat(np.nan_to_num(slope), K)
         start_state = trend_matched_start(p, g0, s0, batch.column(0))
@@ -386,12 +473,18 @@ class TwinForecaster:
         return G.reshape(P, K, horizon + 1)
 
     def inputs_at(self, minutes: np.ndarray) -> dict[str, np.ndarray]:
-        m = np.clip(minutes, 0, self.ps.minutes - 1)
-        ahead = np.clip(m[:, None] + np.arange(0, 360, 5)[None, :], 0, self.ps.minutes - 1)
-        ra = np.atleast_2d(self.forcing.ra)[0]
+        m = np.clip(np.asarray(minutes, dtype=int), 0, self.ps.minutes - 1)
+        ahead = np.clip(
+            m[:, None] + np.arange(0, CARBS_AHEAD_MIN, 5)[None, :], 0, self.ps.minutes - 1
+        )
+        carbs = np.empty(len(m))
+        for rows, forcing, first, _ in self._groups(m, CARBS_AHEAD_MIN):
+            ra = np.atleast_2d(forcing.ra)[0]
+            carbs[rows] = ra[ahead[rows] - first].sum(axis=1) * 5
+        # The current medicine activity and time since the last meal use only past events.
         return {
             "twin_su_effect": secretagogue_effect(self.forcing.secretagogue[m]),
-            "twin_carbs_absorbing": ra[ahead].sum(axis=1) * 5,
+            "twin_carbs_absorbing": carbs,
             "twin_fasting_factor": fasting_factor(self.forcing.since_meal[m]),
         }
 
@@ -413,6 +506,7 @@ def _repeat_points(p, copies: int):
         "meal_factor",
         "gamma_su",
         "cr_factor",
+        "clearance_factor",
         "P0",
     ):
         array = np.atleast_1d(getattr(p, name))

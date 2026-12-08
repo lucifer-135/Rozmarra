@@ -1,10 +1,11 @@
-{# The patient fasting plan in English. Every sentence below is fixed. A person reviews this
-   template before the submission. #}
+{# The patient fasting plan in English. Every sentence below is fixed. No clinician has reviewed
+   this template. It is a draft for synthetic patients only. #}
 {% extends "base.html.j2" %}
 {% block title %}Fasting plan for {{ patient_name }}{% endblock %}
 {% block content %}
 <h1>Your fasting plan for {{ fast_name }} on {{ date }}</h1>
 <p class="patient">{{ patient_name }}, Age {{ age }}</p>
+<p class="note"><strong>Synthetic patient. Not a prescription.</strong></p>
 
 <div class="rule" role="note">
   <span class="rule-title">The most important rule</span>

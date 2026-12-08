@@ -30,7 +30,7 @@ DATA_SOURCES = [
         "id": "synthetic",
         "name": "Rozmarra synthetic cohort",
         "type": "synthetic",
-        "licence": "Apache License 2.0",
+        "licence": "CC BY-NC-SA 4.0",
         "use": "Simulated fasting days of 500 virtual patients for training and testing",
     },
 ]
@@ -72,7 +72,5 @@ def model_card():
         else None,
         "data_sources": DATA_SOURCES,
         "limitations": LIMITATIONS,
-        "notice": (
-            "Rozmarra supports clinical decisions. It does not replace the judgement of a doctor."
-        ),
+        "notice": "Rozmarra is a research prototype, not for the care of any person.",
     }

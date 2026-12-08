@@ -179,7 +179,9 @@ def synthetic_series(
 def _synthetic_job(job) -> dict[str, pd.DataFrame]:
     twin, group, timeseries, events, patient, labels = job
     ps = synthetic_series(twin, timeseries, events, patient)
-    forecaster = TwinForecaster(ps)
+    # The meals and doses of a synthetic fasting plan are known in advance, so the twin may
+    # use the whole plan. Real recordings must use only past events (_real_job).
+    forecaster = TwinForecaster(ps, inputs="planned")
     keys = ["minute", "episode", "template_id"]
     points = pd.concat([labels[t][keys] for t in SYNTHETIC_TARGETS]).drop_duplicates("minute")
     points = points.sort_values("minute").reset_index(drop=True)
@@ -364,7 +366,9 @@ def _real_job(job) -> pd.DataFrame:
     )
     if labels.empty:
         return pd.DataFrame()
-    table = point_features(ps, labels["minute"].to_numpy(), TwinForecaster(ps))
+    # Real recordings have no plan, so each forecast uses only the meals and doses logged
+    # at or before its start.
+    table = point_features(ps, labels["minute"].to_numpy(), TwinForecaster(ps, inputs="past"))
     table.insert(0, "patient_id", ps.patient_id)
     table.insert(1, "dataset", data.dataset)
     table.insert(2, "fold", fold_of(ps.patient_id))
@@ -405,7 +409,8 @@ def _real_meal_job(job) -> pd.DataFrame:
     ps.fasts = real_breaking_meals(data)
     if not ps.fasts:
         return pd.DataFrame()
-    table = breaking_meal_features(ps)
+    # The real meal is not a plan, so the twin forecast 2 hours before it does not see it.
+    table = breaking_meal_features(ps, TwinForecaster(ps, inputs="past"))
     meal_minutes = [f.breaking_minute for f in ps.fasts]
     labels = breaking_meal_labels(data.cgm_minute, data.cgm_value, data.interval_min, meal_minutes)
     table.insert(0, "patient_id", ps.patient_id)

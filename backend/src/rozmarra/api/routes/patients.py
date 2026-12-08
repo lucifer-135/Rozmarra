@@ -21,6 +21,7 @@ from rozmarra.formatting import long_date
 from rozmarra.medicines import MEDICINES, NON_DIABETES_CLASSES, get_medicine
 from rozmarra.plans.render import render_message, render_plan
 from rozmarra.risk.idf_dar import NOTE_OTHER_FASTS, calculate
+from rozmarra.twin.simulate import SulfonylureaDoseComparison, check_comparison
 
 router = APIRouter(tags=["Patients"])
 
@@ -387,6 +388,10 @@ def simulate(patient_id: str, plan: FastingPlan):
 def compare(patient_id: str, plans: ComparePlans):
     _record_or_404(patient_id)
     _check(plans.plan_a, plans.plan_b)
+    try:
+        check_comparison(plans.plan_a, plans.plan_b)
+    except SulfonylureaDoseComparison as error:
+        raise HTTPException(status_code=422, detail=str(error)) from None
     return {
         "plan_a": services.simulate(patient_id, plans.plan_a),
         "plan_b": services.simulate(patient_id, plans.plan_b),
@@ -402,6 +407,11 @@ def replay(patient_id: str, at: datetime | None = Query(None)):
 
 @router.post("/patients/{patient_id}/plans/{plan_id}/approve", summary="Approve a plan")
 def approve(patient_id: str, approval: Approval, plan_id: str = PLAN_ID):
+    if not patient_id.startswith("SY-") or not approval.plan.patient_id.startswith("SY-"):
+        raise HTTPException(
+            status_code=422,
+            detail="Rozmarra can only approve plans for synthetic patients (SY-).",
+        )
     _record_or_404(patient_id)
     doctor = _doctor_name(approval.doctor_name)
     if not doctor:

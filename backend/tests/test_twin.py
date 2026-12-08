@@ -13,7 +13,12 @@ from rozmarra.twin.medicines import (
     insulin_appearance,
     meal_appearance,
 )
-from rozmarra.twin.simulate import build_forcing, morning_inputs, population_parameters
+from rozmarra.twin.simulate import (
+    TwinProfile,
+    build_forcing,
+    morning_inputs,
+    population_parameters,
+)
 from rozmarra.twin.solver import integrate
 
 DAY = 1440
@@ -136,3 +141,68 @@ def test_a_lower_glimepiride_dose_gives_higher_glucose_during_a_fast():
         return G[2 * DAY + 8 * 60 : 2 * DAY + 23 * 60].min()
 
     assert lowest(1) > lowest(2)
+
+
+def test_the_kidney_option_is_off_by_default():
+    assert population_parameters(140, 10, 70, 40).clearance_factor[0] == 1.0
+    assert TwinProfile.population(140, 10, 70, 40).kidney_factor == 1.0
+    assert adjusted_curve("glimepiride", 1.0) == get_medicine("glimepiride").curve
+
+
+def test_the_kidney_option_slows_insulin_clearance_only_when_egfr_is_low():
+    low = population_parameters(140, 10, 70, 45, kidney_effects=True)
+    normal = population_parameters(140, 10, 70, 95, kidney_effects=True)
+    assert low.clearance_factor[0] == pytest.approx(model.kidney_factor(0.5))
+    assert 0.5 < low.clearance_factor[0] < 1.0
+    assert normal.clearance_factor[0] == 1.0
+    rate, secretagogue = np.array([0.01]), np.zeros(1)
+    assert (
+        model.steady_insulin(low, rate, secretagogue)[0]
+        > model.steady_insulin(normal, rate, secretagogue)[0]
+    )
+
+
+def test_the_kidney_option_lengthens_sulfonylurea_action_but_not_metformin():
+    factor = TwinProfile.population(140, 10, 70, 45, kidney_effects=True).kidney_factor
+    normal = adjusted_curve("gliclazide", 1.0)
+    slow = adjusted_curve("gliclazide", 1.0, factor)
+    assert slow.t_max_min == pytest.approx(normal.t_max_min / factor)
+    assert slow.half_life_min > normal.half_life_min
+    assert adjusted_curve("metformin", 1.0, factor) == get_medicine("metformin").curve
+    plain = build_forcing([], [Dose(0, "gliclazide", 80)], 2 * DAY, 70)
+    kidney = build_forcing([], [Dose(0, "gliclazide", 80)], 2 * DAY, 70, kidney_factor=factor)
+    assert kidney.secretagogue[20 * 60] > plain.secretagogue[20 * 60]
+
+
+def test_the_kidney_option_lowers_glucose_after_a_sulfonylurea_dose():
+    def lowest(kidney_effects):
+        profile = TwinProfile.population(130, 10, 70, 40, kidney_effects=kidney_effects)
+        p = profile.parameters({n: np.array([model.CENTRES[n]]) for n in model.FITTED_NAMES})
+        doses = [Dose(8 * 60, "glimepiride", 2)]
+        forcing = build_forcing([], doses, DAY, 70, kidney_factor=profile.kidney_factor)
+        p = model.calibrate_production(p, morning_inputs(forcing, 0))
+        G = integrate(*model.steady_start(p, forcing.column(0)), p, forcing).G[0]
+        return G.min()
+
+    assert lowest(True) < lowest(False)
+
+
+def test_the_prior_centres_default_to_the_current_values():
+    assert model.prior_centres() == model.CENTRES
+    assert model.fitted_parameters() == model.FITTED
+
+
+def test_the_prior_centres_come_from_the_given_twins_only():
+    twins = [
+        {"fitted": {"S_G": 0.01, "gamma_su": 2.0}},
+        {"fitted": {"S_G": 0.02}},
+        {"fitted": {"S_G": 0.03, "gamma_su": 100.0}},
+    ]
+    centres = model.prior_centres(twins)
+    assert centres["S_G"] == pytest.approx(0.02)
+    gamma_su = next(p for p in model.FITTED if p.name == "gamma_su")
+    assert centres["gamma_su"] == pytest.approx(min(51.0, gamma_su.high)), "Kept in range."
+    assert centres["beta"] == model.CENTRES["beta"], "No twin has beta, so it keeps its centre."
+    refitted = {p.name: p for p in model.fitted_parameters(centres)}
+    assert refitted["S_G"].centre == pytest.approx(0.02)
+    assert (refitted["S_G"].low, refitted["S_G"].high) == (0.003, 0.05)

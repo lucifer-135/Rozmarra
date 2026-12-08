@@ -223,7 +223,8 @@ class Replay:
         self.window = window
         first = int(np.ceil(window.start / 5) * 5)
         self.points = np.arange(first, window.end + 1, 5)
-        self.forecaster = TwinForecaster(self.ps)
+        # The demo fasting day is a synthetic fasting plan, which is known in advance.
+        self.forecaster = TwinForecaster(self.ps, inputs="planned")
         self.features = point_features(self.ps, self.points, self.forecaster)
         self.model = STORE.point_models["e1"]
         self.chances = self.model.predict(self.features)

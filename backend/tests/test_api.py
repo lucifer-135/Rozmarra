@@ -67,19 +67,44 @@ def test_a_simulation_returns_a_curve_a_summary_and_the_caution():
     assert any("Ramadan" in note for note in body["notes"])
 
 
-def test_two_plans_can_be_compared():
+def test_two_plans_differing_only_in_sulfonylurea_dose_are_refused():
     plan_a = client.get("/api/patients/SY-0001/plans/default").json()
     plan_b = {**plan_a, "plan_name": "Plan B: lower glimepiride dose"}
     plan_b["medicines"] = [
         {**m, "dose": 1} if m["name"] == "glimepiride" else m for m in plan_a["medicines"]
     ]
-    body = client.post(
+    response = client.post(
         "/api/patients/SY-0001/compare", json={"plan_a": plan_a, "plan_b": plan_b}
-    ).json()
+    )
+    assert response.status_code == 422
+    assert (
+        response.json()["detail"]
+        == "The twin cannot yet estimate the effect of a sulfonylurea dose change."
+    )
+
+
+def test_two_plans_can_be_compared():
+    plan_a = client.get("/api/patients/SY-0001/plans/default").json()
+    plan_b = {
+        **plan_a,
+        "plan_name": "Plan B: dapagliflozin after the fast and morning metformin with sargi",
+    }
+    plan_b["medicines"] = [
+        {**m, "time": "2026-10-28T20:30:00"}
+        if m["name"] == "dapagliflozin"
+        else {**m, "time": "2026-10-28T04:30:00"}
+        if m["name"] == "metformin" and m["time"] == "2026-10-28T08:00:00"
+        else m
+        for m in plan_a["medicines"]
+    ]
+    response = client.post(
+        "/api/patients/SY-0001/compare", json={"plan_a": plan_a, "plan_b": plan_b}
+    )
+    assert response.status_code == 200
+    body = response.json()
     assert set(body) == {"plan_a", "plan_b"}
-    low_a = body["plan_a"]["summary"]["lowest_glucose_mg_dl"]
-    low_b = body["plan_b"]["summary"]["lowest_glucose_mg_dl"]
-    assert low_b >= low_a
+    assert body["plan_a"]["summary"]["lowest_glucose_mg_dl"] > 30
+    assert body["plan_b"]["summary"]["lowest_glucose_mg_dl"] > 30
 
 
 def test_the_replay_gives_a_timeline_and_a_moment():
@@ -112,14 +137,38 @@ def test_a_plan_must_be_approved_before_printing():
     document = client.get("/api/patients/SY-0003/plans/plan-a/document", params={"lang": "hi"})
     assert document.status_code == 200 and "text/html" in document.headers["content-type"]
     assert "रोज़ा" in document.text and "Dr Ananya Rao" in document.text
+    assert "कृत्रिम मरीज़। यह दवा की पर्ची नहीं है।" in document.text
+    document_en = client.get("/api/patients/SY-0003/plans/plan-a/document", params={"lang": "en"})
+    assert "Synthetic patient. Not a prescription." in document_en.text
     message = client.get("/api/patients/SY-0003/plans/plan-a/document", params={"format": "text"})
     assert message.text.startswith("Abdul Rahman: Your fast on 20 February 2027")
+    assert "Synthetic patient. Not a prescription." in message.text
+    message_hi = client.get(
+        "/api/patients/SY-0003/plans/plan-a/document", params={"lang": "hi", "format": "text"}
+    )
+    assert "कृत्रिम मरीज़। यह दवा की पर्ची नहीं है।" in message_hi.text
     wrong = client.get("/api/patients/SY-0003/plans/plan-a/document", params={"lang": "fr"})
     assert wrong.status_code == 422
     empty = client.post(
         "/api/patients/SY-0003/plans/plan-a/approve", json={"doctor_name": " Dr ", "plan": plan}
     )
     assert empty.status_code == 422
+
+
+def test_only_synthetic_patient_ids_can_be_approved():
+    plan = client.get("/api/patients/SY-0003/plans/default").json()
+    real_id = client.post(
+        "/api/patients/SH-2001-0/plans/plan-a/approve",
+        json={"doctor_name": "Ananya Rao", "plan": {**plan, "patient_id": "SH-2001-0"}},
+    )
+    assert real_id.status_code == 422
+    assert "SY-" in real_id.json()["detail"]
+
+    mismatched = client.post(
+        "/api/patients/SY-0003/plans/plan-a/approve",
+        json={"doctor_name": "Ananya Rao", "plan": {**plan, "patient_id": "REAL-0001"}},
+    )
+    assert mismatched.status_code == 422
 
 
 def test_saved_drafts_and_a_single_approved_plan():
@@ -195,3 +244,7 @@ def test_the_templates_and_the_model_card_are_available():
     card = client.get("/api/model-card").json()
     assert card["limitations"] and card["data_sources"]
     assert "metrics" in card
+    synthetic = next(s for s in card["data_sources"] if s["id"] == "synthetic")
+    assert synthetic["licence"] == "CC BY-NC-SA 4.0"
+    assert "a research prototype, not for the care of any person" in card["notice"]
+    assert "supports clinical decisions" not in card["notice"]

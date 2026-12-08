@@ -1,8 +1,11 @@
 """The command "rozmarra twin fit": fit a twin to every usable real patient and report the fit.
 
-Usable patients are the ShanghaiT2DM recording periods without an insulin pump or
-intravenous insulin, and the CGMacros participants with Type 2 Diabetes. The command
-writes the twins to models/twins.json and the fit report to reports/twin_fit.
+The eligible datasets are a parameter, with the open datasets as the default. Usable patients
+are the ShanghaiT2DM recording periods without an insulin pump or intravenous insulin, the
+CGMacros participants with Type 2 Diabetes, and every patient of any other eligible dataset.
+The command writes the twins to models/twins.json and the fit report to reports/twin_fit.
+Every one of these files holds per-patient detail or comes from it, so the command refuses
+restricted hospital data before it fits or writes anything.
 """
 
 from __future__ import annotations
@@ -17,6 +20,7 @@ import numpy as np
 import pandas as pd
 
 from rozmarra.config import MODELS_DIR, PROCESSED_DIR, REPORTS_DIR
+from rozmarra.data.harmonise import REAL_OPEN, refuse_restricted_export
 from rozmarra.twin.fit import (
     FORECAST_HORIZONS,
     PatientData,
@@ -31,23 +35,50 @@ from rozmarra.twin.fit import (
 # Section 5.6). It is a reference point, not a target.
 T2DSIM_REFERENCE_RMSE = 29.0
 
-
-def usable_patients(patients: pd.DataFrame) -> pd.DataFrame:
-    shanghai = patients[
-        (patients["dataset"] == "ShanghaiT2DM")
-        & ~patients["uses_insulin_pump"].fillna(False).astype(bool)
-        & ~patients["has_intravenous_insulin"].fillna(False).astype(bool)
-    ]
-    cgmacros = patients[
-        (patients["dataset"] == "CGMacros") & (patients["diabetes_status"] == "type_2_diabetes")
-    ]
-    return pd.concat([shanghai, cgmacros])
+OPEN_DATASETS = ("ShanghaiT2DM", "CGMacros")
 
 
-def load_all(limit: int | None = None) -> list[PatientData]:
+def _flag(patients: pd.DataFrame, column: str) -> pd.Series:
+    if column not in patients.columns:
+        return pd.Series(False, index=patients.index)
+    return patients[column].fillna(False).astype(bool)
+
+
+def usable_patients(
+    patients: pd.DataFrame, datasets: Iterable[str] = OPEN_DATASETS
+) -> pd.DataFrame:
+    """The patients of the eligible datasets that the twin can model, in the order of the list.
+
+    The selection stops with an error when no patient remains, because an empty selection
+    would otherwise give an empty report without any warning.
+    """
+    eligible = list(dict.fromkeys(datasets))
+    if not eligible:
+        raise ValueError("The list of eligible datasets is empty.")
+    excluded = (patients["dataset"] == "ShanghaiT2DM") & (
+        _flag(patients, "uses_insulin_pump") | _flag(patients, "has_intravenous_insulin")
+    )
+    if "diabetes_status" in patients.columns:
+        excluded |= (patients["dataset"] == "CGMacros") & (
+            patients["diabetes_status"] != "type_2_diabetes"
+        )
+    else:
+        excluded |= patients["dataset"] == "CGMacros"
+    chosen = pd.concat([patients[(patients["dataset"] == name) & ~excluded] for name in eligible])
+    if chosen.empty:
+        raise ValueError(
+            f"No usable patients remain in the eligible datasets: {', '.join(eligible)}. Check "
+            "that the processed patients table holds these datasets under the same names."
+        )
+    return chosen
+
+
+def load_all(
+    limit: int | None = None, datasets: Iterable[str] = OPEN_DATASETS
+) -> list[PatientData]:
     timeseries = pd.read_parquet(PROCESSED_DIR / "timeseries.parquet")
     events = pd.read_parquet(PROCESSED_DIR / "events.parquet")
-    patients = usable_patients(pd.read_parquet(PROCESSED_DIR / "patients.parquet"))
+    patients = usable_patients(pd.read_parquet(PROCESSED_DIR / "patients.parquet"), datasets)
     if limit:
         patients = patients.head(limit)
     by_patient_ts = dict(tuple(timeseries.groupby("patient_id")))
@@ -72,6 +103,7 @@ def fit_and_plot(data: PatientData, figure_dir: Path | None) -> TwinFit | None:
 
 
 def plot_patient(data: PatientData, fit: TwinFit, path: Path) -> None:
+    refuse_restricted_export([data.source, fit.source], "a figure of one patient's CGM trace")
     import matplotlib
 
     matplotlib.use("Agg")
@@ -201,9 +233,9 @@ def write_markdown(summary: dict, path: Path) -> None:
         "",
         "## Forecasts on held-out days",
         "",
-        "Each forecast starts from the measured CGM value with the trend-matched start. The "
-        "forecasts use the meals and doses recorded in the data, in the same way that a fasting "
-        "plan provides them. The values are the median RMSE across patients.",
+        "Each forecast starts from the measured CGM value with the trend-matched start, and "
+        "uses only the meals and doses recorded at or before its start, which is what a real "
+        "system would know at that time. The values are the median RMSE across patients.",
         "",
         "| Horizon | Twin | Last value | Straight line | "
         "Patients where the twin beats the last value |",
@@ -266,6 +298,7 @@ def write_figures(twins: list[dict], figure_dir: Path = REPORTS_DIR / "figures")
     Each example is the twin whose error on held-out days is closest to the median of its
     dataset, so that the examples show a typical fit, not the best fit.
     """
+    refuse_restricted_export((t.get("source", REAL_OPEN) for t in twins), "twin fit figures")
     import shutil
 
     import matplotlib
@@ -334,17 +367,10 @@ def write_figures(twins: list[dict], figure_dir: Path = REPORTS_DIR / "figures")
     return written
 
 
-def fit_all(workers: int = 6, limit: int | None = None, figures: bool = True) -> dict:
-    datas = load_all(limit)
-    figure_dir = REPORTS_DIR / "twin_fit" / "patients" if figures else None
-    if workers > 1:
-        with ProcessPoolExecutor(max_workers=workers) as pool:
-            fits = list(pool.map(fit_and_plot, datas, [figure_dir] * len(datas)))
-    else:
-        fits = [fit_and_plot(data, figure_dir) for data in datas]
-    fits = [f for f in fits if f is not None]
-
-    MODELS_DIR.mkdir(parents=True, exist_ok=True)
+def write_twins(fits: list[TwinFit], path: Path | None = None) -> dict:
+    """Write the fitted twins, one entry per patient, to models/twins.json."""
+    refuse_restricted_export((f.source for f in fits), "the file of fitted twins (twins.json)")
+    path = path or MODELS_DIR / "twins.json"
     payload = {
         "description": (
             "Twins fitted on real open data from ShanghaiT2DM and CGMacros. Files derived from "
@@ -353,7 +379,28 @@ def fit_all(workers: int = 6, limit: int | None = None, figures: bool = True) ->
         "created_on": date.today().isoformat(),
         "twins": [f.to_json() for f in fits],
     }
-    (MODELS_DIR / "twins.json").write_text(json.dumps(payload, indent=1), encoding="utf-8")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(payload, indent=1), encoding="utf-8")
+    return payload
+
+
+def fit_all(
+    workers: int = 6,
+    limit: int | None = None,
+    figures: bool = True,
+    datasets: Iterable[str] = OPEN_DATASETS,
+) -> dict:
+    datas = load_all(limit, datasets)
+    refuse_restricted_export((d.source for d in datas), "twins, figures or fit reports")
+    figure_dir = REPORTS_DIR / "twin_fit" / "patients" if figures else None
+    if workers > 1:
+        with ProcessPoolExecutor(max_workers=workers) as pool:
+            fits = list(pool.map(fit_and_plot, datas, [figure_dir] * len(datas)))
+    else:
+        fits = [fit_and_plot(data, figure_dir) for data in datas]
+    fits = [f for f in fits if f is not None]
+
+    payload = write_twins(fits, MODELS_DIR / "twins.json")
 
     summary = summarise(fits)
     out = REPORTS_DIR / "twin_fit"

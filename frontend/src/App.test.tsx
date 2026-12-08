@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
 import App from './App'
@@ -9,7 +9,7 @@ import fixtures from './test/fixtures.json'
 // The charts draw on a canvas, which the test browser does not have.
 vi.mock('echarts-for-react/esm/core', () => ({ default: () => <div data-testid="chart" /> }))
 
-type Handler = (body: unknown) => unknown
+type Handler = (body: unknown) => unknown | { status: number; body: unknown }
 
 function mockApi(extra: Record<string, Handler> = {}) {
   const calls: { method: string; path: string; body: unknown }[] = []
@@ -36,7 +36,11 @@ function mockApi(extra: Record<string, Handler> = {}) {
     calls.push({ method, path, body })
     const handler = routes[`${method} ${path}`]
     if (!handler) return new Response(JSON.stringify({ detail: 'Not found.' }), { status: 404 })
-    return new Response(JSON.stringify(handler(body)))
+    const result = handler(body)
+    if (result && typeof result === 'object' && 'status' in result && 'body' in result) {
+      return new Response(JSON.stringify(result.body), { status: Number(result.status) })
+    }
+    return new Response(JSON.stringify(result))
   })
   vi.stubGlobal('fetch', fetchMock)
   return calls
@@ -134,12 +138,13 @@ test('the simulator compares two plans and saves them when the doctor tests them
   // The first comparison runs when the screen opens and does not save anything.
   expect(calls.filter((c) => c.method === 'PUT')).toHaveLength(0)
 
-  // The doctor lowers the glimepiride dose in Plan B.
+  // The doctor moves dapagliflozin to after the fast (8:30 pm) and morning metformin to sargi (4:30 am) in Plan B.
   await userEvent.click(screen.getByRole('tab', { name: /Plan B/ }))
   const panel = screen.getByRole('tabpanel')
-  const dose = within(panel).getByLabelText('Dose, Glimepiride')
-  await userEvent.clear(dose)
-  await userEvent.type(dose, '1')
+  const dapaTime = within(panel).getByLabelText('Dapagliflozin, Time: time')
+  fireEvent.change(dapaTime, { target: { value: '20:30' } })
+  const metforminTimes = within(panel).getAllByLabelText('Metformin, Time: time')
+  fireEvent.change(metforminTimes[0], { target: { value: '04:30' } })
   expect(await screen.findByText(/The plans have changed since the last test/)).toBeInTheDocument()
   for (const button of screen.getAllByRole('button', { name: /Approve this plan/ })) {
     expect(button).toBeDisabled()
@@ -148,10 +153,53 @@ test('the simulator compares two plans and saves them when the doctor tests them
   await userEvent.click(screen.getByRole('button', { name: 'Test and compare both plans' }))
   await waitFor(() => expect(calls.filter((c) => c.method === 'PUT')).toHaveLength(2))
   const compare = calls.filter((c) => c.path.endsWith('/compare')).at(-1)!
-  const planB = (compare.body as { plan_b: { medicines: { name: string; dose: number }[] } })
-    .plan_b
-  expect(planB.medicines.find((m) => m.name === 'glimepiride')?.dose).toBe(1)
+  const planB = (
+    compare.body as { plan_b: { medicines: { name: string; dose: number; time: string }[] } }
+  ).plan_b
+  expect(planB.medicines.find((m) => m.name === 'glimepiride')?.dose).toBe(2)
+  expect(planB.medicines.find((m) => m.name === 'dapagliflozin')?.time).toBe('2026-10-28T20:30:00')
+  expect(planB.medicines.find((m) => m.name === 'metformin')?.time).toBe('2026-10-28T04:30:00')
   expect(screen.queryByText(/The plans have changed since the last test/)).not.toBeInTheDocument()
+})
+
+test('the simulator shows the refusal message when plans differ only in sulfonylurea dose', async () => {
+  const calls = mockApi({
+    'GET /api/patients/SY-0001/plans': () => ({
+      status: 'draft',
+      plans: { 'plan-a': fixtures.plan, 'plan-b': fixtures.plan_b },
+    }),
+    'POST /api/patients/SY-0001/compare': (body) => {
+      const { plan_a, plan_b } = body as {
+        plan_a: { medicines: { name: string; dose: number }[] }
+        plan_b: { medicines: { name: string; dose: number }[] }
+      }
+      const suA = plan_a.medicines.find((m) => m.name === 'glimepiride')?.dose
+      const suB = plan_b.medicines.find((m) => m.name === 'glimepiride')?.dose
+      if (suA !== suB) {
+        return {
+          status: 422,
+          body: {
+            detail: 'The twin cannot yet estimate the effect of a sulfonylurea dose change.',
+          },
+        }
+      }
+      return {
+        plan_a: { ...fixtures.simulation, plan: plan_a },
+        plan_b: { ...fixtures.simulation, plan: plan_b },
+      }
+    },
+  })
+  renderAt('/patients/SY-0001/simulator')
+  await screen.findByText(/With Plan A, the predicted lowest glucose is/)
+  await userEvent.click(screen.getByRole('tab', { name: /Plan B/ }))
+  const dose = within(screen.getByRole('tabpanel')).getByLabelText('Dose, Glimepiride')
+  await userEvent.clear(dose)
+  await userEvent.type(dose, '1')
+  await userEvent.click(screen.getByRole('button', { name: 'Test and compare both plans' }))
+  expect(
+    await screen.findByText('The twin cannot yet estimate the effect of a sulfonylurea dose change.'),
+  ).toBeInTheDocument()
+  expect(calls.filter((c) => c.method === 'PUT')).toHaveLength(0)
 })
 
 test('a dose above the largest single dose stops the test', async () => {

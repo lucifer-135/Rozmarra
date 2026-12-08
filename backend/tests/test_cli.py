@@ -11,6 +11,8 @@ def test_help_lists_every_command_group():
     assert result.exit_code == 0
     for name in ("data", "twin", "synth", "model", "demo", "serve", "check-language"):
         assert name in result.output
+    assert "research prototype, not for the care of any person" in result.output
+    assert "supports clinical decisions" not in result.output
 
 
 def test_version_option_prints_the_package_version():
