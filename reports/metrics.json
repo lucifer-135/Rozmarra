@@ -1,5 +1,5 @@
 {
- "created_on": "2026-10-13",
+ "created_on": "2026-12-08",
  "notes": [
   "Synthetic results come from simulated fasting days of virtual patients and partly reflect the team's modelling assumptions.",
   "Real results come from normal days of real patients in ShanghaiT2DM and CGMacros."
@@ -973,17 +973,17 @@
     "time_points": 30896,
     "patients": 89,
     "positive_time_points": 337,
-    "auroc": 0.943,
-    "auprc": 0.247,
+    "auroc": 0.946,
+    "auprc": 0.23,
     "brier": 0.0094,
     "confidence_intervals_95": {
      "auroc": [
-      0.919,
-      0.964
+      0.926,
+      0.965
      ],
      "auprc": [
-      0.121,
-      0.382
+      0.148,
+      0.316
      ]
     },
     "calibration": [
@@ -1003,38 +1003,38 @@
       "count": 3090
      },
      {
-      "mean_predicted": 0.0,
+      "mean_predicted": 0.0001,
       "observed_rate": 0.0,
       "count": 3090
      },
      {
-      "mean_predicted": 0.0,
-      "observed_rate": 0.0003,
-      "count": 3090
-     },
-     {
       "mean_predicted": 0.0003,
-      "observed_rate": 0.0029,
+      "observed_rate": 0.0,
       "count": 3090
      },
      {
-      "mean_predicted": 0.0006,
+      "mean_predicted": 0.0009,
       "observed_rate": 0.0013,
       "count": 3090
      },
      {
-      "mean_predicted": 0.0024,
-      "observed_rate": 0.0029,
+      "mean_predicted": 0.0016,
+      "observed_rate": 0.0019,
       "count": 3090
      },
      {
-      "mean_predicted": 0.0097,
-      "observed_rate": 0.0113,
+      "mean_predicted": 0.0034,
+      "observed_rate": 0.0032,
       "count": 3090
      },
      {
-      "mean_predicted": 0.1072,
-      "observed_rate": 0.0903,
+      "mean_predicted": 0.0085,
+      "observed_rate": 0.0129,
+      "count": 3090
+     },
+     {
+      "mean_predicted": 0.0806,
+      "observed_rate": 0.0896,
       "count": 3090
      }
     ]
@@ -1043,31 +1043,31 @@
     "time_points": 9243,
     "patients": 14,
     "positive_time_points": 36,
-    "auroc": 0.972,
-    "auprc": 0.15,
-    "brier": 0.0038,
+    "auroc": 0.982,
+    "auprc": 0.28,
+    "brier": 0.0036,
     "thresholds": {
      "sensitivity_80": {
       "threshold": 1.0,
-      "sensitivity_points": 0.111,
-      "specificity_points": 0.998,
-      "balanced_accuracy": 0.555,
+      "sensitivity_points": 0.0,
+      "specificity_points": 1.0,
+      "balanced_accuracy": 0.5,
       "events": 3,
-      "events_detected_in_time": 2,
-      "event_sensitivity": 0.667,
-      "median_warning_minutes": 22.5,
-      "false_alerts_per_patient_day": 0.187
+      "events_detected_in_time": 0,
+      "event_sensitivity": 0.0,
+      "median_warning_minutes": null,
+      "false_alerts_per_patient_day": 0.062
      },
      "balanced": {
       "threshold": 1.0,
-      "sensitivity_points": 0.556,
+      "sensitivity_points": 0.583,
       "specificity_points": 0.987,
-      "balanced_accuracy": 0.771,
+      "balanced_accuracy": 0.785,
       "events": 3,
       "events_detected_in_time": 3,
       "event_sensitivity": 1.0,
       "median_warning_minutes": 45.0,
-      "false_alerts_per_patient_day": 1.683
+      "false_alerts_per_patient_day": 1.464
      }
     }
    },
@@ -1076,30 +1076,30 @@
     "patients": 75,
     "positive_time_points": 301,
     "auroc": 0.934,
-    "auprc": 0.266,
-    "brier": 0.0118,
+    "auprc": 0.24,
+    "brier": 0.0119,
     "thresholds": {
      "sensitivity_80": {
       "threshold": 1.0,
-      "sensitivity_points": 0.535,
-      "specificity_points": 0.976,
-      "balanced_accuracy": 0.756,
+      "sensitivity_points": 0.472,
+      "specificity_points": 0.982,
+      "balanced_accuracy": 0.727,
       "events": 77,
       "events_detected_in_time": 61,
       "event_sensitivity": 0.792,
-      "median_warning_minutes": 45.0,
-      "false_alerts_per_patient_day": 1.627
+      "median_warning_minutes": 30.0,
+      "false_alerts_per_patient_day": 1.317
      },
      "balanced": {
       "threshold": 1.0,
-      "sensitivity_points": 0.91,
-      "specificity_points": 0.822,
+      "sensitivity_points": 0.877,
+      "specificity_points": 0.855,
       "balanced_accuracy": 0.866,
       "events": 77,
       "events_detected_in_time": 77,
       "event_sensitivity": 1.0,
       "median_warning_minutes": 60.0,
-      "false_alerts_per_patient_day": 10.876
+      "false_alerts_per_patient_day": 8.818
      }
     }
    },
@@ -1109,12 +1109,12 @@
      "auprc": 0.144,
      "confidence_intervals_95": {
       "auroc": [
-       0.89,
-       0.937
+       0.894,
+       0.938
       ],
       "auprc": [
-       0.098,
-       0.204
+       0.1,
+       0.195
       ]
      }
     },
@@ -1123,66 +1123,66 @@
      "auprc": 0.104,
      "confidence_intervals_95": {
       "auroc": [
-       0.888,
-       0.931
+       0.891,
+       0.93
       ],
       "auprc": [
-       0.065,
-       0.149
+       0.062,
+       0.16
       ]
      }
     },
     "twin alone": {
-     "auroc": 0.928,
-     "auprc": 0.232,
+     "auroc": 0.927,
+     "auprc": 0.23,
      "confidence_intervals_95": {
       "auroc": [
-       0.89,
-       0.955
+       0.897,
+       0.958
       ],
       "auprc": [
-       0.111,
-       0.356
+       0.123,
+       0.381
       ]
      }
     },
     "model with CGM data only": {
-     "auroc": 0.954,
-     "auprc": 0.311,
+     "auroc": 0.944,
+     "auprc": 0.215,
      "confidence_intervals_95": {
       "auroc": [
-       0.936,
-       0.968
+       0.924,
+       0.961
       ],
       "auprc": [
-       0.17,
-       0.432
+       0.146,
+       0.285
       ]
      }
     }
    },
    "ablation": {
     "health record alone": {
-     "auroc": 0.587,
-     "auprc": 0.014,
+     "auroc": 0.517,
+     "auprc": 0.012,
      "confidence_intervals_95": {
       "auroc": [
-       0.468,
-       0.706
+       0.415,
+       0.638
       ],
       "auprc": [
-       0.01,
-       0.024
+       0.008,
+       0.019
       ]
      }
     },
     "wearables alone": {
-     "auroc": 0.526,
+     "auroc": 0.525,
      "auprc": 0.012,
      "confidence_intervals_95": {
       "auroc": [
-       0.408,
-       0.656
+       0.407,
+       0.66
       ],
       "auprc": [
        0.008,
@@ -1191,59 +1191,59 @@
      }
     },
     "CGM alone": {
-     "auroc": 0.954,
-     "auprc": 0.311,
+     "auroc": 0.944,
+     "auprc": 0.215,
      "confidence_intervals_95": {
       "auroc": [
-       0.936,
-       0.968
+       0.924,
+       0.961
       ],
       "auprc": [
-       0.17,
-       0.432
+       0.146,
+       0.285
       ]
      }
     },
     "CGM and wearables": {
-     "auroc": 0.939,
-     "auprc": 0.278,
+     "auroc": 0.941,
+     "auprc": 0.203,
      "confidence_intervals_95": {
       "auroc": [
-       0.902,
-       0.967
+       0.919,
+       0.961
       ],
       "auprc": [
-       0.135,
-       0.408
+       0.134,
+       0.288
       ]
      }
     },
     "all streams": {
-     "auroc": 0.943,
-     "auprc": 0.247,
+     "auroc": 0.946,
+     "auprc": 0.23,
      "confidence_intervals_95": {
       "auroc": [
-       0.919,
-       0.962
+       0.929,
+       0.966
       ],
       "auprc": [
-       0.118,
-       0.4
+       0.142,
+       0.31
       ]
      }
     }
    },
    "at_54": {
-    "auroc": 0.935,
-    "auprc": 0.077,
+    "auroc": 0.926,
+    "auprc": 0.029,
     "confidence_intervals_95": {
      "auroc": [
-      0.839,
-      0.984
+      0.857,
+      0.977
      ],
      "auprc": [
-      0.004,
-      0.168
+      0.01,
+      0.065
      ]
     },
     "positive_time_points": 28
@@ -1254,56 +1254,56 @@
    "meals": 244,
    "patients": 86,
    "meals_with_e2": 34,
-   "auroc": 0.828,
-   "auprc": 0.41,
-   "brier": 0.1194,
+   "auroc": 0.75,
+   "auprc": 0.324,
+   "brier": 0.1293,
    "calibration": [
     {
      "mean_predicted": 0.0,
-     "observed_rate": 0.0204,
+     "observed_rate": 0.0408,
      "count": 49
     },
     {
      "mean_predicted": 0.0,
-     "observed_rate": 0.0204,
+     "observed_rate": 0.0612,
      "count": 49
     },
     {
-     "mean_predicted": 0.0718,
-     "observed_rate": 0.1042,
-     "count": 48
-    },
-    {
-     "mean_predicted": 0.1157,
-     "observed_rate": 0.1224,
+     "mean_predicted": 0.0252,
+     "observed_rate": 0.0816,
      "count": 49
     },
     {
-     "mean_predicted": 0.6976,
-     "observed_rate": 0.4286,
+     "mean_predicted": 0.0903,
+     "observed_rate": 0.1,
+     "count": 50
+    },
+    {
+     "mean_predicted": 0.2197,
+     "observed_rate": 0.4082,
      "count": 49
     }
    ],
    "thresholds": {
     "sensitivity_80": {
      "threshold": 0.8,
-     "sensitivity": 0.382,
-     "specificity": 0.929
+     "sensitivity": 0.0,
+     "specificity": 0.986
     },
     "balanced": {
      "threshold": 0.6056,
-     "sensitivity": 0.471,
-     "specificity": 0.91
+     "sensitivity": 0.029,
+     "specificity": 0.981
     }
    },
    "confidence_intervals_95": {
     "auroc": [
-     0.725,
-     0.903
+     0.624,
+     0.842
     ],
     "auprc": [
-     0.253,
-     0.6
+     0.169,
+     0.504
     ]
    },
    "baselines": {
@@ -1312,26 +1312,26 @@
      "auprc": 0.205,
      "confidence_intervals_95": {
       "auroc": [
-       0.412,
-       0.696
+       0.373,
+       0.723
       ],
       "auprc": [
-       0.11,
-       0.374
+       0.094,
+       0.443
       ]
      }
     },
     "twin peak alone": {
-     "auroc": 0.821,
-     "auprc": 0.416,
+     "auroc": 0.828,
+     "auprc": 0.373,
      "confidence_intervals_95": {
       "auroc": [
-       0.712,
-       0.905
+       0.75,
+       0.89
       ],
       "auprc": [
-       0.251,
-       0.609
+       0.21,
+       0.532
       ]
      }
     },
@@ -1341,11 +1341,11 @@
      "confidence_intervals_95": {
       "auroc": [
        0.779,
-       0.93
+       0.926
       ],
       "auprc": [
-       0.264,
-       0.704
+       0.312,
+       0.697
       ]
      }
     }
@@ -1355,15 +1355,15 @@
      "meals": 27,
      "patients": 13,
      "meals_with_e2": 10,
-     "auroc": 0.876,
-     "auprc": 0.718
+     "auroc": 0.882,
+     "auprc": 0.804
     },
     "ShanghaiT2DM": {
      "meals": 217,
      "patients": 73,
      "meals_with_e2": 24,
-     "auroc": 0.854,
-     "auprc": 0.418
+     "auroc": 0.717,
+     "auprc": 0.274
     }
    }
   }

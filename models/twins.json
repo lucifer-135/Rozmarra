@@ -1,6 +1,6 @@
 {
  "description": "Twins fitted on real open data from ShanghaiT2DM and CGMacros. Files derived from CGMacros follow its CC BY-NC-SA 4.0 licence.",
- "created_on": "2026-10-12",
+ "created_on": "2026-12-08",
  "twins": [
   {
    "patient_id": "SH-2000-0",
@@ -93,20 +93,21 @@
       "count": 83
      },
      "60": {
-      "twin": 24.0,
+      "twin": 24.5,
       "last_value": 33.4,
       "straight_line": 38.9,
       "count": 83
      },
      "120": {
-      "twin": 30.0,
+      "twin": 34.5,
       "last_value": 49.8,
       "straight_line": 77.0,
       "count": 83
      }
     },
     "optimiser_evaluations": 14
-   }
+   },
+   "source": "real_open"
   },
   {
    "patient_id": "SH-2001-0",
@@ -199,7 +200,7 @@
       "count": 67
      },
      "60": {
-      "twin": 19.2,
+      "twin": 19.3,
       "last_value": 21.8,
       "straight_line": 28.3,
       "count": 67
@@ -212,7 +213,8 @@
      }
     },
     "optimiser_evaluations": 15
-   }
+   },
+   "source": "real_open"
   },
   {
    "patient_id": "SH-2001-1",
@@ -321,20 +323,21 @@
       "count": 78
      },
      "60": {
-      "twin": 16.8,
+      "twin": 16.7,
       "last_value": 22.7,
       "straight_line": 25.4,
       "count": 78
      },
      "120": {
-      "twin": 24.2,
+      "twin": 23.5,
       "last_value": 36.1,
       "straight_line": 52.3,
       "count": 78
      }
     },
     "optimiser_evaluations": 25
-   }
+   },
+   "source": "real_open"
   },
   {
    "patient_id": "SH-2014-0",
@@ -421,26 +424,27 @@
     "forecast_starts": 79,
     "forecast_rmse_mg_dl": {
      "30": {
-      "twin": 11.4,
+      "twin": 11.1,
       "last_value": 12.0,
       "straight_line": 13.0,
       "count": 79
      },
      "60": {
-      "twin": 16.6,
+      "twin": 16.7,
       "last_value": 18.1,
       "straight_line": 24.2,
       "count": 79
      },
      "120": {
-      "twin": 19.2,
+      "twin": 20.3,
       "last_value": 25.2,
       "straight_line": 44.3,
       "count": 79
      }
     },
     "optimiser_evaluations": 20
-   }
+   },
+   "source": "real_open"
   },
   {
    "patient_id": "SH-2014-1",
@@ -527,26 +531,27 @@
     "forecast_starts": 84,
     "forecast_rmse_mg_dl": {
      "30": {
-      "twin": 12.0,
+      "twin": 12.1,
       "last_value": 13.3,
       "straight_line": 19.3,
       "count": 84
      },
      "60": {
-      "twin": 18.9,
+      "twin": 19.6,
       "last_value": 23.5,
       "straight_line": 42.8,
       "count": 84
      },
      "120": {
-      "twin": 20.0,
+      "twin": 20.4,
       "last_value": 27.9,
       "straight_line": 66.2,
       "count": 84
      }
     },
     "optimiser_evaluations": 13
-   }
+   },
+   "source": "real_open"
   },
   {
    "patient_id": "SH-2015-0",
@@ -639,20 +644,21 @@
       "count": 84
      },
      "60": {
-      "twin": 25.2,
+      "twin": 25.5,
       "last_value": 33.5,
       "straight_line": 37.2,
       "count": 84
      },
      "120": {
-      "twin": 34.7,
+      "twin": 41.4,
       "last_value": 51.6,
       "straight_line": 74.3,
       "count": 84
      }
     },
     "optimiser_evaluations": 18
-   }
+   },
+   "source": "real_open"
   },
   {
    "patient_id": "SH-2015-1",
@@ -739,26 +745,27 @@
     "forecast_starts": 76,
     "forecast_rmse_mg_dl": {
      "30": {
-      "twin": 20.6,
+      "twin": 22.0,
       "last_value": 23.4,
       "straight_line": 26.2,
       "count": 76
      },
      "60": {
-      "twin": 32.5,
+      "twin": 39.4,
       "last_value": 39.9,
       "straight_line": 57.8,
       "count": 76
      },
      "120": {
-      "twin": 39.8,
+      "twin": 49.5,
       "last_value": 57.7,
       "straight_line": 103.4,
       "count": 76
      }
     },
     "optimiser_evaluations": 30
-   }
+   },
+   "source": "real_open"
   },
   {
    "patient_id": "SH-2016-0",
@@ -845,26 +852,27 @@
     "forecast_starts": 79,
     "forecast_rmse_mg_dl": {
      "30": {
-      "twin": 12.8,
+      "twin": 12.9,
       "last_value": 15.1,
       "straight_line": 20.0,
       "count": 79
      },
      "60": {
-      "twin": 24.5,
+      "twin": 25.4,
       "last_value": 27.8,
       "straight_line": 39.7,
       "count": 79
      },
      "120": {
-      "twin": 30.2,
+      "twin": 36.6,
       "last_value": 39.0,
       "straight_line": 68.9,
       "count": 79
      }
     },
     "optimiser_evaluations": 19
-   }
+   },
+   "source": "real_open"
   },
   {
    "patient_id": "SH-2017-0",
@@ -957,20 +965,21 @@
       "count": 78
      },
      "60": {
-      "twin": 28.5,
+      "twin": 28.7,
       "last_value": 18.9,
       "straight_line": 25.8,
       "count": 78
      },
      "120": {
-      "twin": 47.3,
+      "twin": 48.8,
       "last_value": 30.7,
       "straight_line": 44.9,
       "count": 78
      }
     },
     "optimiser_evaluations": 18
-   }
+   },
+   "source": "real_open"
   },
   {
    "patient_id": "SH-2017-1",
@@ -1063,20 +1072,21 @@
       "count": 78
      },
      "60": {
-      "twin": 19.8,
+      "twin": 20.5,
       "last_value": 20.5,
       "straight_line": 30.7,
       "count": 78
      },
      "120": {
-      "twin": 27.6,
+      "twin": 30.1,
       "last_value": 31.3,
       "straight_line": 55.9,
       "count": 78
      }
     },
     "optimiser_evaluations": 18
-   }
+   },
+   "source": "real_open"
   },
   {
    "patient_id": "SH-2018-0",
@@ -1175,14 +1185,15 @@
       "count": 78
      },
      "120": {
-      "twin": 37.5,
+      "twin": 36.8,
       "last_value": 41.0,
       "straight_line": 60.7,
       "count": 78
      }
     },
     "optimiser_evaluations": 15
-   }
+   },
+   "source": "real_open"
   },
   {
    "patient_id": "SH-2020-0",
@@ -1275,20 +1286,21 @@
       "count": 31
      },
      "60": {
-      "twin": 20.1,
+      "twin": 20.2,
       "last_value": 28.5,
       "straight_line": 38.7,
       "count": 31
      },
      "120": {
-      "twin": 27.0,
+      "twin": 32.8,
       "last_value": 46.7,
       "straight_line": 77.5,
       "count": 31
      }
     },
     "optimiser_evaluations": 30
-   }
+   },
+   "source": "real_open"
   },
   {
    "patient_id": "SH-2022-0",
@@ -1387,14 +1399,15 @@
       "count": 54
      },
      "120": {
-      "twin": 23.5,
+      "twin": 21.7,
       "last_value": 24.3,
       "straight_line": 39.9,
       "count": 54
      }
     },
     "optimiser_evaluations": 19
-   }
+   },
+   "source": "real_open"
   },
   {
    "patient_id": "SH-2026-0",
@@ -1487,20 +1500,21 @@
       "count": 60
      },
      "60": {
-      "twin": 38.3,
+      "twin": 38.8,
       "last_value": 32.7,
       "straight_line": 42.3,
       "count": 60
      },
      "120": {
-      "twin": 48.0,
+      "twin": 45.7,
       "last_value": 43.7,
       "straight_line": 71.6,
       "count": 60
      }
     },
     "optimiser_evaluations": 24
-   }
+   },
+   "source": "real_open"
   },
   {
    "patient_id": "SH-2037-0",
@@ -1587,26 +1601,27 @@
     "forecast_starts": 78,
     "forecast_rmse_mg_dl": {
      "30": {
-      "twin": 15.9,
+      "twin": 15.7,
       "last_value": 20.9,
       "straight_line": 24.1,
       "count": 78
      },
      "60": {
-      "twin": 27.1,
+      "twin": 27.4,
       "last_value": 28.0,
       "straight_line": 43.4,
       "count": 78
      },
      "120": {
-      "twin": 26.6,
+      "twin": 32.1,
       "last_value": 35.7,
       "straight_line": 67.0,
       "count": 78
      }
     },
     "optimiser_evaluations": 18
-   }
+   },
+   "source": "real_open"
   },
   {
    "patient_id": "SH-2045-0",
@@ -1709,26 +1724,27 @@
     "forecast_starts": 78,
     "forecast_rmse_mg_dl": {
      "30": {
-      "twin": 13.8,
+      "twin": 13.7,
       "last_value": 20.2,
       "straight_line": 19.0,
       "count": 78
      },
      "60": {
-      "twin": 27.4,
+      "twin": 27.6,
       "last_value": 39.3,
       "straight_line": 46.8,
       "count": 78
      },
      "120": {
-      "twin": 44.3,
+      "twin": 50.1,
       "last_value": 62.6,
       "straight_line": 90.1,
       "count": 78
      }
     },
     "optimiser_evaluations": 30
-   }
+   },
+   "source": "real_open"
   },
   {
    "patient_id": "SH-2046-0",
@@ -1815,26 +1831,27 @@
     "forecast_starts": 54,
     "forecast_rmse_mg_dl": {
      "30": {
-      "twin": 13.6,
+      "twin": 14.0,
       "last_value": 19.3,
       "straight_line": 22.4,
       "count": 54
      },
      "60": {
-      "twin": 18.4,
+      "twin": 17.8,
       "last_value": 30.4,
       "straight_line": 40.9,
       "count": 54
      },
      "120": {
-      "twin": 20.4,
+      "twin": 24.6,
       "last_value": 40.6,
       "straight_line": 72.1,
       "count": 54
      }
     },
     "optimiser_evaluations": 13
-   }
+   },
+   "source": "real_open"
   },
   {
    "patient_id": "SH-2047-0",
@@ -1927,20 +1944,21 @@
       "count": 79
      },
      "60": {
-      "twin": 13.7,
+      "twin": 11.7,
       "last_value": 10.7,
       "straight_line": 13.3,
       "count": 79
      },
      "120": {
-      "twin": 21.5,
+      "twin": 14.8,
       "last_value": 17.0,
       "straight_line": 27.0,
       "count": 79
      }
     },
     "optimiser_evaluations": 15
-   }
+   },
+   "source": "real_open"
   },
   {
    "patient_id": "SH-2048-0",
@@ -2049,20 +2067,21 @@
       "count": 90
      },
      "60": {
-      "twin": 23.8,
+      "twin": 23.9,
       "last_value": 28.0,
       "straight_line": 37.8,
       "count": 90
      },
      "120": {
-      "twin": 32.0,
+      "twin": 32.2,
       "last_value": 42.4,
       "straight_line": 72.3,
       "count": 90
      }
     },
     "optimiser_evaluations": 16
-   }
+   },
+   "source": "real_open"
   },
   {
    "patient_id": "SH-2049-0",
@@ -2155,20 +2174,21 @@
       "count": 54
      },
      "60": {
-      "twin": 38.4,
+      "twin": 37.9,
       "last_value": 24.6,
       "straight_line": 27.5,
       "count": 54
      },
      "120": {
-      "twin": 64.2,
+      "twin": 53.9,
       "last_value": 40.4,
       "straight_line": 57.7,
       "count": 54
      }
     },
     "optimiser_evaluations": 18
-   }
+   },
+   "source": "real_open"
   },
   {
    "patient_id": "SH-2050-0",
@@ -2271,26 +2291,27 @@
     "forecast_starts": 88,
     "forecast_rmse_mg_dl": {
      "30": {
-      "twin": 13.2,
+      "twin": 13.6,
       "last_value": 15.8,
       "straight_line": 19.9,
       "count": 88
      },
      "60": {
-      "twin": 24.5,
+      "twin": 28.1,
       "last_value": 30.6,
       "straight_line": 47.8,
       "count": 88
      },
      "120": {
-      "twin": 26.9,
+      "twin": 36.1,
       "last_value": 46.1,
       "straight_line": 88.5,
       "count": 88
      }
     },
     "optimiser_evaluations": 18
-   }
+   },
+   "source": "real_open"
   },
   {
    "patient_id": "SH-2051-0",
@@ -2389,14 +2410,15 @@
       "count": 66
      },
      "120": {
-      "twin": 23.8,
+      "twin": 23.6,
       "last_value": 28.6,
       "straight_line": 51.4,
       "count": 66
      }
     },
     "optimiser_evaluations": 19
-   }
+   },
+   "source": "real_open"
   },
   {
    "patient_id": "SH-2052-0",
@@ -2483,26 +2505,27 @@
     "forecast_starts": 87,
     "forecast_rmse_mg_dl": {
      "30": {
-      "twin": 20.2,
+      "twin": 20.0,
       "last_value": 20.3,
       "straight_line": 20.4,
       "count": 87
      },
      "60": {
-      "twin": 35.6,
+      "twin": 37.3,
       "last_value": 35.9,
       "straight_line": 44.2,
       "count": 87
      },
      "120": {
-      "twin": 50.4,
+      "twin": 60.0,
       "last_value": 52.9,
       "straight_line": 81.8,
       "count": 87
      }
     },
     "optimiser_evaluations": 13
-   }
+   },
+   "source": "real_open"
   },
   {
    "patient_id": "SH-2053-0",
@@ -2589,26 +2612,27 @@
     "forecast_starts": 79,
     "forecast_rmse_mg_dl": {
      "30": {
-      "twin": 14.8,
+      "twin": 14.7,
       "last_value": 19.7,
       "straight_line": 20.2,
       "count": 79
      },
      "60": {
-      "twin": 25.7,
+      "twin": 24.4,
       "last_value": 31.1,
       "straight_line": 36.1,
       "count": 79
      },
      "120": {
-      "twin": 38.9,
+      "twin": 43.1,
       "last_value": 48.2,
       "straight_line": 75.0,
       "count": 79
      }
     },
     "optimiser_evaluations": 10
-   }
+   },
+   "source": "real_open"
   },
   {
    "patient_id": "SH-2054-0",
@@ -2695,26 +2719,27 @@
     "forecast_starts": 22,
     "forecast_rmse_mg_dl": {
      "30": {
-      "twin": 8.4,
+      "twin": 9.4,
       "last_value": 13.1,
       "straight_line": 13.0,
       "count": 22
      },
      "60": {
-      "twin": 15.6,
+      "twin": 22.1,
       "last_value": 24.0,
       "straight_line": 37.6,
       "count": 22
      },
      "120": {
-      "twin": 18.5,
+      "twin": 28.6,
       "last_value": 35.0,
       "straight_line": 74.1,
       "count": 22
      }
     },
     "optimiser_evaluations": 17
-   }
+   },
+   "source": "real_open"
   },
   {
    "patient_id": "SH-2055-0",
@@ -2801,26 +2826,27 @@
     "forecast_starts": 54,
     "forecast_rmse_mg_dl": {
      "30": {
-      "twin": 10.0,
+      "twin": 9.9,
       "last_value": 10.0,
       "straight_line": 10.8,
       "count": 54
      },
      "60": {
-      "twin": 20.2,
+      "twin": 19.8,
       "last_value": 14.9,
       "straight_line": 25.9,
       "count": 54
      },
      "120": {
-      "twin": 24.2,
+      "twin": 22.0,
       "last_value": 19.8,
       "straight_line": 51.0,
       "count": 54
      }
     },
     "optimiser_evaluations": 10
-   }
+   },
+   "source": "real_open"
   },
   {
    "patient_id": "SH-2055-1",
@@ -2907,26 +2933,27 @@
     "forecast_starts": 79,
     "forecast_rmse_mg_dl": {
      "30": {
-      "twin": 12.7,
+      "twin": 12.9,
       "last_value": 14.6,
       "straight_line": 14.8,
       "count": 79
      },
      "60": {
-      "twin": 23.6,
+      "twin": 23.2,
       "last_value": 22.4,
       "straight_line": 30.0,
       "count": 79
      },
      "120": {
-      "twin": 26.3,
+      "twin": 26.7,
       "last_value": 31.7,
       "straight_line": 61.5,
       "count": 79
      }
     },
     "optimiser_evaluations": 16
-   }
+   },
+   "source": "real_open"
   },
   {
    "patient_id": "SH-2056-0",
@@ -3019,20 +3046,21 @@
       "count": 31
      },
      "60": {
-      "twin": 10.0,
+      "twin": 11.2,
       "last_value": 11.4,
       "straight_line": 24.4,
       "count": 31
      },
      "120": {
-      "twin": 9.0,
+      "twin": 10.9,
       "last_value": 12.5,
       "straight_line": 38.3,
       "count": 31
      }
     },
     "optimiser_evaluations": 17
-   }
+   },
+   "source": "real_open"
   },
   {
    "patient_id": "SH-2057-0",
@@ -3119,26 +3147,27 @@
     "forecast_starts": 80,
     "forecast_rmse_mg_dl": {
      "30": {
-      "twin": 16.4,
+      "twin": 16.5,
       "last_value": 18.7,
       "straight_line": 23.7,
       "count": 80
      },
      "60": {
-      "twin": 27.2,
+      "twin": 26.8,
       "last_value": 30.6,
       "straight_line": 44.6,
       "count": 80
      },
      "120": {
-      "twin": 32.2,
+      "twin": 34.0,
       "last_value": 40.2,
       "straight_line": 75.0,
       "count": 80
      }
     },
     "optimiser_evaluations": 30
-   }
+   },
+   "source": "real_open"
   },
   {
    "patient_id": "SH-2058-0",
@@ -3237,14 +3266,15 @@
       "count": 89
      },
      "120": {
-      "twin": 20.9,
+      "twin": 21.2,
       "last_value": 28.1,
       "straight_line": 69.2,
       "count": 89
      }
     },
     "optimiser_evaluations": 13
-   }
+   },
+   "source": "real_open"
   },
   {
    "patient_id": "SH-2059-0",
@@ -3337,20 +3367,21 @@
       "count": 88
      },
      "60": {
-      "twin": 34.4,
+      "twin": 34.9,
       "last_value": 19.2,
       "straight_line": 24.4,
       "count": 88
      },
      "120": {
-      "twin": 36.7,
+      "twin": 39.3,
       "last_value": 31.7,
       "straight_line": 48.2,
       "count": 88
      }
     },
     "optimiser_evaluations": 11
-   }
+   },
+   "source": "real_open"
   },
   {
    "patient_id": "SH-2060-0",
@@ -3459,20 +3490,21 @@
       "count": 79
      },
      "60": {
-      "twin": 14.6,
+      "twin": 14.4,
       "last_value": 20.1,
       "straight_line": 23.6,
       "count": 79
      },
      "120": {
-      "twin": 20.1,
+      "twin": 21.2,
       "last_value": 31.8,
       "straight_line": 46.4,
       "count": 79
      }
     },
     "optimiser_evaluations": 25
-   }
+   },
+   "source": "real_open"
   },
   {
    "patient_id": "SH-2061-0",
@@ -3575,26 +3607,27 @@
     "forecast_starts": 54,
     "forecast_rmse_mg_dl": {
      "30": {
-      "twin": 15.7,
+      "twin": 15.8,
       "last_value": 17.4,
       "straight_line": 22.0,
       "count": 54
      },
      "60": {
-      "twin": 29.1,
+      "twin": 28.2,
       "last_value": 32.0,
       "straight_line": 49.9,
       "count": 54
      },
      "120": {
-      "twin": 29.8,
+      "twin": 31.3,
       "last_value": 42.1,
       "straight_line": 83.9,
       "count": 54
      }
     },
     "optimiser_evaluations": 15
-   }
+   },
+   "source": "real_open"
   },
   {
    "patient_id": "SH-2062-0",
@@ -3687,20 +3720,21 @@
       "count": 76
      },
      "60": {
-      "twin": 24.1,
+      "twin": 25.4,
       "last_value": 33.7,
       "straight_line": 52.9,
       "count": 76
      },
      "120": {
-      "twin": 28.2,
+      "twin": 32.1,
       "last_value": 42.5,
       "straight_line": 84.2,
       "count": 76
      }
     },
     "optimiser_evaluations": 12
-   }
+   },
+   "source": "real_open"
   },
   {
    "patient_id": "SH-2063-0",
@@ -3793,20 +3827,21 @@
       "count": 79
      },
      "60": {
-      "twin": 25.4,
+      "twin": 25.6,
       "last_value": 24.4,
       "straight_line": 27.2,
       "count": 79
      },
      "120": {
-      "twin": 34.9,
+      "twin": 37.3,
       "last_value": 41.6,
       "straight_line": 59.7,
       "count": 79
      }
     },
     "optimiser_evaluations": 23
-   }
+   },
+   "source": "real_open"
   },
   {
    "patient_id": "SH-2064-0",
@@ -3899,20 +3934,21 @@
       "count": 78
      },
      "60": {
-      "twin": 24.4,
+      "twin": 23.6,
       "last_value": 33.0,
       "straight_line": 50.6,
       "count": 78
      },
      "120": {
-      "twin": 29.5,
+      "twin": 34.3,
       "last_value": 47.3,
       "straight_line": 84.5,
       "count": 78
      }
     },
     "optimiser_evaluations": 16
-   }
+   },
+   "source": "real_open"
   },
   {
    "patient_id": "SH-2065-0",
@@ -4015,26 +4051,27 @@
     "forecast_starts": 59,
     "forecast_rmse_mg_dl": {
      "30": {
-      "twin": 15.3,
+      "twin": 15.2,
       "last_value": 17.6,
       "straight_line": 19.5,
       "count": 59
      },
      "60": {
-      "twin": 31.8,
+      "twin": 31.1,
       "last_value": 32.5,
       "straight_line": 41.3,
       "count": 59
      },
      "120": {
-      "twin": 51.6,
+      "twin": 45.3,
       "last_value": 50.1,
       "straight_line": 77.6,
       "count": 59
      }
     },
     "optimiser_evaluations": 30
-   }
+   },
+   "source": "real_open"
   },
   {
    "patient_id": "SH-2066-0",
@@ -4143,20 +4180,21 @@
       "count": 78
      },
      "60": {
-      "twin": 26.2,
+      "twin": 26.4,
       "last_value": 24.9,
       "straight_line": 32.8,
       "count": 78
      },
      "120": {
-      "twin": 36.3,
+      "twin": 38.7,
       "last_value": 38.3,
       "straight_line": 59.3,
       "count": 78
      }
     },
     "optimiser_evaluations": 30
-   }
+   },
+   "source": "real_open"
   },
   {
    "patient_id": "SH-2067-0",
@@ -4249,20 +4287,21 @@
       "count": 79
      },
      "60": {
-      "twin": 18.2,
+      "twin": 18.3,
       "last_value": 20.0,
       "straight_line": 29.1,
       "count": 79
      },
      "120": {
-      "twin": 20.9,
+      "twin": 22.7,
       "last_value": 28.1,
       "straight_line": 49.3,
       "count": 79
      }
     },
     "optimiser_evaluations": 13
-   }
+   },
+   "source": "real_open"
   },
   {
    "patient_id": "SH-2068-0",
@@ -4365,7 +4404,7 @@
     "forecast_starts": 85,
     "forecast_rmse_mg_dl": {
      "30": {
-      "twin": 22.0,
+      "twin": 21.9,
       "last_value": 17.5,
       "straight_line": 17.3,
       "count": 85
@@ -4377,14 +4416,15 @@
       "count": 85
      },
      "120": {
-      "twin": 35.8,
+      "twin": 36.5,
       "last_value": 43.7,
       "straight_line": 60.5,
       "count": 85
      }
     },
     "optimiser_evaluations": 30
-   }
+   },
+   "source": "real_open"
   },
   {
    "patient_id": "SH-2069-0",
@@ -4487,7 +4527,7 @@
     "forecast_starts": 89,
     "forecast_rmse_mg_dl": {
      "30": {
-      "twin": 13.0,
+      "twin": 13.1,
       "last_value": 16.8,
       "straight_line": 15.9,
       "count": 89
@@ -4499,14 +4539,15 @@
       "count": 89
      },
      "120": {
-      "twin": 37.1,
+      "twin": 38.5,
       "last_value": 45.8,
       "straight_line": 62.6,
       "count": 89
      }
     },
     "optimiser_evaluations": 30
-   }
+   },
+   "source": "real_open"
   },
   {
    "patient_id": "SH-2069-1",
@@ -4615,7 +4656,7 @@
       "count": 90
      },
      "60": {
-      "twin": 20.8,
+      "twin": 20.7,
       "last_value": 24.8,
       "straight_line": 24.3,
       "count": 90
@@ -4628,7 +4669,8 @@
      }
     },
     "optimiser_evaluations": 30
-   }
+   },
+   "source": "real_open"
   },
   {
    "patient_id": "SH-2069-2",
@@ -4727,14 +4769,15 @@
       "count": 69
      },
      "120": {
-      "twin": 53.9,
+      "twin": 55.3,
       "last_value": 68.0,
       "straight_line": 95.7,
       "count": 69
      }
     },
     "optimiser_evaluations": 17
-   }
+   },
+   "source": "real_open"
   },
   {
    "patient_id": "SH-2070-0",
@@ -4833,14 +4876,15 @@
       "count": 81
      },
      "120": {
-      "twin": 27.6,
+      "twin": 26.5,
       "last_value": 39.0,
       "straight_line": 74.5,
       "count": 81
      }
     },
     "optimiser_evaluations": 11
-   }
+   },
+   "source": "real_open"
   },
   {
    "patient_id": "SH-2071-0",
@@ -4927,26 +4971,27 @@
     "forecast_starts": 91,
     "forecast_rmse_mg_dl": {
      "30": {
-      "twin": 15.0,
+      "twin": 15.5,
       "last_value": 17.1,
       "straight_line": 20.8,
       "count": 91
      },
      "60": {
-      "twin": 29.2,
+      "twin": 29.3,
       "last_value": 29.3,
       "straight_line": 42.7,
       "count": 91
      },
      "120": {
-      "twin": 34.9,
+      "twin": 40.8,
       "last_value": 42.2,
       "straight_line": 77.9,
       "count": 91
      }
     },
     "optimiser_evaluations": 21
-   }
+   },
+   "source": "real_open"
   },
   {
    "patient_id": "SH-2072-0",
@@ -5049,26 +5094,27 @@
     "forecast_starts": 78,
     "forecast_rmse_mg_dl": {
      "30": {
-      "twin": 13.7,
+      "twin": 13.9,
       "last_value": 14.5,
       "straight_line": 21.5,
       "count": 78
      },
      "60": {
-      "twin": 20.4,
+      "twin": 24.0,
       "last_value": 27.5,
       "straight_line": 47.9,
       "count": 78
      },
      "120": {
-      "twin": 22.1,
+      "twin": 24.9,
       "last_value": 35.5,
       "straight_line": 81.2,
       "count": 78
      }
     },
     "optimiser_evaluations": 25
-   }
+   },
+   "source": "real_open"
   },
   {
    "patient_id": "SH-2073-0",
@@ -5155,26 +5201,27 @@
     "forecast_starts": 84,
     "forecast_rmse_mg_dl": {
      "30": {
-      "twin": 18.9,
+      "twin": 18.5,
       "last_value": 18.4,
       "straight_line": 16.0,
       "count": 84
      },
      "60": {
-      "twin": 27.8,
+      "twin": 26.9,
       "last_value": 30.4,
       "straight_line": 34.4,
       "count": 84
      },
      "120": {
-      "twin": 39.7,
+      "twin": 37.5,
       "last_value": 48.6,
       "straight_line": 76.2,
       "count": 84
      }
     },
     "optimiser_evaluations": 14
-   }
+   },
+   "source": "real_open"
   },
   {
    "patient_id": "SH-2074-0",
@@ -5267,20 +5314,21 @@
       "count": 61
      },
      "60": {
-      "twin": 21.8,
+      "twin": 21.4,
       "last_value": 11.7,
       "straight_line": 15.3,
       "count": 61
      },
      "120": {
-      "twin": 38.9,
+      "twin": 36.0,
       "last_value": 17.8,
       "straight_line": 28.2,
       "count": 61
      }
     },
     "optimiser_evaluations": 30
-   }
+   },
+   "source": "real_open"
   },
   {
    "patient_id": "SH-2074-1",
@@ -5373,20 +5421,21 @@
       "count": 67
      },
      "60": {
-      "twin": 13.1,
+      "twin": 13.3,
       "last_value": 11.7,
       "straight_line": 13.2,
       "count": 67
      },
      "120": {
-      "twin": 15.2,
+      "twin": 15.5,
       "last_value": 19.7,
       "straight_line": 30.4,
       "count": 67
      }
     },
     "optimiser_evaluations": 18
-   }
+   },
+   "source": "real_open"
   },
   {
    "patient_id": "SH-2075-0",
@@ -5473,26 +5522,27 @@
     "forecast_starts": 55,
     "forecast_rmse_mg_dl": {
      "30": {
-      "twin": 10.3,
+      "twin": 10.2,
       "last_value": 8.1,
       "straight_line": 9.3,
       "count": 55
      },
      "60": {
-      "twin": 16.4,
+      "twin": 16.1,
       "last_value": 11.9,
       "straight_line": 15.6,
       "count": 55
      },
      "120": {
-      "twin": 24.2,
+      "twin": 23.5,
       "last_value": 16.0,
       "straight_line": 26.3,
       "count": 55
      }
     },
     "optimiser_evaluations": 13
-   }
+   },
+   "source": "real_open"
   },
   {
    "patient_id": "SH-2076-0",
@@ -5579,26 +5629,27 @@
     "forecast_starts": 78,
     "forecast_rmse_mg_dl": {
      "30": {
-      "twin": 12.0,
+      "twin": 11.9,
       "last_value": 8.9,
       "straight_line": 10.9,
       "count": 78
      },
      "60": {
-      "twin": 23.9,
+      "twin": 23.6,
       "last_value": 14.8,
       "straight_line": 22.7,
       "count": 78
      },
      "120": {
-      "twin": 41.6,
+      "twin": 39.2,
       "last_value": 23.8,
       "straight_line": 43.4,
       "count": 78
      }
     },
     "optimiser_evaluations": 12
-   }
+   },
+   "source": "real_open"
   },
   {
    "patient_id": "SH-2077-0",
@@ -5685,26 +5736,27 @@
     "forecast_starts": 54,
     "forecast_rmse_mg_dl": {
      "30": {
-      "twin": 10.3,
+      "twin": 10.5,
       "last_value": 11.2,
       "straight_line": 13.3,
       "count": 54
      },
      "60": {
-      "twin": 16.7,
+      "twin": 18.0,
       "last_value": 21.5,
       "straight_line": 27.7,
       "count": 54
      },
      "120": {
-      "twin": 22.0,
+      "twin": 26.4,
       "last_value": 33.1,
       "straight_line": 53.0,
       "count": 54
      }
     },
     "optimiser_evaluations": 24
-   }
+   },
+   "source": "real_open"
   },
   {
    "patient_id": "SH-2078-0",
@@ -5791,26 +5843,27 @@
     "forecast_starts": 85,
     "forecast_rmse_mg_dl": {
      "30": {
-      "twin": 13.8,
+      "twin": 14.0,
       "last_value": 13.9,
       "straight_line": 17.0,
       "count": 85
      },
      "60": {
-      "twin": 26.6,
+      "twin": 25.8,
       "last_value": 24.4,
       "straight_line": 35.2,
       "count": 85
      },
      "120": {
-      "twin": 35.9,
+      "twin": 26.0,
       "last_value": 34.5,
       "straight_line": 65.0,
       "count": 85
      }
     },
     "optimiser_evaluations": 30
-   }
+   },
+   "source": "real_open"
   },
   {
    "patient_id": "SH-2078-1",
@@ -5903,20 +5956,21 @@
       "count": 84
      },
      "60": {
-      "twin": 19.1,
+      "twin": 20.5,
       "last_value": 26.8,
       "straight_line": 35.5,
       "count": 84
      },
      "120": {
-      "twin": 22.1,
+      "twin": 28.0,
       "last_value": 34.6,
       "straight_line": 63.2,
       "count": 84
      }
     },
     "optimiser_evaluations": 14
-   }
+   },
+   "source": "real_open"
   },
   {
    "patient_id": "SH-2079-0",
@@ -6009,20 +6063,21 @@
       "count": 78
      },
      "60": {
-      "twin": 23.3,
+      "twin": 23.7,
       "last_value": 30.3,
       "straight_line": 44.0,
       "count": 78
      },
      "120": {
-      "twin": 34.3,
+      "twin": 35.7,
       "last_value": 42.1,
       "straight_line": 72.9,
       "count": 78
      }
     },
     "optimiser_evaluations": 30
-   }
+   },
+   "source": "real_open"
   },
   {
    "patient_id": "SH-2080-0",
@@ -6125,13 +6180,13 @@
     "forecast_starts": 78,
     "forecast_rmse_mg_dl": {
      "30": {
-      "twin": 14.4,
+      "twin": 14.2,
       "last_value": 15.1,
       "straight_line": 17.5,
       "count": 78
      },
      "60": {
-      "twin": 21.8,
+      "twin": 22.0,
       "last_value": 25.9,
       "straight_line": 36.4,
       "count": 77
@@ -6144,7 +6199,8 @@
      }
     },
     "optimiser_evaluations": 30
-   }
+   },
+   "source": "real_open"
   },
   {
    "patient_id": "SH-2081-0",
@@ -6231,26 +6287,27 @@
     "forecast_starts": 79,
     "forecast_rmse_mg_dl": {
      "30": {
-      "twin": 14.7,
+      "twin": 14.5,
       "last_value": 15.5,
       "straight_line": 21.1,
       "count": 79
      },
      "60": {
-      "twin": 23.9,
+      "twin": 23.3,
       "last_value": 25.8,
       "straight_line": 37.9,
       "count": 79
      },
      "120": {
-      "twin": 34.7,
+      "twin": 33.8,
       "last_value": 36.7,
       "straight_line": 72.4,
       "count": 79
      }
     },
     "optimiser_evaluations": 27
-   }
+   },
+   "source": "real_open"
   },
   {
    "patient_id": "SH-2082-0",
@@ -6337,26 +6394,27 @@
     "forecast_starts": 60,
     "forecast_rmse_mg_dl": {
      "30": {
-      "twin": 19.8,
+      "twin": 19.7,
       "last_value": 21.9,
       "straight_line": 25.9,
       "count": 60
      },
      "60": {
-      "twin": 27.0,
+      "twin": 28.6,
       "last_value": 34.2,
       "straight_line": 46.0,
       "count": 60
      },
      "120": {
-      "twin": 34.0,
+      "twin": 37.3,
       "last_value": 48.0,
       "straight_line": 76.7,
       "count": 60
      }
     },
     "optimiser_evaluations": 19
-   }
+   },
+   "source": "real_open"
   },
   {
    "patient_id": "SH-2083-0",
@@ -6449,20 +6507,21 @@
       "count": 79
      },
      "60": {
-      "twin": 21.3,
+      "twin": 22.0,
       "last_value": 24.1,
       "straight_line": 37.3,
       "count": 79
      },
      "120": {
-      "twin": 28.6,
+      "twin": 31.1,
       "last_value": 35.1,
       "straight_line": 65.0,
       "count": 79
      }
     },
     "optimiser_evaluations": 25
-   }
+   },
+   "source": "real_open"
   },
   {
    "patient_id": "SH-2084-0",
@@ -6571,20 +6630,21 @@
       "count": 32
      },
      "60": {
-      "twin": 23.7,
+      "twin": 23.4,
       "last_value": 34.7,
       "straight_line": 35.5,
       "count": 32
      },
      "120": {
-      "twin": 36.8,
+      "twin": 35.9,
       "last_value": 55.4,
       "straight_line": 81.2,
       "count": 32
      }
     },
     "optimiser_evaluations": 22
-   }
+   },
+   "source": "real_open"
   },
   {
    "patient_id": "SH-2085-0",
@@ -6671,26 +6731,27 @@
     "forecast_starts": 80,
     "forecast_rmse_mg_dl": {
      "30": {
-      "twin": 15.9,
+      "twin": 16.3,
       "last_value": 12.1,
       "straight_line": 15.5,
       "count": 80
      },
      "60": {
-      "twin": 16.0,
+      "twin": 15.9,
       "last_value": 13.4,
       "straight_line": 24.1,
       "count": 80
      },
      "120": {
-      "twin": 15.7,
+      "twin": 16.7,
       "last_value": 17.3,
       "straight_line": 42.6,
       "count": 80
      }
     },
     "optimiser_evaluations": 30
-   }
+   },
+   "source": "real_open"
   },
   {
    "patient_id": "SH-2086-0",
@@ -6793,26 +6854,27 @@
     "forecast_starts": 78,
     "forecast_rmse_mg_dl": {
      "30": {
-      "twin": 23.7,
+      "twin": 23.9,
       "last_value": 20.1,
       "straight_line": 20.9,
       "count": 78
      },
      "60": {
-      "twin": 38.9,
+      "twin": 40.7,
       "last_value": 36.4,
       "straight_line": 45.9,
       "count": 78
      },
      "120": {
-      "twin": 55.6,
+      "twin": 56.7,
       "last_value": 59.6,
       "straight_line": 78.3,
       "count": 78
      }
     },
     "optimiser_evaluations": 30
-   }
+   },
+   "source": "real_open"
   },
   {
    "patient_id": "SH-2087-0",
@@ -6905,20 +6967,21 @@
       "count": 80
      },
      "60": {
-      "twin": 15.4,
+      "twin": 15.5,
       "last_value": 17.4,
       "straight_line": 27.1,
       "count": 80
      },
      "120": {
-      "twin": 18.1,
+      "twin": 18.7,
       "last_value": 22.0,
       "straight_line": 48.0,
       "count": 80
      }
     },
     "optimiser_evaluations": 19
-   }
+   },
+   "source": "real_open"
   },
   {
    "patient_id": "SH-2088-0",
@@ -7011,20 +7074,21 @@
       "count": 79
      },
      "60": {
-      "twin": 17.7,
+      "twin": 18.1,
       "last_value": 22.5,
       "straight_line": 32.5,
       "count": 79
      },
      "120": {
-      "twin": 20.8,
+      "twin": 23.4,
       "last_value": 32.5,
       "straight_line": 61.4,
       "count": 79
      }
     },
     "optimiser_evaluations": 15
-   }
+   },
+   "source": "real_open"
   },
   {
    "patient_id": "SH-2089-0",
@@ -7133,20 +7197,21 @@
       "count": 79
      },
      "60": {
-      "twin": 22.3,
+      "twin": 23.5,
       "last_value": 25.9,
       "straight_line": 32.1,
       "count": 79
      },
      "120": {
-      "twin": 29.8,
+      "twin": 39.5,
       "last_value": 40.3,
       "straight_line": 66.9,
       "count": 79
      }
     },
     "optimiser_evaluations": 30
-   }
+   },
+   "source": "real_open"
   },
   {
    "patient_id": "SH-2090-0",
@@ -7233,26 +7298,27 @@
     "forecast_starts": 78,
     "forecast_rmse_mg_dl": {
      "30": {
-      "twin": 13.5,
+      "twin": 13.6,
       "last_value": 14.2,
       "straight_line": 15.2,
       "count": 78
      },
      "60": {
-      "twin": 19.9,
+      "twin": 20.9,
       "last_value": 22.6,
       "straight_line": 28.3,
       "count": 78
      },
      "120": {
-      "twin": 26.4,
+      "twin": 30.5,
       "last_value": 35.4,
       "straight_line": 52.0,
       "count": 78
      }
     },
     "optimiser_evaluations": 30
-   }
+   },
+   "source": "real_open"
   },
   {
    "patient_id": "SH-2091-0",
@@ -7355,26 +7421,27 @@
     "forecast_starts": 85,
     "forecast_rmse_mg_dl": {
      "30": {
-      "twin": 17.4,
+      "twin": 17.8,
       "last_value": 20.4,
       "straight_line": 22.6,
       "count": 85
      },
      "60": {
-      "twin": 25.0,
+      "twin": 26.6,
       "last_value": 31.4,
       "straight_line": 44.4,
       "count": 85
      },
      "120": {
-      "twin": 32.5,
+      "twin": 35.8,
       "last_value": 43.4,
       "straight_line": 82.4,
       "count": 85
      }
     },
     "optimiser_evaluations": 23
-   }
+   },
+   "source": "real_open"
   },
   {
    "patient_id": "SH-2092-0",
@@ -7467,20 +7534,21 @@
       "count": 78
      },
      "60": {
-      "twin": 20.7,
+      "twin": 21.3,
       "last_value": 23.9,
       "straight_line": 30.7,
       "count": 78
      },
      "120": {
-      "twin": 23.3,
+      "twin": 24.4,
       "last_value": 31.2,
       "straight_line": 54.5,
       "count": 78
      }
     },
     "optimiser_evaluations": 24
-   }
+   },
+   "source": "real_open"
   },
   {
    "patient_id": "SH-2093-0",
@@ -7573,20 +7641,21 @@
       "count": 80
      },
      "60": {
-      "twin": 19.9,
+      "twin": 20.9,
       "last_value": 25.4,
       "straight_line": 32.0,
       "count": 80
      },
      "120": {
-      "twin": 25.6,
+      "twin": 27.1,
       "last_value": 35.6,
       "straight_line": 57.2,
       "count": 80
      }
     },
     "optimiser_evaluations": 15
-   }
+   },
+   "source": "real_open"
   },
   {
    "patient_id": "SH-2094-0",
@@ -7673,26 +7742,27 @@
     "forecast_starts": 80,
     "forecast_rmse_mg_dl": {
      "30": {
-      "twin": 16.3,
+      "twin": 16.2,
       "last_value": 17.0,
       "straight_line": 16.7,
       "count": 80
      },
      "60": {
-      "twin": 30.3,
+      "twin": 29.9,
       "last_value": 29.3,
       "straight_line": 29.8,
       "count": 80
      },
      "120": {
-      "twin": 48.9,
+      "twin": 47.2,
       "last_value": 48.3,
       "straight_line": 57.2,
       "count": 80
      }
     },
     "optimiser_evaluations": 17
-   }
+   },
+   "source": "real_open"
   },
   {
    "patient_id": "SH-2095-0",
@@ -7785,20 +7855,21 @@
       "count": 79
      },
      "60": {
-      "twin": 49.2,
+      "twin": 48.7,
       "last_value": 43.0,
       "straight_line": 69.5,
       "count": 78
      },
      "120": {
-      "twin": 67.9,
+      "twin": 66.5,
       "last_value": 55.5,
       "straight_line": 106.6,
       "count": 78
      }
     },
     "optimiser_evaluations": 10
-   }
+   },
+   "source": "real_open"
   },
   {
    "patient_id": "SH-2096-0",
@@ -7891,20 +7962,21 @@
       "count": 78
      },
      "60": {
-      "twin": 21.0,
+      "twin": 22.7,
       "last_value": 23.7,
       "straight_line": 37.5,
       "count": 78
      },
      "120": {
-      "twin": 27.4,
+      "twin": 30.5,
       "last_value": 34.5,
       "straight_line": 66.7,
       "count": 78
      }
     },
     "optimiser_evaluations": 19
-   }
+   },
+   "source": "real_open"
   },
   {
    "patient_id": "SH-2097-0",
@@ -8007,26 +8079,27 @@
     "forecast_starts": 80,
     "forecast_rmse_mg_dl": {
      "30": {
-      "twin": 14.8,
+      "twin": 15.1,
       "last_value": 15.1,
       "straight_line": 20.4,
       "count": 80
      },
      "60": {
-      "twin": 30.3,
+      "twin": 32.0,
       "last_value": 28.8,
       "straight_line": 41.8,
       "count": 80
      },
      "120": {
-      "twin": 42.0,
+      "twin": 47.5,
       "last_value": 43.0,
       "straight_line": 73.4,
       "count": 80
      }
     },
     "optimiser_evaluations": 25
-   }
+   },
+   "source": "real_open"
   },
   {
    "patient_id": "SH-2098-0",
@@ -8119,20 +8192,21 @@
       "count": 78
      },
      "60": {
-      "twin": 26.7,
+      "twin": 27.2,
       "last_value": 24.9,
       "straight_line": 40.2,
       "count": 78
      },
      "120": {
-      "twin": 32.4,
+      "twin": 32.2,
       "last_value": 31.5,
       "straight_line": 65.6,
       "count": 78
      }
     },
     "optimiser_evaluations": 18
-   }
+   },
+   "source": "real_open"
   },
   {
    "patient_id": "SH-2099-0",
@@ -8219,26 +8293,27 @@
     "forecast_starts": 79,
     "forecast_rmse_mg_dl": {
      "30": {
-      "twin": 9.4,
+      "twin": 9.7,
       "last_value": 12.7,
       "straight_line": 12.8,
       "count": 79
      },
      "60": {
-      "twin": 14.1,
+      "twin": 16.0,
       "last_value": 20.4,
       "straight_line": 29.0,
       "count": 79
      },
      "120": {
-      "twin": 19.3,
+      "twin": 24.1,
       "last_value": 29.6,
       "straight_line": 59.3,
       "count": 79
      }
     },
     "optimiser_evaluations": 26
-   }
+   },
+   "source": "real_open"
   },
   {
    "patient_id": "CG-003",
@@ -8325,26 +8400,27 @@
     "forecast_starts": 55,
     "forecast_rmse_mg_dl": {
      "30": {
-      "twin": 13.3,
+      "twin": 14.9,
       "last_value": 16.0,
       "straight_line": 26.7,
       "count": 55
      },
      "60": {
-      "twin": 16.2,
+      "twin": 20.9,
       "last_value": 26.6,
       "straight_line": 51.8,
       "count": 55
      },
      "120": {
-      "twin": 16.3,
+      "twin": 22.9,
       "last_value": 31.5,
       "straight_line": 74.2,
       "count": 55
      }
     },
     "optimiser_evaluations": 14
-   }
+   },
+   "source": "real_open"
   },
   {
    "patient_id": "CG-005",
@@ -8431,26 +8507,27 @@
     "forecast_starts": 57,
     "forecast_rmse_mg_dl": {
      "30": {
-      "twin": 17.0,
+      "twin": 17.3,
       "last_value": 19.8,
       "straight_line": 28.2,
       "count": 57
      },
      "60": {
-      "twin": 31.0,
+      "twin": 30.7,
       "last_value": 37.8,
       "straight_line": 55.4,
       "count": 57
      },
      "120": {
-      "twin": 31.8,
+      "twin": 33.9,
       "last_value": 53.0,
       "straight_line": 82.8,
       "count": 57
      }
     },
     "optimiser_evaluations": 24
-   }
+   },
+   "source": "real_open"
   },
   {
    "patient_id": "CG-012",
@@ -8537,26 +8614,27 @@
     "forecast_starts": 54,
     "forecast_rmse_mg_dl": {
      "30": {
-      "twin": 15.4,
+      "twin": 15.6,
       "last_value": 16.9,
       "straight_line": 22.1,
       "count": 54
      },
      "60": {
-      "twin": 26.9,
+      "twin": 24.9,
       "last_value": 28.0,
       "straight_line": 43.9,
       "count": 54
      },
      "120": {
-      "twin": 30.4,
+      "twin": 31.4,
       "last_value": 34.5,
       "straight_line": 65.8,
       "count": 54
      }
     },
     "optimiser_evaluations": 22
-   }
+   },
+   "source": "real_open"
   },
   {
    "patient_id": "CG-014",
@@ -8643,26 +8721,27 @@
     "forecast_starts": 55,
     "forecast_rmse_mg_dl": {
      "30": {
-      "twin": 16.3,
+      "twin": 17.0,
       "last_value": 22.0,
       "straight_line": 29.0,
       "count": 55
      },
      "60": {
-      "twin": 26.4,
+      "twin": 27.6,
       "last_value": 31.3,
       "straight_line": 53.9,
       "count": 55
      },
      "120": {
-      "twin": 31.2,
+      "twin": 30.1,
       "last_value": 38.0,
       "straight_line": 79.5,
       "count": 55
      }
     },
     "optimiser_evaluations": 30
-   }
+   },
+   "source": "real_open"
   },
   {
    "patient_id": "CG-028",
@@ -8749,26 +8828,27 @@
     "forecast_starts": 54,
     "forecast_rmse_mg_dl": {
      "30": {
-      "twin": 14.1,
+      "twin": 14.0,
       "last_value": 17.8,
       "straight_line": 22.7,
       "count": 54
      },
      "60": {
-      "twin": 16.1,
+      "twin": 18.9,
       "last_value": 24.2,
       "straight_line": 41.2,
       "count": 54
      },
      "120": {
-      "twin": 17.5,
+      "twin": 24.3,
       "last_value": 33.0,
       "straight_line": 76.1,
       "count": 54
      }
     },
     "optimiser_evaluations": 20
-   }
+   },
+   "source": "real_open"
   },
   {
    "patient_id": "CG-030",
@@ -8855,26 +8935,27 @@
     "forecast_starts": 52,
     "forecast_rmse_mg_dl": {
      "30": {
-      "twin": 46.0,
+      "twin": 45.5,
       "last_value": 26.2,
       "straight_line": 24.2,
       "count": 52
      },
      "60": {
-      "twin": 65.7,
+      "twin": 65.0,
       "last_value": 41.8,
       "straight_line": 45.7,
       "count": 52
      },
      "120": {
-      "twin": 76.2,
+      "twin": 75.8,
       "last_value": 63.6,
       "straight_line": 80.6,
       "count": 51
      }
     },
     "optimiser_evaluations": 30
-   }
+   },
+   "source": "real_open"
   },
   {
    "patient_id": "CG-035",
@@ -8961,26 +9042,27 @@
     "forecast_starts": 55,
     "forecast_rmse_mg_dl": {
      "30": {
-      "twin": 37.3,
+      "twin": 37.4,
       "last_value": 26.7,
       "straight_line": 35.5,
       "count": 55
      },
      "60": {
-      "twin": 41.0,
+      "twin": 41.3,
       "last_value": 33.0,
       "straight_line": 62.6,
       "count": 55
      },
      "120": {
-      "twin": 44.8,
+      "twin": 51.9,
       "last_value": 40.9,
       "straight_line": 96.9,
       "count": 55
      }
     },
     "optimiser_evaluations": 19
-   }
+   },
+   "source": "real_open"
   },
   {
    "patient_id": "CG-036",
@@ -9067,7 +9149,7 @@
     "forecast_starts": 56,
     "forecast_rmse_mg_dl": {
      "30": {
-      "twin": 25.8,
+      "twin": 26.2,
       "last_value": 22.7,
       "straight_line": 25.2,
       "count": 56
@@ -9079,14 +9161,15 @@
       "count": 56
      },
      "120": {
-      "twin": 37.6,
+      "twin": 39.2,
       "last_value": 43.6,
       "straight_line": 68.6,
       "count": 56
      }
     },
     "optimiser_evaluations": 15
-   }
+   },
+   "source": "real_open"
   },
   {
    "patient_id": "CG-038",
@@ -9173,26 +9256,27 @@
     "forecast_starts": 55,
     "forecast_rmse_mg_dl": {
      "30": {
-      "twin": 18.3,
+      "twin": 21.5,
       "last_value": 20.2,
       "straight_line": 26.7,
       "count": 55
      },
      "60": {
-      "twin": 22.8,
+      "twin": 25.6,
       "last_value": 25.8,
       "straight_line": 46.2,
       "count": 55
      },
      "120": {
-      "twin": 27.7,
+      "twin": 28.7,
       "last_value": 33.0,
       "straight_line": 76.8,
       "count": 55
      }
     },
     "optimiser_evaluations": 30
-   }
+   },
+   "source": "real_open"
   },
   {
    "patient_id": "CG-039",
@@ -9279,26 +9363,27 @@
     "forecast_starts": 55,
     "forecast_rmse_mg_dl": {
      "30": {
-      "twin": 21.7,
+      "twin": 21.1,
       "last_value": 26.3,
       "straight_line": 24.3,
       "count": 55
      },
      "60": {
-      "twin": 38.6,
+      "twin": 41.4,
       "last_value": 45.6,
       "straight_line": 46.7,
       "count": 55
      },
      "120": {
-      "twin": 52.1,
+      "twin": 59.6,
       "last_value": 74.0,
       "straight_line": 88.3,
       "count": 55
      }
     },
     "optimiser_evaluations": 27
-   }
+   },
+   "source": "real_open"
   },
   {
    "patient_id": "CG-042",
@@ -9385,26 +9470,27 @@
     "forecast_starts": 56,
     "forecast_rmse_mg_dl": {
      "30": {
-      "twin": 17.8,
+      "twin": 18.9,
       "last_value": 17.9,
       "straight_line": 28.1,
       "count": 56
      },
      "60": {
-      "twin": 23.7,
+      "twin": 25.2,
       "last_value": 26.9,
       "straight_line": 53.0,
       "count": 56
      },
      "120": {
-      "twin": 27.2,
+      "twin": 25.7,
       "last_value": 32.9,
       "straight_line": 83.4,
       "count": 56
      }
     },
     "optimiser_evaluations": 30
-   }
+   },
+   "source": "real_open"
   },
   {
    "patient_id": "CG-046",
@@ -9491,26 +9577,27 @@
     "forecast_starts": 54,
     "forecast_rmse_mg_dl": {
      "30": {
-      "twin": 17.5,
+      "twin": 19.1,
       "last_value": 19.3,
       "straight_line": 27.9,
       "count": 54
      },
      "60": {
-      "twin": 32.4,
+      "twin": 34.9,
       "last_value": 34.3,
       "straight_line": 48.4,
       "count": 54
      },
      "120": {
-      "twin": 43.7,
+      "twin": 49.2,
       "last_value": 45.8,
       "straight_line": 75.7,
       "count": 54
      }
     },
     "optimiser_evaluations": 17
-   }
+   },
+   "source": "real_open"
   },
   {
    "patient_id": "CG-047",
@@ -9597,26 +9684,27 @@
     "forecast_starts": 54,
     "forecast_rmse_mg_dl": {
      "30": {
-      "twin": 24.9,
+      "twin": 27.2,
       "last_value": 21.6,
       "straight_line": 35.2,
       "count": 54
      },
      "60": {
-      "twin": 38.1,
+      "twin": 38.8,
       "last_value": 32.5,
       "straight_line": 62.0,
       "count": 54
      },
      "120": {
-      "twin": 56.6,
+      "twin": 51.7,
       "last_value": 46.4,
       "straight_line": 104.4,
       "count": 54
      }
     },
     "optimiser_evaluations": 18
-   }
+   },
+   "source": "real_open"
   },
   {
    "patient_id": "CG-049",
@@ -9703,26 +9791,27 @@
     "forecast_starts": 54,
     "forecast_rmse_mg_dl": {
      "30": {
-      "twin": 19.2,
+      "twin": 21.9,
       "last_value": 26.0,
       "straight_line": 26.4,
       "count": 54
      },
      "60": {
-      "twin": 36.1,
+      "twin": 39.9,
       "last_value": 46.3,
       "straight_line": 57.0,
       "count": 54
      },
      "120": {
-      "twin": 46.6,
+      "twin": 52.0,
       "last_value": 72.5,
       "straight_line": 91.5,
       "count": 54
      }
     },
     "optimiser_evaluations": 21
-   }
+   },
+   "source": "real_open"
   }
  ]
 }

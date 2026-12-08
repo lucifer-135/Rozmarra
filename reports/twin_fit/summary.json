@@ -1,5 +1,5 @@
 {
-  "created_on": "2026-10-12",
+  "created_on": "2026-12-08",
   "source": "real_open",
   "patients_fitted": 89,
   "by_dataset": {
@@ -26,17 +26,17 @@
       "last_value": 16.0,
       "straight_line": 19.3,
       "patients": 89,
-      "patients_where_twin_beats_last_value": 68
+      "patients_where_twin_beats_last_value": 65
     },
     "60": {
-      "twin": 23.9,
+      "twin": 24.0,
       "last_value": 26.8,
       "straight_line": 37.6,
       "patients": 89,
-      "patients_where_twin_beats_last_value": 63
+      "patients_where_twin_beats_last_value": 59
     },
     "120": {
-      "twin": 30.2,
+      "twin": 32.8,
       "last_value": 38.8,
       "straight_line": 68.6,
       "patients": 89,
@@ -55,7 +55,7 @@
   },
   "t2dsim_reference_rmse_mg_dl": 29.0,
   "parkes": {
-    "created_on": "2026-10-13",
+    "created_on": "2026-12-08",
     "source": "real_open",
     "grid": "Parkes consensus error grid for Type 2 Diabetes (Pf\u00fctzner et al., 2013)",
     "target_share_a_and_b_30_min": 0.95,
@@ -65,8 +65,8 @@
         "twin": {
           "pairs": 6301,
           "shares": {
-            "A": 0.9718,
-            "B": 0.0279,
+            "A": 0.9708,
+            "B": 0.0289,
             "C": 0.0003,
             "D": 0.0,
             "E": 0.0
@@ -100,13 +100,13 @@
         "twin": {
           "pairs": 6299,
           "shares": {
-            "A": 0.9198,
-            "B": 0.0784,
-            "C": 0.0017,
+            "A": 0.9071,
+            "B": 0.0913,
+            "C": 0.0016,
             "D": 0.0,
             "E": 0.0
           },
-          "share_a_and_b": 0.9983
+          "share_a_and_b": 0.9984
         },
         "last_value": {
           "pairs": 6299,
@@ -135,13 +135,13 @@
         "twin": {
           "pairs": 6298,
           "shares": {
-            "A": 0.8536,
-            "B": 0.1358,
-            "C": 0.0106,
+            "A": 0.8133,
+            "B": 0.1764,
+            "C": 0.0103,
             "D": 0.0,
             "E": 0.0
           },
-          "share_a_and_b": 0.9894
+          "share_a_and_b": 0.9897
         },
         "last_value": {
           "pairs": 6298,
@@ -174,8 +174,8 @@
           "twin": {
             "pairs": 766,
             "shares": {
-              "A": 0.9621,
-              "B": 0.0379,
+              "A": 0.9634,
+              "B": 0.0366,
               "C": 0.0,
               "D": 0.0,
               "E": 0.0
@@ -209,8 +209,8 @@
           "twin": {
             "pairs": 766,
             "shares": {
-              "A": 0.9151,
-              "B": 0.0849,
+              "A": 0.9138,
+              "B": 0.0862,
               "C": 0.0,
               "D": 0.0,
               "E": 0.0
@@ -244,13 +244,13 @@
           "twin": {
             "pairs": 765,
             "shares": {
-              "A": 0.881,
-              "B": 0.1098,
-              "C": 0.0092,
+              "A": 0.8614,
+              "B": 0.1281,
+              "C": 0.0105,
               "D": 0.0,
               "E": 0.0
             },
-            "share_a_and_b": 0.9908
+            "share_a_and_b": 0.9895
           },
           "last_value": {
             "pairs": 765,
@@ -282,8 +282,8 @@
           "twin": {
             "pairs": 5535,
             "shares": {
-              "A": 0.9731,
-              "B": 0.0266,
+              "A": 0.9718,
+              "B": 0.0278,
               "C": 0.0004,
               "D": 0.0,
               "E": 0.0
@@ -317,13 +317,13 @@
           "twin": {
             "pairs": 5533,
             "shares": {
-              "A": 0.9205,
-              "B": 0.0775,
-              "C": 0.002,
+              "A": 0.9062,
+              "B": 0.092,
+              "C": 0.0018,
               "D": 0.0,
               "E": 0.0
             },
-            "share_a_and_b": 0.998
+            "share_a_and_b": 0.9982
           },
           "last_value": {
             "pairs": 5533,
@@ -352,13 +352,13 @@
           "twin": {
             "pairs": 5533,
             "shares": {
-              "A": 0.8498,
-              "B": 0.1393,
-              "C": 0.0108,
+              "A": 0.8066,
+              "B": 0.1831,
+              "C": 0.0103,
               "D": 0.0,
               "E": 0.0
             },
-            "share_a_and_b": 0.9892
+            "share_a_and_b": 0.9897
           },
           "last_value": {
             "pairs": 5533,

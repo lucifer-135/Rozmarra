@@ -13,13 +13,13 @@ The T2DSim AI repository reports a median validation RMSE of about 29 mg/dL for 
 
 ## Forecasts on held-out days
 
-Each forecast starts from the measured CGM value with the trend-matched start. The forecasts use the meals and doses recorded in the data, in the same way that a fasting plan provides them. The values are the median RMSE across patients.
+Each forecast starts from the measured CGM value with the trend-matched start, and uses only the meals and doses recorded at or before its start, which is what a real system would know at that time. The values are the median RMSE across patients.
 
 | Horizon | Twin | Last value | Straight line | Patients where the twin beats the last value |
 |---|---|---|---|---|
-| 30 minutes | 14.5 mg/dL | 16.0 mg/dL | 19.3 mg/dL | 68 of 89 |
-| 60 minutes | 23.9 mg/dL | 26.8 mg/dL | 37.6 mg/dL | 63 of 89 |
-| 120 minutes | 30.2 mg/dL | 38.8 mg/dL | 68.6 mg/dL | 72 of 89 |
+| 30 minutes | 14.5 mg/dL | 16.0 mg/dL | 19.3 mg/dL | 65 of 89 |
+| 60 minutes | 24.0 mg/dL | 26.8 mg/dL | 37.6 mg/dL | 59 of 89 |
+| 120 minutes | 32.8 mg/dL | 38.8 mg/dL | 68.6 mg/dL | 72 of 89 |
 
 ## Parkes error grid
 
@@ -29,13 +29,13 @@ Glucose changes little in 30 minutes, so the simple baselines also meet this tar
 
 | Horizon | Forecast | Pairs | Zone A | Zone B | Zone C | Zone D | Zone E | Zones A and B |
 |---|---|---|---|---|---|---|---|---|
-| 30 minutes | Twin | 6,301 | 97.18% | 2.79% | 0.03% | 0.00% | 0.00% | 99.97% |
+| 30 minutes | Twin | 6,301 | 97.08% | 2.89% | 0.03% | 0.00% | 0.00% | 99.97% |
 | 30 minutes | Last value | 6,301 | 95.52% | 4.46% | 0.02% | 0.00% | 0.00% | 99.98% |
 | 30 minutes | Straight line | 6,301 | 91.14% | 8.84% | 0.02% | 0.00% | 0.00% | 99.98% |
-| 60 minutes | Twin | 6,299 | 91.98% | 7.84% | 0.17% | 0.00% | 0.00% | 99.83% |
+| 60 minutes | Twin | 6,299 | 90.71% | 9.13% | 0.16% | 0.00% | 0.00% | 99.84% |
 | 60 minutes | Last value | 6,299 | 87.59% | 12.18% | 0.24% | 0.00% | 0.00% | 99.76% |
 | 60 minutes | Straight line | 6,299 | 74.55% | 24.24% | 1.19% | 0.02% | 0.00% | 98.79% |
-| 120 minutes | Twin | 6,298 | 85.36% | 13.58% | 1.06% | 0.00% | 0.00% | 98.94% |
+| 120 minutes | Twin | 6,298 | 81.33% | 17.64% | 1.03% | 0.00% | 0.00% | 98.97% |
 | 120 minutes | Last value | 6,298 | 75.48% | 22.69% | 1.81% | 0.02% | 0.00% | 98.17% |
 | 120 minutes | Straight line | 6,298 | 52.10% | 39.28% | 8.29% | 0.33% | 0.00% | 91.38% |
 
