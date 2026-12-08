@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Rozmarra: a guided demo run</title>
-<meta name="description" content="A guided run of the Rozmarra prototype with synthetic patients: a digital twin that helps doctors plan religious fasts for adults with Type 2 Diabetes.">
+<meta name="description" content="A research demo of the Rozmarra prototype with synthetic patients. Rozmarra is a digital twin for adults with Type 2 Diabetes who keep religious fasts, tested on past records and synthetic data. It is not for the care of any person.">
 <meta name="theme-color" content="#0E2A33">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230E2A33'/%3E%3Ccircle cx='16' cy='16' r='7' fill='none' stroke='%23D9770F' stroke-width='3'/%3E%3C/svg%3E">
 <link rel="preload" href="fonts/Fraunces_72pt-Bold.woff2" as="font" type="font/woff2" crossorigin>
@@ -25,6 +25,7 @@
 * { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; }
 body { margin: 0; background: var(--bg); color: var(--ink); font: 400 16px/1.55 var(--sans); }
+.research-notice { margin: 0; padding: 10px 16px; background: var(--amber-soft); color: #8A4A06; font-weight: 700; font-size: 14px; text-align: center; border-bottom: 1px solid var(--line); }
 main { max-width: 600px; margin: 0 auto; padding: 0 16px 48px; }
 header.hero { background: var(--deep); color: #F4F3EE; padding: 28px 16px 26px; }
 header.hero .wrap { max-width: 600px; margin: 0 auto; }
@@ -123,19 +124,20 @@ a { color: var(--teal); }
 </style>
 </head>
 <body>
+<p class="research-notice" role="note">Research demo with synthetic patients. Not for the care of any person.</p>
 <header class="hero"><div class="wrap">
-<p class="kicker">Digital Twin Challenge 2026 · Happiest Health</p>
+<p class="kicker">Built for the Digital Twin Challenge 2026. The organiser has not endorsed this work.</p>
 <h1>Rozmarra</h1>
-<p>A digital twin that helps a doctor plan a religious fast for a person with Type 2 Diabetes. This page walks through one run of our prototype, in five steps.</p>
+<p>Rozmarra is a research prototype of a digital twin for adults with Type 2 Diabetes who keep a religious fast. The team tests it on past records and synthetic data. This page walks through one run of the prototype, in five steps.</p>
 <span class="synthetic">Every patient on this page is synthetic.</span>
 </div></header>
 
 <nav class="steps" aria-label="Steps"><ol>
 <li><a href="#list">1. The list</a></li>
 <li><a href="#plans">2. Before the fast</a></li>
-<li><a href="#monitor">3. During the fast</a></li>
+<li><a href="#monitor">3. A replayed fast</a></li>
 <li><a href="#tradeoff">4. A trade-off</a></li>
-<li><a href="#plan">5. The family plan</a></li>
+<li><a href="#plan">5. The draft plan</a></li>
 <li><a href="#evidence">The evidence</a></li>
 </ol></nav>
 
@@ -143,8 +145,8 @@ a { color: var(--teal); }
 <section id="list">
 <p class="step">Step 1 · The doctor's list</p>
 <h2>Dr Ananya sees who needs her first.</h2>
-<p>Four of her patients plan to fast. Rozmarra sorts them by the chance of low blood sugar during the fast, so Ramesh is at the top.</p>
-<ul class="patients"><li class="patient top"><div><strong>Ramesh Patel</strong>, 62<br><span class="muted">Navratri, 15 October 2026</span></div><div class="right"><span class="chance">7%</span><span class="muted small">chance of low</span><span class="status">Draft</span></div></li><li class="patient"><div><strong>Sunita Sharma</strong>, 54<br><span class="muted">Karva Chauth, 28 October 2026</span></div><div class="right"><span class="chance">4%</span><span class="muted small">chance of low</span><span class="status">Approved</span></div></li><li class="patient"><div><strong>Kamla Devi</strong>, 71<br><span class="muted">Ekadashi, 5 November 2026</span></div><div class="right"><span class="chance">2%</span><span class="muted small">chance of low</span><span class="status">Not started</span></div></li><li class="patient"><div><strong>Abdul Rahman</strong>, 58<br><span class="muted">Ramadan, 20 February 2027</span></div><div class="right"><span class="chance">under 1%</span><span class="muted small">chance of low</span><span class="status">Draft</span></div></li></ul>
+<p>Dr Ananya is a fictional doctor. The prototype sorts her synthetic patients by the estimated chance of low blood sugar during the fast, so Ramesh is at the top.</p>
+<ul class="patients"><li class="patient top"><div><strong>Ramesh Patel</strong>, 62<br><span class="muted">Navratri, 15 October 2026</span></div><div class="right"><span class="chance">7%</span><span class="muted small">chance of low</span><span class="status">Draft</span></div></li><li class="patient"><div><strong>Sunita Sharma</strong>, 54<br><span class="muted">Karva Chauth, 28 October 2026</span></div><div class="right"><span class="chance">4%</span><span class="muted small">chance of low</span><span class="status">Approved</span></div></li><li class="patient"><div><strong>Abdul Rahman</strong>, 58<br><span class="muted">Ramadan, 20 February 2027</span></div><div class="right"><span class="chance">under 1%</span><span class="muted small">chance of low</span><span class="status">Draft</span></div></li></ul>
 </section>
 
 <section id="plans">
@@ -185,9 +187,9 @@ a { color: var(--teal); }
 </section>
 
 <section id="monitor">
-<p class="step">Step 3 · During the fast</p>
-<h2>At 10:50 am, Rozmarra warns the doctor.</h2>
-<p>During the fast, Rozmarra reads Ramesh's glucose sensor every five minutes.</p>
+<p class="step">Step 3 · A replayed fast</p>
+<h2>At 10:50 am, the replay shows a warning.</h2>
+<p>The replay steps through Ramesh's recorded synthetic fasting day. At each five-minute step, the model uses only the readings recorded up to that moment.</p>
 <div class="alert" id="reasons">
 <p class="title">9% chance of low blood sugar in the next 60 minutes (moderate).</p>
 <div class="toggle" data-lang-group="#reasons"><button type="button" data-lang="en" aria-pressed="true">English</button><button type="button" data-lang="hi" aria-pressed="false">हिन्दी</button></div>
@@ -219,30 +221,31 @@ a { color: var(--teal); }
 <g id="after" class="after"><circle cx="213.8" cy="171.2" r="2.6" class="dot-after"/><circle cx="219.0" cy="166.8" r="2.6" class="dot-after"/><circle cx="224.2" cy="171.4" r="2.6" class="dot-after"/><circle cx="229.4" cy="173.3" r="2.6" class="dot-after"/><circle cx="234.6" cy="160.2" r="2.6" class="dot-after"/><circle cx="239.8" cy="164.9" r="2.6" class="dot-after"/><circle cx="245.0" cy="166.4" r="2.6" class="dot-after"/><circle cx="250.2" cy="159.8" r="2.6" class="dot-after"/><circle cx="255.4" cy="176.6" r="2.6" class="dot-after"/><circle cx="260.6" cy="179.7" r="2.6" class="dot-after"/><circle cx="265.8" cy="177.8" r="2.6" class="dot-after"/><circle cx="271.0" cy="177.2" r="2.6" class="dot-after"/><circle cx="276.2" cy="180.2" r="2.6" class="dot-after"/><circle cx="281.4" cy="166.8" r="2.6" class="dot-after"/><circle cx="286.6" cy="167.8" r="2.6" class="dot-after"/><circle cx="291.8" cy="177.8" r="2.6" class="dot-after"/><circle cx="255.4" cy="176.6" r="5" class="dot-low"/><text x="348.0" y="100.8" class="low-callout" text-anchor="end">First reading below 70:</text><text x="348.0" y="115.8" class="low-callout" text-anchor="end">68.9 mg/dL at 11:31 am</text></g></svg>
 </div>
 <div class="toggle"><button type="button" data-reveal="#after, #outcome, #after-key" aria-pressed="false" data-show-text="Show what happened next" data-hide-text="Hide what happened next">Show what happened next</button></div>
-<p class="outcome reveal" id="outcome">His glucose fell below 70 mg/dL at <strong>11:31 am</strong>, 41 minutes after the warning. In a real clinic, those minutes are time to act.</p>
+<p class="outcome reveal" id="outcome">In the recorded synthetic day, his glucose fell below 70 mg/dL at <strong>11:31 am</strong>, 41 minutes after the warning.</p>
 </section>
 
 <section id="tradeoff">
-<p class="step">Step 4 · A trade-off</p>
+<p class="step">Step 4 · Adjusting non-sulfonylurea medicines</p>
 <h2>Sunita fasts without food or water.</h2>
-<p>Sunita Sharma keeps Karva Chauth. Dr Ananya tests a changed plan:</p>
-<ul class="changes"><li>Glimepiride: 2 mg at 8 am <span class="arrow">becomes</span> <strong>1 mg at 4:30 am</strong></li><li>Dapagliflozin: 10 mg at 8 am <span class="arrow">becomes</span> <strong>10 mg at 8:30 pm</strong></li></ul>
+<p>Sunita Sharma keeps Karva Chauth. Dr Ananya tests Plan B, which moves dapagliflozin to after the fast (with water) and morning metformin to sargi (with food), leaving glimepiride unchanged:</p>
+<ul class="changes"><li>Metformin: 500 mg at 8 am <span class="arrow">becomes</span> <strong>500 mg at 4:30 am</strong></li><li>Dapagliflozin: 10 mg at 8 am <span class="arrow">becomes</span> <strong>10 mg at 8:30 pm</strong></li></ul>
 <div class="card trade">
-<span>Chance of low blood sugar during the fast</span><span class="num good">4% → 1%</span>
-<span>Chance of high blood sugar after the fast</span><span class="num watch">80% → 86%</span>
+<span>Chance of low blood sugar during the fast</span><span class="num good">4% → 3%</span>
+<span>Chance of high blood sugar after the fast</span><span class="num watch">80% → 76%</span>
 </div>
-<p>The changed plan lowers one risk and raises another. <strong>Rozmarra shows the trade-off. It does not hide it.</strong></p>
+<p><strong>Rozmarra compares both risks without changing the sulfonylurea dose,</strong> because the twin refuses comparisons that differ only in a sulfonylurea dose. Both numbers are estimates for a synthetic patient.</p>
 <div class="caution"><strong>Dehydration caution.</strong> This fast allows no water for 15.2 hours. The risk of dehydration may be higher for this patient. Please review the medicines and the plan for drinking water before and after the fast. <span class="muted">The patient takes dapagliflozin, an SGLT2 inhibitor.</span></div>
 </section>
 
 <section id="plan">
-<p class="step">Step 5 · The family plan</p>
-<h2>After approval, the family gets a clear plan.</h2>
-<p>The plan comes from fixed, written templates in English and Hindi. The rule to break the fast comes first. Approved by Dr Ananya Rao on 12 November 2026.</p>
+<p class="step">Step 5 · The draft plan</p>
+<h2>After approval, the prototype prints a draft plan.</h2>
+<p>The plan comes from fixed, written templates in English and Hindi. No clinician has reviewed these templates, and they are drafts for synthetic patients only. The rule to break the fast comes first. Approved by Dr Ananya Rao on 12 November 2026.</p>
 <div class="toggle" data-lang-group="#plans-doc"><button type="button" data-lang="en" aria-pressed="true">English</button><button type="button" data-lang="hi" aria-pressed="false">हिन्दी</button></div>
 <div id="plans-doc">
 <div class="plan" data-lang-block="en" lang="en"><h1>Your fasting plan for Karva Chauth on 28 October 2026</h1>
 <p class="patient">Sunita Sharma, Age 54</p>
+<p class="note"><strong>Synthetic patient. Not a prescription.</strong></p>
 
 <div class="rule" role="note">
   <span class="rule-title">The most important rule</span>
@@ -256,14 +259,14 @@ a { color: var(--teal); }
 </section>
 
 <h2>When to check your blood sugar</h2>
-<p>Please check your blood sugar at 7 am, 10 am, 1 pm, 4 pm, 7 pm and 10:30 pm.</p>
+<p>Please check your blood sugar at 4:30 am, 7 am, 10 am, 1 pm, 4 pm, 7 pm and 10:30 pm.</p>
 <p>Please also check your blood sugar at any time if you feel unwell.</p>
 <p>Sweating, shaking, a fast heartbeat, strong hunger and confusion can be signs of low blood sugar.</p>
 
 <h2>Your medicines</h2>
 <ul>
-  <li>Your doctor has advised you to take Glimepiride 1 mg at <span class="time">4:30 am</span>, instead of 2 mg at 8 am.</li>
-  <li>Please take Metformin 500 mg at <span class="time">8 am</span> as usual.</li>
+  <li>Your doctor has advised you to take Metformin 500 mg at <span class="time">4:30 am</span>, instead of at 8 am.</li>
+  <li>Please take Glimepiride 2 mg at <span class="time">8 am</span> as usual.</li>
   <li>Your doctor has advised you to take Dapagliflozin 10 mg at <span class="time">8:30 pm</span>, instead of at 8 am.</li>
   <li>Please take Metformin 500 mg at <span class="time">8:30 pm</span> as usual.</li>
 </ul>
@@ -282,6 +285,7 @@ a { color: var(--teal); }
 <p class="note">Rozmarra, a research prototype, produced this plan for a synthetic patient. The plan does not replace the advice of your doctor.</p></div>
 <div class="plan" data-lang-block="hi" lang="hi" hidden><h1>28 अक्टूबर 2026 को करवा चौथ के व्रत के लिए आपकी योजना</h1>
 <p class="patient">सुनीता शर्मा, उम्र 54</p>
+<p class="note"><strong>कृत्रिम मरीज़। यह दवा की पर्ची नहीं है।</strong></p>
 
 <div class="rule" role="note">
   <span class="rule-title">सबसे ज़रूरी नियम</span>
@@ -295,14 +299,14 @@ a { color: var(--teal); }
 </section>
 
 <h2>अपनी शुगर की जाँच कब करें</h2>
-<p>कृपया सुबह 7 बजे, सुबह 10 बजे, दोपहर 1 बजे, शाम 4 बजे, शाम 7 बजे और रात 10:30 बजे अपनी शुगर की जाँच करें।</p>
+<p>कृपया सुबह 4:30 बजे, सुबह 7 बजे, सुबह 10 बजे, दोपहर 1 बजे, शाम 4 बजे, शाम 7 बजे और रात 10:30 बजे अपनी शुगर की जाँच करें।</p>
 <p>अगर आपकी तबीयत ठीक न लगे, तो कृपया किसी भी समय अपनी शुगर की जाँच करें।</p>
 <p>पसीना आना, काँपना, दिल की धड़कन तेज़ होना, बहुत ज़्यादा भूख लगना और उलझन होना शुगर कम होने के लक्षण हो सकते हैं।</p>
 
 <h2>आपकी दवाइयाँ</h2>
 <ul>
-  <li>आपके डॉक्टर ने सलाह दी है कि आप ग्लिमेपिराइड 2 mg सुबह 8 बजे लेने की जगह 1 mg <span class="time">सुबह 4:30 बजे</span> लें।</li>
-  <li>कृपया <span class="time">सुबह 8 बजे</span> मेटफ़ॉर्मिन 500 mg हमेशा की तरह लें।</li>
+  <li>आपके डॉक्टर ने सलाह दी है कि आप मेटफ़ॉर्मिन 500 mg सुबह 8 बजे की जगह <span class="time">सुबह 4:30 बजे</span> लें।</li>
+  <li>कृपया <span class="time">सुबह 8 बजे</span> ग्लिमेपिराइड 2 mg हमेशा की तरह लें।</li>
   <li>आपके डॉक्टर ने सलाह दी है कि आप डैपाग्लिफ़्लोज़िन 10 mg सुबह 8 बजे की जगह <span class="time">रात 8:30 बजे</span> लें।</li>
   <li>कृपया <span class="time">रात 8:30 बजे</span> मेटफ़ॉर्मिन 500 mg हमेशा की तरह लें।</li>
 </ul>
@@ -323,8 +327,8 @@ a { color: var(--teal); }
 </section>
 
 <section id="safe">
-<p class="step">Safe by design</p>
-<h2>The doctor decides.</h2>
+<p class="step">Limits of the prototype</p>
+<h2>What the prototype does not do.</h2>
 <ul class="facts">
 <li>Every sentence a patient reads comes from fixed, written templates. Rozmarra does not use AI to write medical advice.</li>
 <li>Rozmarra never changes a medicine on its own.</li>
@@ -334,17 +338,17 @@ a { color: var(--teal); }
 
 <section id="evidence">
 <p class="step">The evidence</p>
-<h2>How well does Rozmarra predict low blood sugar?</h2>
-<ul class="evidence"><li><span class="big">94 in 100</span><span>Rozmarra picks the hour that ends in low blood sugar.</span><span class="muted small">Real data: normal days of 89 patients.</span></li><li><span class="big">97 in 100</span><span>Rozmarra finds the patient at risk before the fast.</span><span class="muted small">Simulated: 1,500 fasting days.</span></li><li><span class="big">88 in 100</span><span>Rozmarra catches low blood sugar events in time.</span><span class="muted small">Simulated: 1,500 fasting days.</span></li><li><span class="big">25 minutes</span><span>This is the typical warning before low blood sugar.</span><span class="muted small">Simulated: 1,500 fasting days.</span></li></ul>
-<p class="small muted">“94 in 100” means that, when Rozmarra compares an hour that ended in low blood sugar with one that did not, it gives the risky hour the higher chance 94 times in 100. Random guessing would get 50. It is not accuracy. Technical measures: AUROC 0.943 and 0.973.</p>
-<p class="small muted">Rozmarra is a research prototype. It is not an approved medical device, and no doctor has reviewed its medical content yet.</p>
+<h2>How well did the model predict low blood sugar in the tests so far?</h2>
+<ul class="evidence"><li><span class="big">95 in 100</span><span>On real normal days, the model ranked the hour that ended in low blood sugar higher.</span><span class="muted small">Real data: held-out normal days of 89 patients.</span></li><li><span class="big">97 in 100</span><span>Before the fast, the model ranked the episode with low blood sugar higher.</span><span class="muted small">Simulated: 300 fasting episodes of 100 synthetic test patients.</span></li><li><span class="big">88 in 100</span><span>The model warned before these low blood sugar events.</span><span class="muted small">Simulated: 102 of 116 low blood sugar events in 100 synthetic test patients.</span></li><li><span class="big">25 minutes</span><span>This was the median warning before low blood sugar.</span><span class="muted small">Simulated: 116 low blood sugar events in 100 synthetic test patients.</span></li></ul>
+<p class="small muted">“95 in 100” means that, when the model compared an hour that ended in low blood sugar with one that did not, it gave the risky hour the higher chance 95 times in 100. Random guessing would get 50. It is not accuracy. Technical measures: AUROC 0.946 on real data and 0.973 on synthetic fasting episodes.</p>
+<p class="small muted">Rozmarra is a research prototype tested on past records and synthetic data. It is not a medical device, it is not for the care of any person, and no clinician has reviewed its medical content.</p>
 </section>
 </main>
 
 <footer><div class="wrap">
 <p><strong>Team NOT_SOMEONE_IMPORTANT</strong>, IIT (ISM) Dhanbad: Shivansh Gautam, Aman Soni and Divy Sharma.</p>
 <p>The code, the model card and the data card are on GitHub: <a href="https://github.com/lucifer-135/Rozmarra">github.com/lucifer-135/Rozmarra</a>.</p>
-<p class="small">Rozmarra (रोज़मर्रा) means “everyday”. Safer fasts, every day.</p>
+<p class="small">Rozmarra (रोज़मर्रा) means “everyday”.</p>
 </div></footer>
 <script>
 document.querySelectorAll("[data-reveal]").forEach(function (button) {
