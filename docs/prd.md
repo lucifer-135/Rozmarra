@@ -1,6 +1,8 @@
 # Rozmarra: Product Requirements Document
 
-Rozmarra is a digital twin that helps doctors keep people with Type 2 Diabetes safe during religious fasts in India.
+> **Status: superseded by the research plan.** This document describes the original prototype that the team built for the Digital Twin Challenge 2026. The research plan ([research_plan.md](research_plan.md)) supersedes it. Rozmarra is now a research prototype that the team tests on past records and synthetic data, and it is not for the care of any person. Sentences in this document that describe a live monitor, alerts during a fast, plan approval or printed patient plans describe the design of the challenge prototype, not a current use. The prototype keeps these features only as a demonstration with synthetic patients. The product goals in Section 5.1 are named PG1 to PG5, so that they are not confused with the tests G1 to G5 in the research plan.
+
+Rozmarra was designed as a digital twin to support doctors who plan religious fasts with people who have Type 2 Diabetes in India.
 
 | Item | Details |
 |---|---|
@@ -9,7 +11,7 @@ Rozmarra is a digital twin that helps doctors keep people with Type 2 Diabetes s
 | Hackathon | Digital Twin Challenge 2026 by Happiest Health, part of the Reimagining and Reforming Healthcare in India Summit 2026, Bengaluru |
 | Submission deadline | 20 October 2026, 7:00 PM IST |
 | Document version | 1.1, updated on 12 October 2026 with the answers to the open questions |
-| Document status | Approved for building. The team will update this document when a decision changes. |
+| Document status | Superseded by the research plan ([research_plan.md](research_plan.md)). This document describes the original challenge prototype. It was approved for building on 12 October 2026. |
 | Team | NOT_SOMEONE_IMPORTANT. The members are Shivansh Gautam (team leader; digital twin and prediction models), Aman Soni (data and application) and Divy Sharma (documentation, testing and presentation). The college is IIT (ISM) Dhanbad. |
 | Repository name | Rozmarra |
 | Related document | `techstack.md` describes the tools, data formats, models and code structure. |
@@ -20,11 +22,11 @@ Rozmarra is a digital twin that helps doctors keep people with Type 2 Diabetes s
 
 Rozmarra is a proof-of-concept digital twin for adults with Type 2 Diabetes who keep religious fasts, such as Navratri, Karva Chauth, Ekadashi, Jain fasts and Ramadan. The twin is a virtual copy of one patient. It combines the patient's health record with data from a continuous glucose monitor (CGM) and a smartwatch.
 
-Rozmarra helps the doctor in three ways:
+The challenge prototype was designed to help the doctor in three ways. Version 3 of the idea drops these uses for any real person, and the prototype shows them only as a demonstration with synthetic patients:
 
 1. **Before the fast**, the doctor tests a fasting plan on the virtual patient. Rozmarra shows when the risk of low blood sugar is highest. It also shows how a change in medicine dose or meal timing may change that risk.
-2. **During the fast**, Rozmarra predicts low blood sugar at least 60 minutes before it happens. It also predicts high blood sugar after the fast is broken, at least 2 hours before it happens.
-3. **After the doctor approves the plan**, Rozmarra prints a clear fasting plan for the patient in English or Hindi.
+2. **During the fast**, the prototype was designed to predict low blood sugar at least 60 minutes before it happens, and high blood sugar after the fast is broken at least 2 hours before it happens. The prototype only replays recorded synthetic fasting days.
+3. **After the doctor approves the plan**, the prototype prints a draft fasting plan for the patient in English or Hindi.
 
 Rozmarra supports the doctor's decisions. It does not make treatment decisions, and it does not give religious advice.
 
@@ -80,15 +82,17 @@ Several major fasts take place in the weeks before and after the summit. A tool 
 
 ## 5. Goals and non-goals
 
-### 5.1 Product goals
+### 5.1 Product goals of the challenge prototype (superseded)
+
+These goals belong to the original challenge prototype. Version 3 of the idea replaces them with the research tests G1 to G5, so the product goals are named PG1 to PG5.
 
 | ID | Goal |
 |---|---|
-| G1 | Rozmarra predicts low blood sugar during a fast at least 60 minutes before it happens. |
-| G2 | Rozmarra predicts high blood sugar after the fast is broken at least 2 hours before it happens. |
-| G3 | The doctor can test and compare fasting plans on the virtual patient before the fast begins. |
-| G4 | Rozmarra explains every prediction in plain language. |
-| G5 | Rozmarra produces a fasting plan for the patient in English and Hindi after the doctor approves it. |
+| PG1 | The prototype was designed to predict low blood sugar during a fast at least 60 minutes before it happens. |
+| PG2 | The prototype was designed to predict high blood sugar after the fast is broken at least 2 hours before it happens. |
+| PG3 | The doctor can test and compare fasting plans on the virtual patient before the fast begins. |
+| PG4 | Rozmarra explains every prediction in plain language. |
+| PG5 | Rozmarra produces a draft fasting plan for the patient in English and Hindi after the doctor approves it. |
 
 ### 5.2 Hackathon goals
 
@@ -270,7 +274,7 @@ The priorities have the following meanings:
 | FR-E1 | Rozmarra produces a printable fasting plan in English and in Hindi. | Must |
 | FR-E2 | The plan uses the patient's own word for the fast, such as व्रत, उपवास or रोज़ा. | Must |
 | FR-E3 | The plan includes the times to check blood sugar, the rule for breaking the fast, the medicine changes that the doctor approved, advice for the meal that breaks the fast, advice on water where water is allowed, and the doctor's contact details. | Must |
-| FR-E4 | All patient text comes from fixed templates that a person has reviewed. Rozmarra does not use AI to write medical advice. | Must |
+| FR-E4 | All patient text comes from fixed templates. No clinician has reviewed these templates, and they are drafts for synthetic patients only. Rozmarra does not use AI to write medical advice. | Must |
 | FR-E5 | Rozmarra produces a short version of the plan for SMS or WhatsApp. This feature is a concept only, and Rozmarra does not send any messages. | Could |
 
 ### 11.6 Documents and submission
@@ -517,7 +521,7 @@ In this project, simple language means complete, plain and professional sentence
 
 ## 18. Ethics, safety and respect for faith
 
-- Fasting has deep meaning for many people. Rozmarra helps people fast more safely. It never judges the decision to fast.
+- Fasting has deep meaning for many people. The challenge prototype was designed to help people fast more safely. It never judges the decision to fast.
 - Many faith traditions allow people who are unwell to delay, shorten or skip a fast. Rozmarra leaves this decision to the patient, their family, their doctor and, if they wish, their religious advisers.
 - The doctor stays in control. Rozmarra suggests options, and the doctor decides and approves.
 - Every plan shows the rule for breaking the fast: the patient should break the fast if blood sugar is below 70 mg/dL or above 300 mg/dL, or if they feel unwell.

@@ -1,8 +1,9 @@
 """Build the mobile demo page, site/index.html, from the running Rozmarra API.
 
-The page lets a judge follow one guided run of the prototype on a phone: the doctor's
-patient list, Ramesh's two plans, the warning at 10:50 am, Sunita's trade-off and the
-family plan in English and Hindi. Every number and every patient sentence on the page
+The page is a research demo with synthetic patients. It lets a reader follow one guided run of
+the prototype on a phone: the fictional doctor's patient list, Ramesh's two plans, the warning at
+10:50 am in the replay of his synthetic fasting day, Sunita's trade-off and the draft plan in
+English and Hindi. Every number and every patient sentence on the page
 comes from the API at build time, so the page needs no server and no JavaScript library.
 
 Before running it, restore the prepared demo state and start the API:
@@ -33,17 +34,38 @@ REPO = "https://github.com/lucifer-135/Rozmarra"
 
 RAMESH, SUNITA = "SY-0002", "SY-0001"
 PLAN_B = "plan-b"
-# The moment the monitor raised its first warning for Ramesh (checked in the finale video).
+# The moment the replay of Ramesh's synthetic fasting day shows its first warning (checked in the finale video).
 ALERT_AT = "2026-10-15T10:50:00"
 # Twelve hours of readings end at this moment, so the page can show the fall after the warning.
 AFTER_AT = "2026-10-15T13:00:00"
 
-# These results are the ones on deck slide 6. They come from reports/metrics.json and docs/model_card.md.
+# Kamla Devi lives alone, and the team's research plan excludes people
+# who live alone, so the public page does not show her.
+LIVES_ALONE = {"SY-0004"}
+
+# The denominators follow docs/model_card.md, Sections 6.3, 6.5 and 6.6, so that each result
+# names the test set it was measured on.
 EVIDENCE = [
-    ("94 in 100", "Rozmarra picks the hour that ends in low blood sugar.", "Real data: normal days of 89 patients."),
-    ("97 in 100", "Rozmarra finds the patient at risk before the fast.", "Simulated: 1,500 fasting days."),
-    ("88 in 100", "Rozmarra catches low blood sugar events in time.", "Simulated: 1,500 fasting days."),
-    ("25 minutes", "This is the typical warning before low blood sugar.", "Simulated: 1,500 fasting days."),
+    (
+        "95 in 100",
+        "On real normal days, the model ranked the hour that ended in low blood sugar higher.",
+        "Real data: held-out normal days of 89 patients.",
+    ),
+    (
+        "97 in 100",
+        "Before the fast, the model ranked the episode with low blood sugar higher.",
+        "Simulated: 300 fasting episodes of 100 synthetic test patients.",
+    ),
+    (
+        "88 in 100",
+        "The model warned before these low blood sugar events.",
+        "Simulated: 102 of 116 low blood sugar events in 100 synthetic test patients.",
+    ),
+    (
+        "25 minutes",
+        "This was the median warning before low blood sugar.",
+        "Simulated: 116 low blood sugar events in 100 synthetic test patients.",
+    ),
 ]
 
 INK, MUTED, TEAL, PLAN_A_GREY, AMBER = "#1A1D1E", "#6B7477", "#0F6B73", "#8A9396", "#C2690B"
@@ -292,7 +314,8 @@ def build(api: Api) -> str:
     lead_minutes = int((first_low_time - alert_time).total_seconds() // 60)
 
     rows = []
-    for rank, p in enumerate(patients, start=1):
+    listed = [p for p in patients if p["patient_id"] not in LIVES_ALONE]
+    for rank, p in enumerate(listed, start=1):
         status = {"approved": "Approved", "draft": "Draft", "not_started": "Not started"}.get(p["plan_status"], p["plan_status"])
         rows.append(
             f'<li class="patient{" top" if rank == 1 else ""}">'
@@ -376,6 +399,7 @@ CSS = """
 * { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; }
 body { margin: 0; background: var(--bg); color: var(--ink); font: 400 16px/1.55 var(--sans); }
+.research-notice { margin: 0; padding: 10px 16px; background: var(--amber-soft); color: #8A4A06; font-weight: 700; font-size: 14px; text-align: center; border-bottom: 1px solid var(--line); }
 main { max-width: 600px; margin: 0 auto; padding: 0 16px 48px; }
 header.hero { background: var(--deep); color: #F4F3EE; padding: 28px 16px 26px; }
 header.hero .wrap { max-width: 600px; margin: 0 auto; }
@@ -503,26 +527,27 @@ PAGE = """<!doctype html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Rozmarra: a guided demo run</title>
-<meta name="description" content="A guided run of the Rozmarra prototype with synthetic patients: a digital twin that helps doctors plan religious fasts for adults with Type 2 Diabetes.">
+<meta name="description" content="A research demo of the Rozmarra prototype with synthetic patients. Rozmarra is a digital twin for adults with Type 2 Diabetes who keep religious fasts, tested on past records and synthetic data. It is not for the care of any person.">
 <meta name="theme-color" content="#0E2A33">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230E2A33'/%3E%3Ccircle cx='16' cy='16' r='7' fill='none' stroke='%23D9770F' stroke-width='3'/%3E%3C/svg%3E">
 <link rel="preload" href="fonts/Fraunces_72pt-Bold.woff2" as="font" type="font/woff2" crossorigin>
 <style>{css}</style>
 </head>
 <body>
+<p class="research-notice" role="note">Research demo with synthetic patients. Not for the care of any person.</p>
 <header class="hero"><div class="wrap">
-<p class="kicker">Digital Twin Challenge 2026 · Happiest Health</p>
+<p class="kicker">Built for the Digital Twin Challenge 2026. The organiser has not endorsed this work.</p>
 <h1>Rozmarra</h1>
-<p>A digital twin that helps a doctor plan a religious fast for a person with Type 2 Diabetes. This page walks through one run of our prototype, in five steps.</p>
+<p>Rozmarra is a research prototype of a digital twin for adults with Type 2 Diabetes who keep a religious fast. The team tests it on past records and synthetic data. This page walks through one run of the prototype, in five steps.</p>
 <span class="synthetic">Every patient on this page is synthetic.</span>
 </div></header>
 
 <nav class="steps" aria-label="Steps"><ol>
 <li><a href="#list">1. The list</a></li>
 <li><a href="#plans">2. Before the fast</a></li>
-<li><a href="#monitor">3. During the fast</a></li>
+<li><a href="#monitor">3. A replayed fast</a></li>
 <li><a href="#tradeoff">4. A trade-off</a></li>
-<li><a href="#plan">5. The family plan</a></li>
+<li><a href="#plan">5. The draft plan</a></li>
 <li><a href="#evidence">The evidence</a></li>
 </ol></nav>
 
@@ -530,7 +555,7 @@ PAGE = """<!doctype html>
 <section id="list">
 <p class="step">Step 1 · The doctor's list</p>
 <h2>Dr Ananya sees who needs her first.</h2>
-<p>Four of her patients plan to fast. Rozmarra sorts them by the chance of low blood sugar during the fast, so Ramesh is at the top.</p>
+<p>Dr Ananya is a fictional doctor. The prototype sorts her synthetic patients by the estimated chance of low blood sugar during the fast, so Ramesh is at the top.</p>
 <ul class="patients">{patient_rows}</ul>
 </section>
 
@@ -552,9 +577,9 @@ PAGE = """<!doctype html>
 </section>
 
 <section id="monitor">
-<p class="step">Step 3 · During the fast</p>
-<h2>At {alert_time}, Rozmarra warns the doctor.</h2>
-<p>During the fast, Rozmarra reads Ramesh's glucose sensor every five minutes.</p>
+<p class="step">Step 3 · A replayed fast</p>
+<h2>At {alert_time}, the replay shows a warning.</h2>
+<p>The replay steps through Ramesh's recorded synthetic fasting day. At each five-minute step, the model uses only the readings recorded up to that moment.</p>
 <div class="alert" id="reasons">
 <p class="title">{alert_chance} chance of low blood sugar in the next 60 minutes ({alert_word}).</p>
 <div class="toggle" data-lang-group="#reasons"><button type="button" data-lang="en" aria-pressed="true">English</button><button type="button" data-lang="hi" aria-pressed="false">हिन्दी</button></div>
@@ -565,26 +590,26 @@ PAGE = """<!doctype html>
 {monitor_chart}
 </div>
 <div class="toggle"><button type="button" data-reveal="#after, #outcome, #after-key" aria-pressed="false" data-show-text="Show what happened next" data-hide-text="Hide what happened next">Show what happened next</button></div>
-<p class="outcome reveal" id="outcome">His glucose fell below 70 mg/dL at <strong>{low_time}</strong>, {lead} minutes after the warning. In a real clinic, those minutes are time to act.</p>
+<p class="outcome reveal" id="outcome">In the recorded synthetic day, his glucose fell below 70 mg/dL at <strong>{low_time}</strong>, {lead} minutes after the warning.</p>
 </section>
 
 <section id="tradeoff">
-<p class="step">Step 4 · A trade-off</p>
+<p class="step">Step 4 · Adjusting non-sulfonylurea medicines</p>
 <h2>Sunita fasts without food or water.</h2>
-<p>{sunita_name} keeps {sunita_fast}. Dr Ananya tests a changed plan:</p>
+<p>{sunita_name} keeps {sunita_fast}. Dr Ananya tests Plan B, which moves dapagliflozin to after the fast (with water) and morning metformin to sargi (with food), leaving glimepiride unchanged:</p>
 <ul class="changes">{s_change}</ul>
 <div class="card trade">
 <span>Chance of low blood sugar during the fast</span><span class="num good">{sa_low} → {sb_low}</span>
 <span>Chance of high blood sugar after the fast</span><span class="num watch">{sa_high} → {sb_high}</span>
 </div>
-<p>The changed plan lowers one risk and raises another. <strong>Rozmarra shows the trade-off. It does not hide it.</strong></p>
+<p><strong>Rozmarra compares both risks without changing the sulfonylurea dose,</strong> because the twin refuses comparisons that differ only in a sulfonylurea dose. Both numbers are estimates for a synthetic patient.</p>
 {caution}
 </section>
 
 <section id="plan">
-<p class="step">Step 5 · The family plan</p>
-<h2>After approval, the family gets a clear plan.</h2>
-<p>The plan comes from fixed, written templates in English and Hindi. The rule to break the fast comes first. {approved}.</p>
+<p class="step">Step 5 · The draft plan</p>
+<h2>After approval, the prototype prints a draft plan.</h2>
+<p>The plan comes from fixed, written templates in English and Hindi. No clinician has reviewed these templates, and they are drafts for synthetic patients only. The rule to break the fast comes first. {approved}.</p>
 <div class="toggle" data-lang-group="#plans-doc"><button type="button" data-lang="en" aria-pressed="true">English</button><button type="button" data-lang="hi" aria-pressed="false">हिन्दी</button></div>
 <div id="plans-doc">
 <div class="plan" data-lang-block="en" lang="en">{plan_en}</div>
@@ -593,8 +618,8 @@ PAGE = """<!doctype html>
 </section>
 
 <section id="safe">
-<p class="step">Safe by design</p>
-<h2>The doctor decides.</h2>
+<p class="step">Limits of the prototype</p>
+<h2>What the prototype does not do.</h2>
 <ul class="facts">
 <li>Every sentence a patient reads comes from fixed, written templates. Rozmarra does not use AI to write medical advice.</li>
 <li>Rozmarra never changes a medicine on its own.</li>
@@ -604,17 +629,17 @@ PAGE = """<!doctype html>
 
 <section id="evidence">
 <p class="step">The evidence</p>
-<h2>How well does Rozmarra predict low blood sugar?</h2>
+<h2>How well did the model predict low blood sugar in the tests so far?</h2>
 <ul class="evidence">{evidence}</ul>
-<p class="small muted">“94 in 100” means that, when Rozmarra compares an hour that ended in low blood sugar with one that did not, it gives the risky hour the higher chance 94 times in 100. Random guessing would get 50. It is not accuracy. Technical measures: AUROC 0.943 and 0.973.</p>
-<p class="small muted">Rozmarra is a research prototype. It is not an approved medical device, and no doctor has reviewed its medical content yet.</p>
+<p class="small muted">“95 in 100” means that, when the model compared an hour that ended in low blood sugar with one that did not, it gave the risky hour the higher chance 95 times in 100. Random guessing would get 50. It is not accuracy. Technical measures: AUROC 0.946 on real data and 0.973 on synthetic fasting episodes.</p>
+<p class="small muted">Rozmarra is a research prototype tested on past records and synthetic data. It is not a medical device, it is not for the care of any person, and no clinician has reviewed its medical content.</p>
 </section>
 </main>
 
 <footer><div class="wrap">
 <p><strong>Team NOT_SOMEONE_IMPORTANT</strong>, IIT (ISM) Dhanbad: Shivansh Gautam, Aman Soni and Divy Sharma.</p>
 <p>The code, the model card and the data card are on GitHub: <a href="{repo}">github.com/lucifer-135/Rozmarra</a>.</p>
-<p class="small">Rozmarra (रोज़मर्रा) means “everyday”. Safer fasts, every day.</p>
+<p class="small">Rozmarra (रोज़मर्रा) means “everyday”.</p>
 </div></footer>
 <script>{script}</script>
 </body>

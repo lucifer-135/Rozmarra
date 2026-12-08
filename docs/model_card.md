@@ -1,12 +1,16 @@
 # Rozmarra: Model Card
 
+> **Status: version 3 of the idea.** Rozmarra is now a research prototype that the team tests on past records and synthetic data. It is not for the care of any person. The research plan is in [research_plan.md](research_plan.md).
+>
+> **Real-data results recomputed.** On 8 December 2026, the team found and fixed a leak in which real-data forecasts used meals and doses recorded after the forecast time, and all real-data numbers in this card were recomputed without it.
+
 This model card describes how Rozmarra makes its estimates, which assumptions it uses, and how the team tests it. Section 5 reports the fit of the physiology twin on real open data, and Section 6 reports the results of the prediction models.
 
 | Item | Details |
 |---|---|
 | Version | 0.6, updated on 13 October 2026 with the alert level chosen by events, the Parkes error grid and the check on real meals |
 | Status | The clinical score, the safety rules, the physiology twin and the prediction models are built. |
-| Intended use | A research prototype that supports a doctor who plans a religious fast with a patient who has Type 2 Diabetes. It is not a certified medical device, and it must not be used for real patients. |
+| Intended use | A research prototype that tests a glucose twin on past records and synthetic data. It is not for the care of any person, it is not a certified medical device, and no output informs care. The dashboard is a demonstration with synthetic patients. |
 | Clinical review | No doctor or pharmacist has reviewed the clinical content of this prototype. |
 
 ## 1. The three layers
@@ -82,31 +86,33 @@ The first round used only each patient's fitting days, so the held-out days stay
 
 ### 5.3 Results of the fit on real open data
 
-These results come from `reports/twin_fit/summary.json`, which the command `rozmarra twin fit` wrote on 12 October 2026. Figures are in `reports/figures/twin_fit_summary.png`.
+These results come from `reports/twin_fit/summary.json`, which the command `rozmarra twin fit` wrote on 8 December 2026. Figures are in `reports/figures/twin_fit_summary.png`.
 
 | Measure | Fitted days | Held-out days |
 |---|---|---|
 | Median RMSE in 12-hour windows | 29.7 mg/dL | 32.5 mg/dL |
-| Median MARD in 12-hour windows | 18.0% | 19.2% |
+| Median MARD in 12-hour windows | 17.4% | 19.2% |
 
 The median RMSE on held-out days was 32.1 mg/dL for ShanghaiT2DM and 39.7 mg/dL for CGMacros. The T2DSim AI repository reports a median validation RMSE of about 29 mg/dL for its 40 twins. That value comes from a different method and different patients, so it is a reference point, not a direct comparison.
 
-Forecasts on held-out days start from the measured CGM value with the trend-matched start, and they use the meals and doses recorded in the data:
+Forecasts on held-out days start from the measured CGM value with the trend-matched start, and they use only the meals and doses recorded at or before the forecast time:
 
 | Horizon | Twin | Last value | Straight line | Patients where the twin beats the last value |
 |---|---|---|---|---|
-| 30 minutes | 14.5 mg/dL | 16.0 mg/dL | 19.3 mg/dL | 68 of 89 |
-| 60 minutes | 23.9 mg/dL | 26.8 mg/dL | 37.6 mg/dL | 63 of 89 |
-| 120 minutes | 30.2 mg/dL | 38.8 mg/dL | 68.6 mg/dL | 72 of 89 |
+| 30 minutes | 14.5 mg/dL | 16.0 mg/dL | 19.3 mg/dL | 65 of 89 |
+| 60 minutes | 24.0 mg/dL | 26.8 mg/dL | 37.6 mg/dL | 59 of 89 |
+| 120 minutes | 32.8 mg/dL | 38.8 mg/dL | 68.6 mg/dL | 72 of 89 |
 
 **Parkes error grid.** The command `rozmarra twin parkes` sorts each forecast into the zones of the Parkes consensus error grid for Type 2 Diabetes (Pfützner and colleagues, 2013). The team wrote the code from the published zone boundaries. The measured CGM value is the reference, and all forecasts of all patients are pooled. The figure is `reports/figures/parkes_30min.png`.
 
 | Horizon | Forecast | Zone A | Zones A and B | Target in docs/prd.md |
 |---|---|---|---|---|
-| 30 minutes | Twin | 97.2% | 99.97% of 6,301 forecasts | 95% or more in zones A and B: met |
-| 30 minutes | Last value | 95.5% | 99.98% | Reported |
-| 120 minutes | Twin | 85.4% | 98.9% | Reported |
-| 120 minutes | Last value | 75.5% | 98.2% | Reported |
+| 30 minutes | Twin | 97.08% | 99.97% of 6,301 forecasts | 95% or more in zones A and B: met |
+| 30 minutes | Last value | 95.52% | 99.98% | Reported |
+| 60 minutes | Twin | 90.71% | 99.84% | Reported |
+| 60 minutes | Last value | 87.59% | 99.76% | Reported |
+| 120 minutes | Twin | 81.33% | 98.97% | Reported |
+| 120 minutes | Last value | 75.48% | 98.17% | Reported |
 
 No forecast fell in zone D or E at 30 minutes. Glucose changes little in 30 minutes, so the last value also meets the target. The share in zone A and the longer horizons show the differences between the forecasts more clearly.
 
@@ -145,14 +151,14 @@ The Kalman filter (FR-B8, a Should item) is not built. Every forecast uses the t
 
 ## 6. The prediction models
 
-The results in this section come from `reports/metrics.json`, which the command `rozmarra model evaluate` wrote on 13 October 2026. The synthetic results partly reflect the team's modelling assumptions, because the same kind of twin that generated the synthetic data also provides some of the features.
+The results in this section come from `reports/metrics.json`, which the command `rozmarra model evaluate` wrote on 8 December 2026. The synthetic results partly reflect the team's modelling assumptions, because the same kind of twin that generated the synthetic data also provides some of the features.
 
 ### 6.1 Design
 
 - **Targets.** E1 is low blood sugar within 60 minutes (Must), E1 within 120 minutes and E3 is glucose above 300 mg/dL within 60 minutes (both Should), and E2 is high blood sugar within 4 hours after the meal that breaks the fast, predicted 2 hours before the meal (Must). F1 is the whole-fast forecast (Must, Section 6.5).
 - **Features.** The features cover CGM (the current value, changes, slope, lowest value, variability and missing readings), CGM history over 7 and 14 days, twin forecasts from the trend-matched start, wearables (heart rate against its usual level at that time of day, heart rate variability, steps, METs and sleep), the fasting context and the health record. The twin forecasts use only the estimated twin and the logged meals and doses.
 - **Training.** Each model is a LightGBM classifier with 300 trees and a learning rate of 0.05. A comparison on the validation patients of the training group (never the test group) showed better results than the starting settings with stronger regularisation (15 leaves, at least 200 time points in each leaf, 60% of the features for each tree and an L2 penalty of 5) and with one extra feature, the twin's lowest forecast value in the next 60 minutes. On real data, the model leaves out the health record, because the real records are sparse and constant for each patient, and the same comparison showed better results without them.
-- **Calibration and alerts.** Isotonic regression on the validation patients calibrates the chances. One millionth of the raw score breaks ties between time points in the same calibration step. An alert is not repeated within 30 minutes unless the chance rises by 10 percentage points (FR-C7). The evaluation and the live fasting monitor use the same alert rules (`backend/src/rozmarra/ml/alerts.py`).
+- **Calibration and alerts.** Isotonic regression on the validation patients calibrates the chances. One millionth of the raw score breaks ties between time points in the same calibration step. An alert is not repeated within 30 minutes unless the chance rises by 10 percentage points (FR-C7). The evaluation and the replay of a fasting day (Section 7.1) use the same alert rules (`backend/src/rozmarra/ml/alerts.py`).
 - **Alert levels.** Alert threshold A is the highest level at which the alerts detect at least 80% of the low blood sugar events of the validation patients, as `docs/prd.md`, Section 15.2, describes. An event counts as detected when at least one alert falls in the hour before it. Threshold B is the point where sensitivity equals specificity. Before 13 October 2026, threshold A detected 80% of the positive time points instead of 80% of the events, and the evaluation did not repeat an alert after a rise of 10 percentage points. That older level was a chance of about 3.5%, and it gave 2.5 false alerts per patient per fasting day with a median warning of 30 minutes.
 - **The search for a better alert rule.** On the validation patients, the team compared longer pauses between alerts (30 to 120 minutes), alerts that need two or three time points in a row above the level, and many alert levels. No rule met all three alert targets at once: at least 80% of events detected, at most 2 false alerts per patient per fasting day and a median warning of at least 30 minutes. A rule with fewer false alerts gave a shorter warning, and a rule with a longer warning gave more false alerts.
 - **Risk words.** For the plan forecasts, a chance below 20% is Low, 20% to 50% is Moderate, and above 50% is High. Low blood sugar within 60 minutes is rare, so threshold A is a small chance (about 8.9%). For the 60-minute alert, the words are therefore tied to the alert level: below threshold A is Low, from threshold A to 20% is Moderate, and 20% or more is High. A clinical expert should review both sets of words.
@@ -224,16 +230,16 @@ As for E1, the twin's predicted peak alone did slightly better than the full mod
 
 | Measure | Result |
 |---|---|
-| AUROC | 0.828 (0.725 to 0.903) |
-| AUPRC | 0.410 (0.253 to 0.600) |
-| Brier score | 0.119 |
-| Threshold A | Sensitivity 38%, specificity 93% |
-| Threshold B | Sensitivity 47%, specificity 91% |
-| Glucose 2 hours before the meal alone | AUROC 0.865 (0.779 to 0.930) |
-| Twin peak alone | AUROC 0.821 (0.712 to 0.905) |
-| Planned carbohydrates alone | AUROC 0.550 (0.412 to 0.696) |
+| AUROC | 0.750 (0.624 to 0.842) |
+| AUPRC | 0.324 (0.169 to 0.504) |
+| Brier score | 0.1293 |
+| Threshold A | Sensitivity 0.0%, specificity 98.6% |
+| Threshold B | Sensitivity 2.9%, specificity 98.1% |
+| Glucose 2 hours before the meal alone | AUROC 0.865 (0.779 to 0.926) |
+| Twin peak alone | AUROC 0.828 (0.750 to 0.890) |
+| Planned carbohydrates alone | AUROC 0.550 (0.373 to 0.723) |
 
-On real meals, the glucose value 2 hours before the meal alone did slightly better than the model, and the intervals overlap. The model overestimated the chance for the meals it rated highest: their average estimated chance was 70%, and 43% of them were followed by E2. The thresholds, which were chosen on synthetic meals, found fewer than half of the real E2 meals. These meals end a night without food, not a festival fast, so the check shows how the model behaves on real glucose data, not how it would behave after a real fast.
+On real meals, the result is weak: the model ranks worse than the glucose value 2 hours before the meal alone, and the intervals overlap. The model underestimated the chance for the meals it rated highest: in the fifth of meals with the highest estimates, the average estimated chance was 22%, and 41% of them were followed by E2. The thresholds, which were chosen on synthetic meals, found at most 1 of the 34 real E2 meals. These meals end a night without food, not a festival fast, so the check shows how the model behaves on real glucose data, not how it would behave after a real fast.
 
 ### 6.5 The whole-fast forecast (F1)
 
@@ -252,14 +258,14 @@ The held-out days had 30,896 usable time points from 89 patients, with 337 posit
 
 | Measure | Result | Target |
 |---|---|---|
-| AUROC | 0.943 (0.919 to 0.964) | 0.80 or higher: met |
-| AUPRC | 0.247 (0.121 to 0.382) | Not set |
+| AUROC | 0.946 (0.926 to 0.965) | 0.80 or higher: met |
+| AUPRC | 0.230 (0.148 to 0.316) | Not set |
 | Brier score | 0.0094 | Reported |
-| ShanghaiT2DM at threshold A | 61 of 77 events detected in time (79%), median warning 45 minutes, 1.6 false alerts per patient per day | Reported |
-| CGMacros at threshold A | 2 of 3 events detected in time, median warning 22.5 minutes, 0.2 false alerts per patient per day | Reported |
-| At 54 mg/dL | AUROC 0.935 (0.839 to 0.984), 28 positive time points | Reported |
+| ShanghaiT2DM at threshold A | 61 of 77 events detected in time (79%), median warning 30 minutes, 1.3 false alerts per patient per day | Reported |
+| CGMacros at threshold A | 0 of 3 events detected in time, 0.1 false alerts per patient per day (AUROC 0.982, AUPRC 0.280) | Reported |
+| At 54 mg/dL | AUROC 0.926 (0.857 to 0.977), AUPRC 0.029 (0.010 to 0.065), 28 positive time points | Reported |
 
-On real data, the model with CGM data only reached a higher AUPRC (0.311) than the full model (0.247), and the model with CGM and wearables reached 0.278. The real data therefore does not show that combining the data streams adds value. Only the 14 CGMacros participants have smartwatch data, and they had very few low readings. The twin alone reached an AUROC of 0.928 and an AUPRC of 0.232, and the last glucose value reached 0.917 and 0.144.
+On real data, the full model now has a slightly higher AUPRC (0.230, 95% interval 0.148 to 0.316) than the model with CGM data only (0.215, 95% interval 0.146 to 0.285; AUROC 0.944, 95% interval 0.924 to 0.961), and the model with CGM and wearables reached an AUROC of 0.941 and an AUPRC of 0.203. Because the intervals overlap widely, the real data does not show that the twin adds anything beyond the glucose readings. Only the 14 CGMacros participants have smartwatch data, and they had very few low readings. The twin alone reached an AUROC of 0.927 and an AUPRC of 0.230, and the last glucose value reached 0.917 and 0.144.
 
 ### 6.7 Sensitivity analysis with the weaker sulfonylurea effect
 
@@ -270,14 +276,16 @@ The command `rozmarra model sensitivity` repeated the synthetic cohort and the E
 - The real-data results describe normal days in China and the United States, not fasting days in India.
 - The synthetic results depend on the team's modelling assumptions. In particular, the twin generated the synthetic data, so twin features look stronger on synthetic data than they may be in real life.
 - At threshold A, the model meets the targets for events detected and for false alerts on synthetic data, but its median warning of 25 minutes is shorter than the target of 30 minutes. No alert rule met all three alert targets on the validation patients. A clinical team would need to choose an alert level that balances missed events, false alerts and warning time.
-- On real meals after a night without food, the E2 model ranked the meals reasonably well, but the glucose value before the meal alone ranked them slightly better, and the model overestimated the highest chances.
+- On real meals after a night without food, the E2 model result is weak: it ranks worse than the glucose value 2 hours before the meal alone.
 - The Kalman filter and the LSTM comparison are not done.
 
-## 7. The live fasting monitor and the patient plan
+## 7. The replay of a fasting day and the patient plan (demonstration)
 
-### 7.1 The live fasting monitor
+Version 3 of the idea drops the live fasting monitor and every use of the patient plan for a real person. The build still contains the replay screen, the patient plan printer and the "Approved by Dr [name]" workflow. They stay in the repository only as a demonstration with synthetic patients. Before any work on hospital records, the team will make a research-only build without the API, the dashboard, the demonstration and the plan modules.
 
-The live fasting monitor replays the recorded demo fasting day of each patient. At each 5-minute step, it shows only what the model knew at that moment: the glucose readings so far, the forecast of the twin for the next 2 hours with its band, and the estimated chance of low glucose within the next 60 minutes. The alerts follow the rules in Section 6.1, and each alert lists the three main reasons from SHAP. The monitor makes no prediction when there is no current CGM reading or when less than 70% of the readings of the last 2 hours are present. It then asks the doctor to check the sensor.
+### 7.1 The replay of a fasting day (formerly the live fasting monitor)
+
+The replay is a demonstration with synthetic patients. No live data reaches it, and it sends no alert to any person. It replays the recorded synthetic demo fasting day of each patient. At each 5-minute step, it shows only what the model knew at that moment: the glucose readings so far, the forecast of the twin for the next 2 hours with its band, and the estimated chance of low glucose within the next 60 minutes. The alerts follow the rules in Section 6.1, and each alert lists the three main reasons from SHAP. The replay makes no prediction when there is no current CGM reading or when less than 70% of the readings of the last 2 hours are present. It then shows the message that asks the user to check the sensor.
 
 For the demonstration, the doctor can show the readings that came after the chosen moment. These readings are labelled clearly, and the model never uses them.
 
@@ -285,7 +293,7 @@ When the API starts, it prepares the simulations of the usual plans, the feature
 
 ### 7.2 The patient plan
 
-The printable patient plan comes only from fixed Jinja2 templates in English and Hindi. Rozmarra fills in the patient's own facts: the name, the date, the patient's word for the fast, the times of the fast and the meals, the doses and the doctor's approval. The plan states each medicine with the name on the strip and the dose, for example "Glimepiride 1 mg", as `docs/prd.md`, Section 17.2, describes. A usual dose that the approved plan no longer contains appears as a dose that the doctor advised the patient not to take.
+The printable patient plan comes only from fixed Jinja2 templates in English and Hindi. No clinician has reviewed these templates, and they are drafts for synthetic patients only. Rozmarra fills in the patient's own facts: the name, the date, the patient's word for the fast, the times of the fast and the meals, the doses and the doctor's approval. The plan states each medicine with the name on the strip and the dose, for example "Glimepiride 1 mg", as `docs/prd.md`, Section 17.2, describes. A usual dose that the approved plan no longer contains appears as a dose that the doctor advised the patient not to take.
 
 The plan asks the patient to check blood sugar at times that follow fixed rules:
 
@@ -296,7 +304,7 @@ The plan asks the patient to check blood sugar at times that follow fixed rules:
 
 Checks from rules 1 to 3 fall only between 6:00 am and 10:00 pm. Each time is rounded to the nearest half hour, and when two checks are less than 75 minutes apart, only one stays, in the order of priority rule 4, rule 2, rule 3 and rule 1. The IDF-DAR 2021 guidelines recommend several checks on each day of Ramadan. These rules apply the same idea to every fast. A clinical expert should review them.
 
-The plan always shows the rule for breaking the fast from the IDF-DAR 2021 guidelines: below 70 mg/dL or above 300 mg/dL, or when the patient feels unwell. The short message for SMS or WhatsApp is a concept only, and Rozmarra does not send any messages.
+The plan always shows the rule for breaking the fast from the IDF-DAR 2021 guidelines: below 70 mg/dL or above 300 mg/dL, or when the patient feels unwell. The short message for SMS or WhatsApp is a concept only, and Rozmarra does not send any messages. The short message names no medicine and no dose, because a short text without the full plan could be read as a prescription.
 
 ## 8. Ideas from other projects
 

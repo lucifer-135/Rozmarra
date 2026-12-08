@@ -1,12 +1,16 @@
 # Rozmarra
 
-Rozmarra is a digital twin that helps doctors keep people with Type 2 Diabetes safe during religious fasts in India.
+> **Status: version 3 of the idea.** Rozmarra is now a research prototype that the team tests on past records and synthetic data. It is not for the care of any person, and it gives no output to any patient or clinician for care. The research question and the six planned tests are in [docs/research_plan.md](docs/research_plan.md). The dashboard, the replay of a fasting day and the printed plan stay in the repository only as a demonstration with synthetic patients.
+>
+> **Real-data results recomputed.** On 8 December 2026, the team found and fixed a leak in which real-data forecasts used meals and doses recorded after the forecast time, and all real-data numbers in Section 9 were recomputed without it.
 
-**Full title:** Rozmarra: A Digital Twin That Predicts Low and High Blood Sugar During Religious Fasting for People with Type 2 Diabetes in India
+Rozmarra is a research prototype of a digital twin for adults with Type 2 Diabetes who keep religious fasts in India. The team tests it on past records and synthetic data, and it is not for the care of any person.
+
+**Full title of the challenge entry:** Rozmarra: A Digital Twin That Predicts Low and High Blood Sugar During Religious Fasting for People with Type 2 Diabetes in India
 
 Rozmarra (रोज़मर्रा) is a Hindi and Urdu word that means "everyday". The name reflects the aim of the project: safe fasting should be a normal, everyday part of diabetes care for people of every faith.
 
-> **Safety notice.** Rozmarra is a research prototype. It is not a certified medical device, and it must not be used to make decisions about real patients. Rozmarra supports clinical decisions. It does not replace the judgement of a doctor.
+> **Safety notice.** Rozmarra is a research prototype. It is not a certified medical device, and it must not be used for the care of any person or to make decisions about real patients.
 
 ## Contents
 
@@ -58,26 +62,28 @@ Medicines such as sulfonylureas and insulin can cause low blood sugar when a per
 
 Doctors can use the IDF-DAR 2021 risk score to place a person into low, moderate or high fasting risk. The score is calculated once, so it cannot show when the risk is highest during the day, how a change in medicine may change the risk, or what is happening during the fast.
 
-**Use case.** Rozmarra aims to help a doctor in three ways:
+**Use case of the challenge prototype.** The prototype built for the challenge aimed to help a doctor in three ways. Version 3 of the idea drops these uses for any real person. The prototype now shows them only as a demonstration with synthetic patients:
 
-1. **Before the fast,** the doctor tests a fasting plan on the patient's virtual twin and compares options, such as a lower medicine dose.
-2. **During the fast,** Rozmarra aims to predict low blood sugar at least 60 minutes before it happens, and high blood sugar after the fast is broken at least 2 hours before it happens.
-3. **After the doctor approves the plan,** Rozmarra prints a clear fasting plan for the patient in English or Hindi.
+1. **Before the fast,** the doctor tests a fasting plan on the synthetic patient's virtual twin and compares options, such as a lower medicine dose.
+2. **During a replayed fast,** the prototype aimed to predict low blood sugar at least 60 minutes before it happens, and high blood sugar after the fast is broken at least 2 hours before it happens. These targets were measured on past records and synthetic fasting days only.
+3. **After the doctor approves the plan,** the prototype prints a draft fasting plan for the synthetic patient in English or Hindi.
 
 Rozmarra supports Navratri, Karva Chauth, Ekadashi, Nirjala Ekadashi, Ramadan, Jain upvas, Jain ekasana, Chhath Puja and custom fasts. Rozmarra never judges the decision to fast, and it never changes medicines by itself.
 
 ## 4. What Rozmarra does
 
-The doctor dashboard has a home page and six screens. The home page explains what Rozmarra does, shows the order in which a doctor uses the screens, lists the fasts that Rozmarra knows and states what Rozmarra does not do.
+The prototype dashboard is a demonstration with synthetic patients. It has a home page and six screens. The home page explains what Rozmarra does, shows the order in which a doctor uses the screens, lists the fasts that Rozmarra knows and states what Rozmarra does not do.
 
 1. **Patients who plan to fast.** The list shows each patient's fast and date, the IDF-DAR risk, the predicted chance of low blood sugar during the fast and the plan status (Not started, Draft or Approved). The patients are sorted by the predicted chance.
 2. **Virtual patient.** The screen shows the health record summary, the usual medicines, the CYP2C9 marker, the IDF-DAR score with the points for each item, the last 14 days of glucose, heart rate, steps and sleep, and the quality of the twin's fit.
-3. **Test a fasting plan.** The doctor edits two plans (the fasting template, times, meals, water, medicines and activity) and tests both on the virtual patient. One chart shows both plans with their uncertainty bands, and each plan can also show its own chart with the curve of an average patient with the same plan. The screen shows the chance of low blood sugar during the fast, the predicted lowest glucose and its time, the expected minutes below 70 mg/dL and the chance of high blood sugar after the fast. The screen shows the dehydration caution when it applies. The doctor approves one plan with their name, and the approval shows the text "Approved by Dr [name] on [date]".
-4. **Live fasting monitor.** A time slider replays a recorded fasting day. At each moment, the screen shows the glucose readings so far, the forecast for the next 2 hours, the estimated chance of low glucose within the next 60 minutes, an alert timeline with the main reasons for each alert, and the heart rate, heart rate variability and steps. Rozmarra uses only the data recorded up to that moment.
-5. **Patient fasting plan.** After the doctor approves a plan, Rozmarra produces a printable plan in English or Hindi. The plan opens in English, and the doctor can switch it to Hindi. The plan is written with the patient's own word for the fast, such as व्रत, उपवास or रोज़ा. The plan lists the times to check blood sugar, the rule for breaking the fast, the medicine changes that the doctor approved, advice on water and on the meal that breaks the fast, and the doctor's contact details. The screen also shows a short version for SMS or WhatsApp as a concept. Rozmarra does not send any messages.
+3. **Test a fasting plan.** The doctor edits two plans (the fasting template, times, meals, water, medicines and activity) and tests both on the virtual patient. One chart shows both plans with their uncertainty bands, and each plan can also show its own chart with the curve of an average patient with the same plan. The screen shows the chance of low blood sugar during the fast, the predicted lowest glucose and its time, the expected minutes below 70 mg/dL and the chance of high blood sugar after the fast. The screen shows the dehydration caution when it applies. The doctor approves one plan with their name, and the approval shows the text "Approved by Dr [name] on [date]". In the demonstration, the approval accepts any typed name, so it does not show that a real doctor has approved anything.
+4. **Replay of a synthetic fasting day.** The challenge prototype called this screen the live fasting monitor. Version 3 of the idea drops the monitor, and no live data reaches the screen. A time slider replays a recorded synthetic fasting day. At each moment, the screen shows the glucose readings so far, the forecast for the next 2 hours, the estimated chance of low glucose within the next 60 minutes, an alert timeline with the main reasons for each alert, and the heart rate, heart rate variability and steps. The replay uses only the data recorded up to that moment.
+5. **Patient fasting plan.** After the doctor approves a plan in the demonstration, the prototype produces a printable draft plan for the synthetic patient in English or Hindi. No clinician has reviewed the plan templates. The plan opens in English, and the doctor can switch it to Hindi. The plan is written with the patient's own word for the fast, such as व्रत, उपवास or रोज़ा. The plan lists the times to check blood sugar, the rule for breaking the fast, the medicine changes that the doctor approved, advice on water and on the meal that breaks the fast, and the doctor's contact details. The screen also shows a short version for SMS or WhatsApp as a concept, without any medicine name or dose. Rozmarra does not send any messages.
 6. **How Rozmarra makes predictions.** The screen explains the model card in plain language: the data, the tests, a comparison with simpler methods, and the limits. The full results and targets are in the model card.
 
 The dashboard can switch between English and Hindi.
+
+**What the build still contains.** The build still contains the replay screen, the patient plan printer and the "Approved by Dr [name]" workflow, although version 3 of the idea drops their use for any real person. They stay in the repository only as a demonstration with synthetic patients. Before any work on hospital records, the team will make a research-only build without the API, the dashboard, the demonstration and the plan modules.
 
 ### Screenshots
 
@@ -95,11 +101,11 @@ The screenshots show the synthetic demo patients. They do not represent real peo
 
 ![Screen 2 shows the health record summary, the usual medicines and the CYP2C9 marker for Sunita Sharma. The last 14 days of glucose, heart rate, steps and sleep follow below.](docs/images/screen2_virtual_patient.png)
 
-**Screen 3. Test a fasting plan.** The doctor compares Plan A, Sunita's usual medicines, with Plan B, which has a lower glimepiride dose with sargi and dapagliflozin after the fast.
+**Screen 3. Test a fasting plan.** The doctor compares Plan A, Sunita's usual medicines, with Plan B, which moves dapagliflozin to 8:30 pm (after the fast, with water) and morning metformin to 4:30 am (with sargi), keeping the glimepiride dose unchanged because the twin refuses comparisons that differ only in a sulfonylurea dose.
 
-![Screen 3 shows the plan form and the results of the simulation: a summary in words and a table that compares Plan A and Plan B, with the chance of low blood sugar falling from 4% to 1% and the chance of high blood sugar after the fast rising from 80% to 86%. The chart of both plans and the dehydration caution follow below.](docs/images/screen3_simulator.png)
+![Screen 3 shows the plan form and the results of the simulation: a summary in words and a table that compares Plan A and Plan B (the new numbers will be added after the demo is rebuilt). The chart of both plans and the dehydration caution follow below.](docs/images/screen3_simulator.png)
 
-**Screen 4. Live fasting monitor.** The replay of Ramesh Patel's Navratri fast shows the alert at 10:50 am, with the forecast for the next 2 hours and the three main reasons.
+**Screen 4. Replay of a synthetic fasting day.** The replay of Ramesh Patel's synthetic Navratri fast shows the alert at 10:50 am, with the forecast for the next 2 hours and the three main reasons.
 
 ![Screen 4 shows the time slider at 10:50 am and the alert with an estimated chance of 9% (Moderate) and its three reasons. The glucose readings with the forecast and the alert timeline follow below.](docs/images/screen4_monitor.png)
 
@@ -185,7 +191,8 @@ Rozmarra uses only open anonymised data and synthetic data. The repository does 
 |---|---|---|
 | ShanghaiT2DM (Scientific Data, 2023) | Fitting the twin's responses to meals and medicines, and testing predictions on real patients | The article uses CC BY 4.0. |
 | CGMacros, version 1.0.0 (PhysioNet, 2025) | Fitting responses to meals and activity, and testing the fusion of CGM and smartwatch data | CC BY-NC-SA 4.0 |
-| Synthetic health records and synthetic fasting days | The static data stream and the fasting days for all virtual patients | Apache License 2.0, released with the code |
+| Synthetic health records | The static data stream for all virtual patients. The generator creates them from fixed distributions. | Apache License 2.0, released with the code |
+| Synthetic cohort (virtual patients and synthetic fasting days), demo twins and demo fasting days, and the trained models | The fasting days for all virtual patients, the twins of the demo patients and the prediction models. These artefacts use twins fitted to CGMacros, so they derive from it. | CC BY-NC-SA 4.0 (non-commercial use only, with share-alike terms) |
 
 Every synthetic record, chart and table in Rozmarra is labelled as synthetic.
 
@@ -262,39 +269,41 @@ npm run test                     # Runs the dashboard tests
 
 The team tested Rozmarra in two parts. No open dataset contains CGM data from Indian festival fasts, so the fasting results come from simulated fasting days. The full results, with all intervals and limits, are in [`docs/model_card.md`](docs/model_card.md), Sections 5 and 6.
 
+> **Recomputed on 8 December 2026.** All real-data results in this table were recomputed after fixing a leak in which real-data forecasts used meals and doses recorded after the forecast time. Full details are in [`docs/model_card.md`](docs/model_card.md), Sections 5 and 6.
+
 | Test | Result |
 |---|---|
-| Twin fit on 89 real patients | The median error in 12-hour windows on held-out days was 32.5 mg/dL. The median 2-hour forecast error was 30.2 mg/dL, against 38.8 mg/dL for the last glucose value. |
-| Twin forecasts on the Parkes error grid for Type 2 Diabetes | 99.97% of 6,301 forecasts 30 minutes ahead fell in zones A and B. The target was 95% or more. The last glucose value also met this target, but more of the twin's forecasts fell in zone A (97.2% against 95.5%). |
-| Low blood sugar 60 minutes ahead, real normal days (held-out days) | AUROC 0.943 (95% interval 0.919 to 0.964). The target was 0.80 or higher. |
+| Twin fit on 89 real patients | The median error in 12-hour windows on held-out days was 32.5 mg/dL. The median 2-hour forecast error was 32.8 mg/dL, against 38.8 mg/dL for the last glucose value. |
+| Twin forecasts on the Parkes error grid for Type 2 Diabetes | 99.97% of 6,301 forecasts 30 minutes ahead fell in zones A and B. The target was 95% or more. The last glucose value also met this target, but more of the twin's forecasts fell in zone A (97.08% against 95.52%). |
+| Low blood sugar 60 minutes ahead, real normal days (held-out days) | AUROC 0.946 (95% interval 0.926 to 0.965), AUPRC 0.230 (0.148 to 0.316). The target was 0.80 or higher. |
 | Low blood sugar 60 minutes ahead, synthetic fasting days (100 test virtual patients) | AUROC 0.990 (0.984 to 0.994). 88% of events were detected in time, with 1.9 false alerts per patient per fasting day. The median warning was 25 minutes, which is shorter than the target of 30 minutes. |
 | High blood sugar after the fast, synthetic fasting days | AUROC 0.958 (0.931 to 0.979) |
-| High blood sugar after a real meal that follows a night without food (244 meals, model not retrained) | AUROC 0.828 (0.725 to 0.903). The glucose value 2 hours before the meal alone reached 0.865. |
+| High blood sugar after a real meal that follows a night without food (244 meals, model not retrained) | AUROC 0.750 (0.624 to 0.842). The glucose value 2 hours before the meal alone reached 0.865. |
 | Whole-fast forecast of low blood sugar, before the fast | AUROC 0.973 (0.945 to 0.992), against 0.815 for the twin alone and 0.750 for the IDF-DAR score alone |
 
 These results have important limits:
 
 - The real data comes from normal days in China and the United States, not from fasting days in India.
 - On synthetic data, the twin alone reached a higher AUPRC than the full model. The twin also generated the synthetic data, so this strength is partly circular.
-- On real data, the model with CGM data only did better than the model that combines all data streams.
+- On real data, the full model has a slightly higher AUPRC than the model with CGM data only (0.230 against 0.215), but the intervals overlap widely, so the data does not show that the twin adds anything beyond the glucose readings.
 - No alert rule met all three alert targets at once. A rule with fewer false alerts gave a shorter warning, and a rule with a longer warning gave more false alerts.
 
 ## 10. Safety, ethics and limitations
 
-- Rozmarra supports the doctor. The doctor makes and approves every treatment decision.
+- Rozmarra is a research prototype that the team tests on past records and synthetic data. It is not for the care of any person. In the demonstration, the doctor makes and approves every decision for the synthetic patients.
 - Every patient plan shows the rule for breaking the fast in a box near the top: the patient should break the fast if blood sugar is below 70 mg/dL or above 300 mg/dL, or if they feel unwell.
 - The doctor must approve a plan before Rozmarra can print it. The times to check blood sugar follow fixed rules, which the model card describes.
-- Patient plan text comes only from fixed templates. Rozmarra does not use AI to write medical advice.
+- Patient plan text comes only from fixed templates. Rozmarra does not use AI to write medical advice. No clinician has reviewed the templates, and they are drafts for synthetic patients only.
 - No doctor or pharmacist has reviewed the clinical content of this prototype. The thresholds, plan templates and medicine assumptions are based on the cited guidelines and studies.
 - The real data comes from China and the United States, not from India. The simulated fasting data reflects the team's modelling assumptions.
 - The IDF-DAR score was designed for Ramadan. Rozmarra applies it to other fasts as an approximation.
-- A real product would need clinical studies with Indian patients and approval as a medical device, for example from the Central Drugs Standard Control Organisation (CDSCO).
+- Version 3 of the idea plans no product for the next 12 months. Any later clinical use would need a partner that holds a device licence, clinical studies with Indian patients and approval as a medical device, for example from the Central Drugs Standard Control Organisation (CDSCO).
 
 ## 11. Licence
 
 The Rozmarra code is released under the [Apache License 2.0](LICENSE).
 
-The open datasets keep their own licences. CGMacros uses the CC BY-NC-SA 4.0 licence, so any file derived from it, including trained models, is for non-commercial research use and follows the share-alike terms.
+The open datasets keep their own licences. CGMacros uses the CC BY-NC-SA 4.0 licence. The synthetic cohort (the virtual patients and their synthetic fasting days), the demo twins and the demo fasting days, and the trained models derive from CGMacros, so they are released under CC BY-NC-SA 4.0, not under the Apache License 2.0. Anyone may use them for non-commercial purposes only, and must share any work built on them under the same terms.
 
 ## 12. Presentation
 

@@ -1,5 +1,7 @@
 # Rozmarra: Data Card
 
+> **Status: version 3 of the idea.** Rozmarra is now a research prototype that the team tests on past records and synthetic data. It is not for the care of any person. The research plan is in [research_plan.md](research_plan.md).
+
 This data card describes the data that Rozmarra uses, how the team processes it, and every assumption that the processing makes.
 
 | Item | Details |
@@ -10,11 +12,14 @@ This data card describes the data that Rozmarra uses, how the team processes it,
 
 ## 1. Datasets
 
+Rozmarra is a research prototype that the team tests on these past records and on synthetic data. No output of Rozmarra is used for the care of any person.
+
 | Dataset | Version and file | What Rozmarra uses | Licence |
 |---|---|---|---|
 | ShanghaiT2DM (Zhao and colleagues, Scientific Data, 2023) | Figshare article 21600933, version 5, file `diabetes_datasets.zip` (3.6 MB, MD5 `4bfb61cfa506b48155fd9e841ee48e21`) | The 109 recording periods in the `Shanghai_T2DM` folder and the file `Shanghai_T2DM_Summary.xlsx`. Rozmarra does not use the Type 1 Diabetes files. | The article uses CC BY 4.0. The data files do not state a separate licence. |
 | CGMacros (PhysioNet) | Version 1.0.0, file `CGMacros_dateshifted365.zip` (626.7 MB) | The minute-level file of each of the 45 participants and the file `bio.csv`. | CC BY-NC-SA 4.0 |
-| Synthetic health records | Created by the Rozmarra generator | The static data stream for all synthetic and virtual patients | Apache License 2.0, released with the code |
+| Synthetic health records | Created by the Rozmarra generator from fixed distributions (Section 6) | The static data stream for all synthetic and virtual patients | Apache License 2.0, released with the code |
+| Synthetic cohort, demo twins and trained models | Created from twins fitted to ShanghaiT2DM and CGMacros (Section 7) | The virtual patients and their synthetic fasting days, the demo twins and demo fasting days, and the prediction models | CC BY-NC-SA 4.0, because these artefacts derive from CGMacros. They are for non-commercial use only, and any work built on them must use the same licence. |
 
 The repository does not contain any raw dataset. The command `rozmarra data download` fetches each file from its original source.
 
