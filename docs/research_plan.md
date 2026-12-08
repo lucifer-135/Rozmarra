@@ -106,6 +106,16 @@ The data will be fasting days the team has not opened. Either the partner hospit
 - **G5 fails or is infeasible:** the project is published as a research result and does not continue towards a product.
 - **G6 fails or is not testable:** the twin claim is not made, and no partnership is sought.
 
+### First exploratory results on the open data (9 December 2026)
+
+The team ran G1, G2 and the G3 pair count on the open data with the commands `rozmarra research g1`, `rozmarra research g2` and `rozmarra research g3-pairs`. These tests are exploratory, because the team had already analysed this data, and the plan has not yet been registered. The full reports are in `reports/research/`.
+
+- **G1 is not testable** on the open data: it has 241 held-out days, and the minimum is 250. The numbers still point to a problem: the twin's 10th to 90th percentile band for the daily lowest glucose covered the real value on 47.7% of days (95% interval 39.4% to 55.8%), against a target of 72% to 88%. The band is too narrow, and its interval score is worse than a simple band from each person's own fitting days.
+- **G2 fails.** The level 1 sensitivity at 0.5 false alerts per patient per day was 65.0% for the twin arm and 62.5% for the CGM-only model, a gain of 2.5 percentage points (95% interval -13.0 to 14.8). The share of 60-minute forecasts in Parkes zone A was 90.7% for the twin and 93.2% for a per-person ARX model, a difference of -2.5 percentage points (-3.7 to -1.2). The 13 level 2 events are reported only as a description. The small recurrent neural network comparator was not run, because it needs a new software dependency.
+- **G3 is not testable** on the open data. ShanghaiT2DM records the doses given, not a scheduled change, and changes in the recorded daily dose gave 5 people for insulin and 1 person for sulfonylureas, against a minimum of 40 people per stratum.
+
+Under the rules above, the G2 failure means that work on the twin stops, and the G3 result means that the plan simulator is not used to compare doses. Because the tests are exploratory, the result can stop the twin but cannot confirm it. The team will decide on the next step with the principal investigator.
+
 ## 3. Repository fixes before the tests
 
 These fixes affect the numbers already reported, so they come first. The model card will be updated with the new numbers, whatever they are.

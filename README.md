@@ -3,6 +3,8 @@
 > **Status: version 3 of the idea.** Rozmarra is now a research prototype that the team tests on past records and synthetic data. It is not for the care of any person, and it gives no output to any patient or clinician for care. The research question and the six planned tests are in [docs/research_plan.md](docs/research_plan.md). The dashboard, the replay of a fasting day and the printed plan stay in the repository only as a demonstration with synthetic patients.
 >
 > **Real-data results recomputed.** On 8 December 2026, the team found and fixed a leak in which real-data forecasts used meals and doses recorded after the forecast time, and all real-data numbers in Section 9 were recomputed without it.
+>
+> **First research tests.** On 9 December 2026, the exploratory test G2 on the open data failed: the twin did not add a measurable gain over the glucose readings alone. G1 and G3 were not testable on the open data. The results are in [docs/research_plan.md](docs/research_plan.md).
 
 Rozmarra is a research prototype of a digital twin for adults with Type 2 Diabetes who keep religious fasts in India. The team tests it on past records and synthetic data, and it is not for the care of any person.
 

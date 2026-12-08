@@ -279,6 +279,10 @@ The command `rozmarra model sensitivity` repeated the synthetic cohort and the E
 - On real meals after a night without food, the E2 model result is weak: it ranks worse than the glucose value 2 hours before the meal alone.
 - The Kalman filter and the LSTM comparison are not done.
 
+### 6.9 First exploratory research tests (9 December 2026)
+
+The team ran the exploratory tests G1 to G3 of the research plan on the open data. G2 failed: the twin arm did not add a measurable gain in warning of low blood sugar over the CGM-only model, and its 60-minute forecasts were less often in Parkes zone A than those of a per-person ARX model. G1 and G3 were not testable on the open data, and the G1 band covered the real daily lowest glucose on only 47.7% of held-out days, so the twin's uncertainty is too narrow. The details are in [research_plan.md](research_plan.md) and `reports/research/`.
+
 ## 7. The replay of a fasting day and the patient plan (demonstration)
 
 Version 3 of the idea drops the live fasting monitor and every use of the patient plan for a real person. The build still contains the replay screen, the patient plan printer and the "Approved by Dr [name]" workflow. They stay in the repository only as a demonstration with synthetic patients. Before any work on hospital records, the team will make a research-only build without the API, the dashboard, the demonstration and the plan modules.
