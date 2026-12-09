@@ -1,7 +1,7 @@
 import { ChevronDown } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { splitFirstSentence } from '@/lib/text'
+import { splitLede } from '@/lib/text'
 import { cn } from '@/lib/utils'
 
 /**
@@ -13,7 +13,7 @@ export function LearnMore({ children, className }: { children: ReactNode; classN
   const { t } = useTranslation()
   return (
     <details className={cn('group/more', className)}>
-      <summary className="inline-flex w-fit cursor-pointer list-none items-center gap-1 rounded-full text-base font-medium text-primary outline-none focus-visible:ring-3 focus-visible:ring-ring/50 [&::-webkit-details-marker]:hidden">
+      <summary className="inline-flex min-h-6 w-fit cursor-pointer list-none items-center gap-1 rounded-full py-1 text-base font-medium text-primary outline-none focus-visible:ring-3 focus-visible:ring-ring/50 [&::-webkit-details-marker]:hidden">
         <span className="group-open/more:hidden">{t('common.learnMore')}</span>
         <span className="hidden group-open/more:inline">{t('common.showLess')}</span>
         <ChevronDown
@@ -26,15 +26,18 @@ export function LearnMore({ children, className }: { children: ReactNode; classN
   )
 }
 
-/** The first sentence of a text stays visible, and the rest folds into "Learn more". */
+/**
+ * The first sentence and any safety or limit sentences stay visible, and the remaining text
+ * folds into "Learn more".
+ */
 export function Lede({ text, className }: { text: string; className?: string }) {
-  const [first, rest] = splitFirstSentence(text)
+  const { visible, hidden } = splitLede(text)
   return (
     <div className={cn('grid gap-2', className)}>
-      <p className="text-lg text-muted-foreground">{first}</p>
-      {rest && (
+      <p className="text-lg text-muted-foreground">{visible}</p>
+      {hidden && (
         <LearnMore>
-          <p>{rest}</p>
+          <p>{hidden}</p>
         </LearnMore>
       )}
     </div>

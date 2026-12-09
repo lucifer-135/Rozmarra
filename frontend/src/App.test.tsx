@@ -15,6 +15,7 @@ function mockApi(extra: Record<string, Handler> = {}) {
   const calls: { method: string; path: string; body: unknown }[] = []
   const routes: Record<string, Handler> = {
     'GET /api/health': () => ({ status: 'ok', service: 'Rozmarra API', version: '0.1.0' }),
+    'GET /api/config': () => ({ mode: 'full', version: '0.1.0' }),
     'GET /api/patients': () => fixtures.patients.map((p) => ({ ...p, plan_status: 'not_started' })),
     'GET /api/templates': () => fixtures.templates,
     'GET /api/plan-options': () => fixtures.options,
@@ -216,7 +217,12 @@ test('a dose above the largest single dose stops the test', async () => {
 })
 
 test('the doctor approves a tested plan with a name', async () => {
+  // Plan B must differ from Plan A, because approval of an unchanged Plan B is not offered.
   mockApi({
+    'GET /api/patients/SY-0001/plans': () => ({
+      status: 'draft',
+      plans: { 'plan-a': fixtures.plan, 'plan-b': fixtures.plan_b },
+    }),
     'POST /api/patients/SY-0001/plans/plan-b/approve': (body) => {
       const { plan, doctor_name } = body as { plan: object; doctor_name: string }
       return {

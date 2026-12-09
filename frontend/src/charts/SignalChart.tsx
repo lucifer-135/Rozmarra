@@ -84,6 +84,7 @@ export function SignalChart({
   return (
     <figure className="m-0">
       <figcaption className="sr-only">{summary}</figcaption>
+      <p className="mb-1 text-base text-muted-foreground">{unit}</p>
       <div aria-hidden="true">
         <ReactEChartsCore
           echarts={echarts}

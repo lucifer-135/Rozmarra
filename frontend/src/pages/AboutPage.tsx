@@ -16,9 +16,11 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { formatFixed, formatNumber } from '@/lib/format'
+import { useMediaQuery } from '@/lib/hooks'
 
 function Card({ card }: { card: ModelCard }) {
   const { t, i18n } = useTranslation()
+  const isMdUp = useMediaQuery('(min-width: 768px)')
   const language = i18n.language
   const n = (v: number | undefined, digits = 3) =>
     v == null ? '-' : formatFixed(v, language, digits)
@@ -88,30 +90,57 @@ function Card({ card }: { card: ModelCard }) {
       </Section>
 
       <Section title={t('about.data.title')} description={t('about.data.description')}>
-        <Table className="text-base">
-          <TableHeader>
-            <TableRow>
-              <TableHead className="text-base">{t('about.data.name')}</TableHead>
-              <TableHead className="text-base">{t('about.data.type')}</TableHead>
-              <TableHead className="text-base">{t('about.data.licence')}</TableHead>
-              <TableHead className="text-base">{t('about.data.use')}</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {card.data_sources.map((source) => (
-              <TableRow key={source.name}>
-                <TableCell className="font-medium whitespace-normal">{source.name}</TableCell>
-                <TableCell className="whitespace-normal">
-                  {t(`about.data.types.${source.type}`, { defaultValue: source.type })}
-                </TableCell>
-                <TableCell className="whitespace-normal">{source.licence}</TableCell>
-                <TableCell className="whitespace-normal">
-                  {t(`about.data.uses.${source.id}`, { defaultValue: source.use })}
-                </TableCell>
+        {isMdUp ? (
+          <Table className="text-base">
+            <TableHeader>
+              <TableRow>
+                <TableHead className="text-base whitespace-normal">{t('about.data.name')}</TableHead>
+                <TableHead className="text-base whitespace-normal">{t('about.data.type')}</TableHead>
+                <TableHead className="text-base whitespace-normal">{t('about.data.licence')}</TableHead>
+                <TableHead className="text-base whitespace-normal">{t('about.data.use')}</TableHead>
               </TableRow>
+            </TableHeader>
+            <TableBody>
+              {card.data_sources.map((source) => (
+                <TableRow key={source.name}>
+                  <TableCell className="font-medium whitespace-normal">{source.name}</TableCell>
+                  <TableCell className="whitespace-normal">
+                    {t(`about.data.types.${source.type}`, { defaultValue: source.type })}
+                  </TableCell>
+                  <TableCell className="whitespace-normal">{source.licence}</TableCell>
+                  <TableCell className="whitespace-normal">
+                    {t(`about.data.uses.${source.id}`, { defaultValue: source.use })}
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        ) : (
+          <ul className="grid gap-3">
+            {card.data_sources.map((source) => (
+              <li key={source.name} className="rounded-xl border bg-parchment/40 p-3.5 text-base">
+                <dl className="grid gap-2">
+                  <div className="grid gap-0.5">
+                    <dt className="text-muted-foreground">{t('about.data.name')}</dt>
+                    <dd className="font-medium">{source.name}</dd>
+                  </div>
+                  <div className="grid gap-0.5">
+                    <dt className="text-muted-foreground">{t('about.data.type')}</dt>
+                    <dd>{t(`about.data.types.${source.type}`, { defaultValue: source.type })}</dd>
+                  </div>
+                  <div className="grid gap-0.5">
+                    <dt className="text-muted-foreground">{t('about.data.licence')}</dt>
+                    <dd>{source.licence}</dd>
+                  </div>
+                  <div className="grid gap-0.5">
+                    <dt className="text-muted-foreground">{t('about.data.use')}</dt>
+                    <dd>{t(`about.data.uses.${source.id}`, { defaultValue: source.use })}</dd>
+                  </div>
+                </dl>
+              </li>
             ))}
-          </TableBody>
-        </Table>
+          </ul>
+        )}
       </Section>
 
       <Section title={t('about.testing.title')}>

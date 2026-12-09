@@ -1,8 +1,23 @@
 import { useQuery } from '@tanstack/react-query'
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useSyncExternalStore } from 'react'
 import { useTranslation } from 'react-i18next'
-import { fetchPlanOptions, fetchTemplates } from '@/api/client'
+import { fetchConfig, fetchPlanOptions, fetchTemplates } from '@/api/client'
 import type { Chance, FastTemplate, MedicineOption } from '@/api/types'
+
+export function useConfig() {
+  return useQuery({
+    queryKey: ['config'],
+    queryFn: fetchConfig,
+    staleTime: Infinity,
+    retry: false,
+  })
+}
+
+export function useIsResearchMode(): boolean {
+  const config = useConfig()
+  // Treat loading or failed config conservatively as research mode so hidden features never flash.
+  return config.data?.mode !== 'full'
+}
 
 export function useTemplates() {
   return useQuery({ queryKey: ['templates'], queryFn: fetchTemplates, staleTime: Infinity })
@@ -62,4 +77,23 @@ export function useDebouncedValue<T>(value: T, delay = 200): T {
     return () => window.clearTimeout(timer)
   }, [value, delay])
   return settled
+}
+
+/** Whether a CSS media query currently matches. Falls back to true when matchMedia is absent. */
+export function useMediaQuery(query: string, fallback = true): boolean {
+  return useSyncExternalStore(
+    (onStoreChange) => {
+      if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
+        return () => {}
+      }
+      const media = window.matchMedia(query)
+      media.addEventListener('change', onStoreChange)
+      return () => media.removeEventListener('change', onStoreChange)
+    },
+    () =>
+      typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+        ? window.matchMedia(query).matches
+        : fallback,
+    () => fallback,
+  )
 }

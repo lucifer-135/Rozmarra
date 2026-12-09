@@ -30,13 +30,13 @@ echarts.use([
 export { echarts }
 
 export const COLOURS = {
-  planA: '#2a78d6',
-  planB: '#eb6834',
-  measured: '#2a78d6',
+  planA: '#246bc2',
+  planB: '#c84b18',
+  measured: '#246bc2',
   average: '#6b6a65',
-  meal: '#1baf7a',
+  meal: '#0f7a53',
   medicine: '#4a3aa7',
-  activity: '#c98500',
+  activity: '#9a6500',
   // Red is kept for alerts and for glucose below 54 mg/dL. The line at 70 mg/dL is amber.
   low: '#a14a00',
   veryLow: '#b42318',

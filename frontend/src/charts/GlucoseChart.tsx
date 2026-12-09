@@ -2,8 +2,9 @@ import ReactEChartsCore from 'echarts-for-react/esm/core'
 import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { formatAxisTime, formatShortDate, formatTime, toDate } from '@/lib/format'
+import { useMediaQuery } from '@/lib/hooks'
 import { glucoseAxisTop, glucoseTicks, Y_MIN } from './scale'
-import { countLegendRows, measureText, useElementWidth } from './legend'
+import { useElementWidth } from './legend'
 import { AXIS_TEXT, COLOURS, echarts, FONT } from './theme'
 
 // The main glucose chart (docs/techstack.md, Section 11.2): the target range from 70 to
@@ -61,13 +62,6 @@ interface Props {
 const STRIP_ROW = 30
 // The right margin holds the labels of the lines at 70 and 54 mg/dL.
 const RIGHT_MARGIN = 96
-// The legend sits above the plot, between these margins, and each extra row adds LEGEND_ROW.
-const LEGEND_LEFT = 96
-const LEGEND_RIGHT = 16
-const LEGEND_ICON = 28
-const LEGEND_ICON_GAP = 5
-const LEGEND_GAP = 20
-const LEGEND_ROW = 28
 
 function escapeHtml(text: string): string {
   return text.replace(
@@ -106,6 +100,8 @@ export function GlucoseChart({
   const { t, i18n } = useTranslation()
   const language = i18n.language
   const [frame, width] = useElementWidth<HTMLDivElement>()
+  const isNarrowViewport = useMediaQuery('(max-width: 639px)', false)
+  const isNarrow = isNarrowViewport || (width > 0 && width < 640)
 
   const option = useMemo(() => {
     const allTimes = lines.flatMap((l) => l.times.map(ms))
@@ -124,25 +120,11 @@ export function GlucoseChart({
     const stripHeight = stripRows.length * STRIP_ROW
     const hasStrip = stripRows.length > 0
     const mainBottom = hasStrip ? stripHeight + 72 : 40
-    // A long legend wraps onto more rows, so the plot starts lower. Before the chart knows its
-    // width, or where text cannot be measured, a legend of more than three entries gets two rows.
-    const legendFont = `${AXIS_TEXT.fontSize}px ${FONT}`
-    // The legend has one entry for each band, one for each line and one for the target range.
-    const legendNames = [
-      ...lines.flatMap((l) => (l.band ? [l.band.name, l.name] : [l.name])),
-      t('chart.targetRangeLegend'),
-    ]
-    const entryWidths = legendNames.map((name) => {
-      const text = measureText(name, legendFont)
-      return text == null ? null : LEGEND_ICON + LEGEND_ICON_GAP + text
-    })
-    const measured = width > 0 && entryWidths.every((w) => w != null)
-    const legendRows = measured
-      ? countLegendRows(entryWidths as number[], width - LEGEND_LEFT - LEGEND_RIGHT, LEGEND_GAP)
-      : legendNames.length > 3
-        ? 2
-        : 1
-    const mainTop = 48 + LEGEND_ROW * Math.max(0, legendRows - 1)
+    // The legend is rendered in HTML above the canvas so it wraps cleanly at every viewport
+    // width without colliding with the "mg/dL" axis label.
+    const mainTop = 36
+    const gridLeft = isNarrow ? 52 : 64
+    const gridRight = isNarrow ? 76 : RIGHT_MARGIN
     // The axis labels 54 and 70 mg/dL only when they are far enough apart not to touch. On a
     // short chart, the line at 54 mg/dL keeps its "Very low" label in the right margin.
     const plotHeight = height + (hasStrip ? stripHeight + 40 : 0) - mainTop - mainBottom
@@ -164,10 +146,25 @@ export function GlucoseChart({
       ...(multiDay ? { minInterval: 86_400_000, maxInterval: 86_400_000 } : {}),
     }
 
+    // Pre-compute lowest points so close labels (e.g. Plan A vs Plan B) are placed on opposite
+    // sides (higher value above, lower value below) and never overlap on desktop or phones.
+    const lowestCandidates = lines.map((line) => {
+      if (!line.labelLowest) return null
+      const values = line.values.map((v) => v ?? Infinity)
+      const index = values.indexOf(Math.min(...values))
+      const lowest =
+        line.lowest ??
+        (index >= 0 && Number.isFinite(values[index])
+          ? { value: values[index], time: line.times[index] }
+          : null)
+      if (!lowest) return null
+      return { id: line.id, value: lowest.value, time: lowest.time, timeMs: ms(lowest.time) }
+    })
+
     // Each line may have a band, drawn as a stacked area from the lower to the upper value.
     const series: Record<string, unknown>[] = []
-    const legend: (string | { name: string; icon: string })[] = []
-    for (const line of lines) {
+    const xSpan = Math.max(1, xMax - xMin)
+    lines.forEach((line, lineIdx) => {
       if (line.band) {
         const lower = line.band.lower
         const spread = line.band.upper.map((u, i) =>
@@ -196,15 +193,59 @@ export function GlucoseChart({
           silent: true,
           z: 1,
         })
-        legend.push({ name: line.band.name, icon: 'roundRect' })
       }
-      const values = line.values.map((v) => v ?? Infinity)
-      const index = values.indexOf(Math.min(...values))
-      const lowest =
-        line.lowest ??
-        (index >= 0 && Number.isFinite(values[index])
-          ? { value: values[index], time: line.times[index] }
-          : null)
+      const lowest = lowestCandidates[lineIdx]
+
+      let markPoint: Record<string, unknown> | undefined
+      if (lowest) {
+        const lowestMs = lowest.timeMs
+        const xRatio = (lowestMs - xMin) / xSpan
+        let position: 'top' | 'bottom' = lowest.value < Y_MIN + 40 ? 'top' : 'bottom'
+        let distance = 8
+        const other = lowestCandidates.find(
+          (c, idx) =>
+            c != null &&
+            idx !== lineIdx &&
+            Math.abs(c.timeMs - lowestMs) < Math.max(xSpan * 0.3, 2 * 3_600_000) &&
+            Math.abs(c.value - lowest.value) < 60,
+        )
+        if (other) {
+          const otherIdx = lowestCandidates.indexOf(other)
+          const isHigher =
+            lowest.value > other.value || (lowest.value === other.value && lineIdx < otherIdx)
+          if (Math.min(lowest.value, other.value) < Y_MIN + 35) {
+            position = 'top'
+            distance = isHigher ? (isNarrow ? 48 : 34) : 8
+          } else {
+            position = isHigher ? 'top' : 'bottom'
+          }
+        }
+        const align = xRatio < 0.2 ? 'left' : xRatio > 0.8 ? 'right' : 'center'
+        markPoint = {
+          symbol: 'circle',
+          symbolSize: 10,
+          itemStyle: { color: line.colour, borderColor: COLOURS.surface, borderWidth: 2 },
+          label: {
+            ...AXIS_TEXT,
+            show: true,
+            color: COLOURS.ink,
+            position,
+            distance,
+            align,
+            backgroundColor: 'rgba(255, 255, 255, 0.9)',
+            borderRadius: 4,
+            padding: [2, 4],
+            ...(isNarrow ? { width: 150, overflow: 'break', lineHeight: 20 } : {}),
+            formatter: () =>
+              t(isNarrow ? 'chart.lowestLabelCompact' : 'chart.lowestLabel', {
+                value: Math.round(lowest.value),
+                time: formatTime(lowest.time, language),
+              }),
+          },
+          data: [{ coord: [lowestMs, lowest.value] }],
+        }
+      }
+
       series.push({
         id: line.id,
         name: line.name,
@@ -222,42 +263,9 @@ export function GlucoseChart({
         },
         itemStyle: { color: line.colour },
         z: line.style === 'dotted' ? 2 : 3,
-        markPoint:
-          line.labelLowest && lowest
-            ? {
-                symbol: 'circle',
-                symbolSize: 10,
-                itemStyle: { color: line.colour, borderColor: COLOURS.surface, borderWidth: 2 },
-                label: {
-                  ...AXIS_TEXT,
-                  color: COLOURS.ink,
-                  position: 'bottom',
-                  distance: 8,
-                  formatter: () =>
-                    t('chart.lowestLabel', {
-                      value: Math.round(lowest.value),
-                      time: formatTime(lowest.time, language),
-                    }),
-                },
-                data: [{ coord: [ms(lowest.time), lowest.value] }],
-              }
-            : undefined,
+        markPoint,
       })
-      legend.push(line.name)
-    }
-
-    // The target range appears in the legend, so that no label sits behind the glucose line.
-    series.push({
-      id: 'target-legend',
-      name: t('chart.targetRangeLegend'),
-      type: 'line',
-      data: [],
-      symbol: 'none',
-      lineStyle: { opacity: 0 },
-      areaStyle: { color: TARGET_KEY },
-      itemStyle: { color: TARGET_KEY },
     })
-    legend.push({ name: t('chart.targetRangeLegend'), icon: 'roundRect' })
 
     // A helper series carries the target range, the low glucose lines and the fasting window,
     // so that they stay visible when a reader hides a line in the legend.
@@ -277,12 +285,13 @@ export function GlucoseChart({
             { yAxis: 70, itemStyle: { color: COLOURS.targetRange }, label: { show: false } },
             { yAxis: 180 },
           ],
-          ...windows.map((w) => [
+          ...windows.map((w, idx) => [
             {
               xAxis: ms(w.start),
               itemStyle: { color: COLOURS.fastWindow },
               label: {
                 ...AXIS_TEXT,
+                show: !isNarrow && idx === 0,
                 color: COLOURS.fastWindowText,
                 fontWeight: 500,
                 position: 'insideTop',
@@ -329,11 +338,23 @@ export function GlucoseChart({
               formatter: t('chart.veryLowLine'),
             },
           },
-          ...moments.map((m) => ({
-            xAxis: ms(m.time),
-            lineStyle: { color: COLOURS.ink, type: 'solid', width: 1.5 },
-            label: { ...AXIS_TEXT, color: COLOURS.ink, position: 'end', formatter: m.label },
-          })),
+          ...moments.map((m) => {
+            const mRatio = (ms(m.time) - xMin) / xSpan
+            return {
+              xAxis: ms(m.time),
+              lineStyle: { color: COLOURS.ink, type: 'solid', width: 1.5 },
+              label: {
+                ...AXIS_TEXT,
+                color: COLOURS.ink,
+                position: 'insideEndTop',
+                distance: 6,
+                align: mRatio < 0.15 ? 'left' : mRatio > 0.85 ? 'right' : 'center',
+                backgroundColor: 'rgba(255, 255, 255, 0.88)',
+                padding: [2, 4],
+                formatter: m.label,
+              },
+            }
+          }),
         ],
       },
     })
@@ -376,7 +397,7 @@ export function GlucoseChart({
           borderWidth: 2,
         },
         label: {
-          show: kind === 'meal',
+          show: kind === 'meal' && !isNarrow,
           position: 'right',
           ...AXIS_TEXT,
           color: COLOURS.ink,
@@ -396,11 +417,15 @@ export function GlucoseChart({
     }
 
     const lineTimes = lines.map((l) => l.times.map(ms))
+    const spansMultipleDays = multiDay || xMax - xMin > 86_400_000
     const tooltipFormatter = (params: unknown) => {
       const list = Array.isArray(params) ? params : [params]
       const pointer = (list[0] as { axisValue?: number })?.axisValue
       if (pointer == null) return ''
-      const rows = [`<strong>${escapeHtml(formatTime(pointer, language))}</strong>`]
+      const timeHeader = spansMultipleDays
+        ? `${formatShortDate(pointer, language)}, ${formatTime(pointer, language)}`
+        : formatTime(pointer, language)
+      const rows = [`<strong>${escapeHtml(timeHeader)}</strong>`]
       lines.forEach((line, k) => {
         if (!line.times.length) return
         const i = nearestIndex(lineTimes[k], pointer)
@@ -433,18 +458,10 @@ export function GlucoseChart({
       animation: false,
       textStyle: { fontFamily: FONT },
       grid: [
-        { left: 64, right: RIGHT_MARGIN, top: mainTop, bottom: mainBottom },
-        ...(hasStrip ? [{ left: 64, right: RIGHT_MARGIN, height: stripHeight, bottom: 36 }] : []),
+        { left: gridLeft, right: gridRight, top: mainTop, bottom: mainBottom },
+        ...(hasStrip ? [{ left: gridLeft, right: gridRight, height: stripHeight, bottom: 36 }] : []),
       ],
-      legend: {
-        data: legend,
-        top: 0,
-        left: LEGEND_LEFT,
-        right: LEGEND_RIGHT,
-        itemWidth: LEGEND_ICON,
-        itemGap: LEGEND_GAP,
-        textStyle: { ...AXIS_TEXT, color: COLOURS.ink },
-      },
+      legend: { show: false },
       tooltip: {
         trigger: 'axis',
         axisPointer: { type: 'line', lineStyle: { color: COLOURS.muted } },
@@ -485,7 +502,7 @@ export function GlucoseChart({
       ],
       series,
     }
-  }, [lines, events, windows, moments, start, end, yMax, height, multiDay, language, t, width])
+  }, [lines, events, windows, moments, start, end, yMax, height, multiDay, language, t, isNarrow])
 
   const stripRows = new Set(events.map((e) => e.kind)).size
   const totalHeight = height + (stripRows ? stripRows * STRIP_ROW + 40 : 0)
@@ -494,6 +511,41 @@ export function GlucoseChart({
     <figure className="m-0">
       <figcaption className="sr-only">{summary}</figcaption>
       <div aria-hidden="true" ref={frame}>
+        <div className="mb-2 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-base text-foreground">
+          {lines.map((line) => (
+            <span key={line.id} className="contents">
+              {line.band && (
+                <span className="inline-flex items-center gap-1.5">
+                  <span
+                    className="inline-block h-3.5 w-6 rounded-xs"
+                    style={{ backgroundColor: line.colour, opacity: 0.28 }}
+                  />
+                  <span>{line.band.name}</span>
+                </span>
+              )}
+              <span className="inline-flex items-center gap-1.5">
+                <span
+                  className="inline-block h-0 w-6"
+                  style={{ borderTop: `2.5px ${line.style} ${line.colour}` }}
+                />
+                <span>{line.name}</span>
+              </span>
+            </span>
+          ))}
+          <span className="inline-flex items-center gap-1.5">
+            <span className="inline-block h-3.5 w-6 rounded-xs" style={{ backgroundColor: TARGET_KEY }} />
+            <span>{t('chart.targetRangeLegend')}</span>
+          </span>
+          {isNarrow && windows[0] && (
+            <span className="inline-flex items-center gap-1.5">
+              <span
+                className="inline-block h-3.5 w-6 rounded-xs"
+                style={{ backgroundColor: COLOURS.fastWindow }}
+              />
+              <span>{windows[0].label}</span>
+            </span>
+          )}
+        </div>
         <ReactEChartsCore
           echarts={echarts}
           option={option}

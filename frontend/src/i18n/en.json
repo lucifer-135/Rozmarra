@@ -23,7 +23,9 @@
   "notice": {
     "clinical": "Rozmarra supports clinical decisions. It does not replace the judgement of a doctor.",
     "prototype": "Rozmarra is a research prototype. It is not a certified medical device.",
-    "synthetic": "Synthetic data"
+    "synthetic": "Synthetic data",
+    "researchBanner": "This is the research release. The monitor, plan approval and the text message to the patient are not included.",
+    "demoBanner": "This is the full demonstration build. The monitor, plan approval and the text message are shown for demonstration only. No doctor or pharmacist has reviewed the clinical content."
   },
   "service": {
     "checking": "The dashboard is checking the connection to the Rozmarra service.",
@@ -40,19 +42,23 @@
     "cancel": "Cancel",
     "listSeparator": ", ",
     "learnMore": "Learn more",
-    "showLess": "Show less"
+    "showLess": "Show less",
+    "notRecorded": "Not recorded",
+    "unsavedChangesConfirm": "You have unsaved changes. Do you want to leave this page and lose them?"
   },
   "units": {
     "mg": "mg",
     "units": "units",
-    "g": "g"
+    "g": "g",
+    "mmHg": "mm Hg"
   },
   "risk": {
     "low": "Low",
     "moderate": "Moderate",
     "high": "High",
     "chance": "{{percent}}% ({{word}})",
-    "chanceBelowOne": "Below 1% ({{word}})"
+    "chanceBelowOne": "Below 1% ({{word}})",
+    "interval": "Estimated interval: {{low}}% to {{high}}%."
   },
   "planStatus": {
     "not_started": "Not started",
@@ -86,7 +92,7 @@
       "hba1c_percent": "HbA1c",
       "treatments": "Treatment",
       "self_monitoring": "Self-monitoring of blood glucose",
-      "acute_complications": "Acute complications (DKA or HHS)",
+      "acute_complications": "Acute complications (diabetic ketoacidosis, DKA, or hyperosmolar hyperglycaemic state, HHS)",
       "macrovascular": "Heart and blood vessel disease",
       "egfr": "Kidney function (eGFR)",
       "pregnancy": "Pregnancy",
@@ -94,13 +100,101 @@
       "physical_labour": "Physical work",
       "previous_fasting": "Previous fasting experience",
       "fasting_hours": "Fasting hours"
+    },
+    "details": {
+      "missing": "Information missing",
+      "diabetes_type": {
+        "type_1": "Type 1 Diabetes",
+        "type_2": "Type 2 Diabetes"
+      },
+      "years_with_diabetes": {
+        "ten_or_more": "{{years}} years with diabetes (10 years or more)",
+        "fewer_than_10": "{{years}} years with diabetes (fewer than 10 years)"
+      },
+      "hypoglycaemia": {
+        "unaware": "Unaware of low blood sugar",
+        "recent_severe": "A recent severe episode of low blood sugar",
+        "several_per_week": "Several episodes of low blood sugar a week",
+        "less_than_weekly": "Episodes of low blood sugar less than once a week",
+        "none": "No episodes of low blood sugar"
+      },
+      "hba1c_percent": {
+        "above_9": "HbA1c {{value}}% (above 9%)",
+        "from_7_5_to_9": "HbA1c {{value}}% (from 7.5% to 9%)",
+        "below_7_5": "HbA1c {{value}}% (below 7.5%)"
+      },
+      "treatments": {
+        "mixed_insulin_several_daily": "Mixed insulin several times a day",
+        "basal_bolus_or_pump": "Basal-bolus insulin or an insulin pump",
+        "mixed_insulin_once_daily": "Mixed insulin once a day",
+        "basal_insulin": "Basal insulin",
+        "glibenclamide": "Glibenclamide",
+        "gliclazide_glimepiride_or_repaglinide": "Gliclazide MR, glimepiride or repaglinide",
+        "other": "Other treatment"
+      },
+      "self_monitoring": {
+        "needed_not_done": "Self-monitoring is needed but not done",
+        "less_than_needed": "Self-monitoring is done less often than needed",
+        "as_needed": "Self-monitoring is done as needed"
+      },
+      "acute_complications": {
+        "last_3_months": "DKA or HHS in the last 3 months",
+        "last_6_months": "DKA or HHS in the last 6 months",
+        "last_12_months": "DKA or HHS in the last 12 months",
+        "none": "No DKA or HHS in the last 12 months"
+      },
+      "macrovascular": {
+        "unstable": "Unstable heart or blood vessel disease",
+        "stable": "Stable heart or blood vessel disease",
+        "none": "No heart or blood vessel disease"
+      },
+      "egfr": {
+        "below_30": "eGFR {{value}} mL/min/1.73 m² (below 30)",
+        "from_30_to_44": "eGFR {{value}} mL/min/1.73 m² (from 30 to 44)",
+        "from_45_to_59": "eGFR {{value}} mL/min/1.73 m² (from 45 to 59)",
+        "60_or_above": "eGFR {{value}} mL/min/1.73 m² (60 or above)"
+      },
+      "pregnancy": {
+        "not_within_targets": "Pregnant, with glucose not within targets",
+        "within_targets": "Pregnant, with glucose within targets",
+        "not_pregnant": "Not pregnant"
+      },
+      "frailty": {
+        "impaired_cognition_or_frailty": "Impaired cognition or frailty",
+        "over_70_without_support": "Older than 70 years without support at home",
+        "none": "No frailty or impaired cognition"
+      },
+      "physical_labour": {
+        "high": "Physical work of high intensity",
+        "moderate": "Physical work of moderate intensity",
+        "none": "No intense physical work"
+      },
+      "previous_fasting": {
+        "negative": "Previous fasting experience was overall negative",
+        "neutral_or_positive": "Previous fasting experience was neutral or positive"
+      },
+      "fasting_hours": {
+        "16_or_more": "{{hours}} fasting hours (16 hours or more)",
+        "fewer_than_16": "{{hours}} fasting hours (fewer than 16 hours)"
+      }
     }
   },
   "patients": {
     "title": "Patients who plan to fast",
     "intro": "This list helps you see which patients need attention first. The patients are sorted by the predicted chance of low blood sugar during the fast, from the highest chance to the lowest.",
+    "addButton": "Add a patient",
+    "groupLocal": "Patients added on this computer",
+    "groupSynthetic": "Synthetic demonstration patients",
+    "sourceSynthetic": "Synthetic demonstration patient",
+    "sourceLocal": "Added on this computer",
+    "emptyLocalTitle": "No patients have been added on this computer yet.",
+    "emptyLocalBody": "Add a local patient with their health record, medicines and planned fast to test fasting plans on this computer.",
+    "emptyLocalAction": "Add a local patient",
     "loading": "The dashboard is loading the list of patients.",
     "caption": "All patients in this list are synthetic. The chance of low blood sugar is for the whole fast.",
+    "captionMixed": "This list includes synthetic demonstration patients and patients added on this computer. The chance of low blood sugar is for the whole fast.",
+    "highIdfDarLowChance": "The IDF-DAR score is high. Please review this patient even though the estimated chance is low.",
+    "estimatedWithoutGlucose": "The chance was estimated without recorded glucose readings.",
     "columns": {
       "patient": "Patient",
       "fast": "Fast and date",
@@ -122,13 +216,29 @@
     "fastOn": "{{fast}} on {{date}}",
     "notFoundTitle": "The patient was not found.",
     "notFound": "Rozmarra does not know this patient. Please choose a patient from the list.",
-    "screens": "Screens for this patient"
+    "screens": "Screens for this patient",
+    "editButton": "Edit patient",
+    "deleteButton": "Delete patient",
+    "deleteTitle": "Delete {{name}}?",
+    "deleteDescription": "This removes {{name}} and any saved fasting plans from this computer. This action cannot be undone.",
+    "deleteConfirm": "Delete patient"
   },
   "virtual": {
     "intro": "This screen shows what the twin knows about {{name}}, who plans to keep {{fast}} on {{date}}.",
+    "quickSummary": {
+      "title": "Clinical summary at a glance",
+      "medicines": "Current medicines",
+      "noMedicines": "No usual diabetes medicines are recorded.",
+      "hypoglycaemia": "Low blood sugar history and awareness",
+      "homeSupport": "Home support and frailty",
+      "supportYes": "Support at home: yes",
+      "supportNo": "Support at home: no",
+      "supportNotRecorded": "Support at home: not recorded"
+    },
     "record": {
       "title": "Health record summary",
-      "description": "The synthetic health record is saved in the FHIR R4 format.",
+      "description": "The synthetic health record is saved in the FHIR R4 format, a standard format for electronic health records.",
+      "localDescription": "This health record was entered by the doctor and stays only on this computer.",
       "sex": "Sex",
       "sexValue": {
         "female": "Female",
@@ -151,6 +261,7 @@
       "beatsPerMinute": "{{value}} beats per minute",
       "hypertension": "High blood pressure",
       "kidneyDisease": "Chronic kidney disease",
+      "supportAtHome": "Support at home",
       "heartDisease": "Heart and blood vessel disease",
       "heartDiseaseValue": {
         "none": "None",
@@ -174,6 +285,8 @@
     "history": {
       "title": "The last {{days}} days before the fast",
       "description": "The synthetic glucose and smartwatch data covers {{from}} to {{to}}.",
+      "noRecordedTitle": "No recorded glucose or smartwatch history",
+      "noRecordedBody": "This patient was added on this computer and has no recorded continuous glucose monitor or smartwatch data. Rozmarra still estimates fasting plans using the patient's health record and physiology twin.",
       "meanGlucose": "Average glucose",
       "timeInRange": "Time from 70 to 180 mg/dL",
       "timeBelow70": "Time below 70 mg/dL",
@@ -198,6 +311,7 @@
       "title": "Quality of the twin's fit",
       "description": "The twin is a physiology model of glucose, insulin, meals and medicines.",
       "donor": "This virtual patient's twin uses the fitted parameters of the real patient {{donor}} from the open {{dataset}} dataset.",
+      "donorErrorsNote": "These errors belong to the donor twin {{donor}}, not to this patient, because this patient has no recorded glucose readings.",
       "fitSentence": "On that real patient's held-out days, the twin's 2-hour forecasts differed from the measured glucose by {{value}} mg/dL on average (root mean square error).",
       "twoHourError": "Error of the 2-hour forecasts",
       "heldOutError": "Error over 12 hours on held-out days",
@@ -219,9 +333,11 @@
     },
     "sources": {
       "title": "Data sources",
-      "record": "The health record is synthetic and saved as a FHIR R4 Bundle.",
+      "record": "The health record is synthetic and saved as a FHIR R4 Bundle, a standard format for electronic health records.",
+      "localRecord": "The health record was entered by the doctor and is stored only on this computer.",
       "twin": "The twin uses the fitted parameters of the real patient {{donor}} from open anonymised data.",
-      "history": "The glucose and smartwatch history is synthetic."
+      "history": "The glucose and smartwatch history is synthetic.",
+      "noHistory": "This patient has no recorded glucose or smartwatch history."
     }
   },
   "simulator": {
@@ -229,6 +345,18 @@
     "formIntro": "Change the times, meals, medicines and activities of Plan A or Plan B. Then test both plans on the virtual patient.",
     "run": "Test and compare both plans",
     "fixProblems": "Please correct the marked fields before you test the plans.",
+    "fixProblemsOne": "Please correct the marked fields in {{plan}} before you test the plans.",
+    "fixProblemsBoth": "Please correct the marked fields in {{planA}} and {{planB}} before you test the plans.",
+    "compareErrorTitle": "The plans could not be compared.",
+    "compareErrorInline": "Rozmarra could not test the plans: {{message}}",
+    "saveError": "The plans were compared, but they could not be saved. Please try again.",
+    "resultsReady": "The simulation results are ready.",
+    "planBIdentical": "Plan B is still the same as Plan A. Please change Plan B to compare a different plan.",
+    "fastTitle": "Patient's fast",
+    "confirmTemplateTitle": "Change the fast or its date?",
+    "confirmTemplateBody": "Changing the type of fast or the date of the fast rebuilds both Plan A and Plan B from the template. Any edits you made to meals, medicines and activities will be replaced.",
+    "confirmTemplateAction": "Replace both plans",
+    "tabHasErrors": "{{plan}} has errors",
     "tab": {
       "plan_a": "Plan A",
       "plan_b": "Plan B"
@@ -263,6 +391,13 @@
       "2": "Day after next"
     },
     "dayOffsetOther": "{{count}} days from the date of the fast",
+    "dayOffsetSentence": {
+      "-1": "the day before the fast",
+      "0": "the day of the fast",
+      "1": "the next day",
+      "2": "the day after next"
+    },
+    "dayOffsetSentenceOther": "{{count}} days after the date of the fast",
     "mealsTitle": "Meals",
     "addMeal": "Add a meal",
     "newMeal": "New meal",
@@ -286,6 +421,7 @@
     "dose": "Dose",
     "usualDose": "Usual dose: {{dose}} {{unit}} at {{time}}.",
     "addedMedicine": "The doctor added this medicine to the plan.",
+    "sulfonylureaNote": "The virtual patient cannot yet estimate the effect of a change in sulfonylurea dose. Please judge such a change clinically.",
     "removeMedicine": "Remove medicine {{number}}, {{name}}",
     "activitiesTitle": "Physical activity",
     "addActivity": "Add an activity",
@@ -294,16 +430,21 @@
     "activity": "Activity",
     "activityStart": "Start",
     "activityEnd": "End",
-    "intensity": "Intensity: {{mets}} METs.",
+    "intensity": "Intensity: {{mets}} METs (a measure of physical effort).",
     "removeActivity": "Remove activity {{number}}",
     "activities": {
       "walking": "Walking at an ordinary pace",
       "brisk_walking": "Brisk walking",
       "household_work": "Household work",
-      "garba": "Garba or dandiya dancing"
+      "garba": "Garba or dandiya dancing",
+      "evening_puja": "Evening puja and household work",
+      "taraweeh": "Taraweeh night prayers",
+      "evening_arghya": "Evening arghya at the riverside"
     },
     "problems": {
       "dose": "This dose is above the largest single dose that Rozmarra accepts ({{max}} {{unit}}).",
+      "dosePositive": "The dose must be above 0 {{unit}}.",
+      "carbs": "The carbohydrate amount must be 0 {{unit}} or more.",
       "fastEnd": "The end of the fast must be later than the start of the fast.",
       "activityEnd": "The activity must end after it starts."
     },
@@ -326,11 +467,26 @@
     "cautionTitle": "Dehydration caution",
     "cautionBoth": "This caution applies to both plans.",
     "cautionOne": "This caution applies to {{plan}}.",
-    "mealEvent": "{{label}}: {{carbs}} g of carbohydrate",
+    "cautionMessages": {
+      "C1": "This fast allows no water for {{fast_hours}} hours. The risk of dehydration may be higher for this patient. Please review the medicines and the plan for drinking water before and after the fast."
+    },
+    "cautionReasons": {
+      "sglt2_inhibitor": "The patient takes {{medicine}}, an SGLT2 inhibitor.",
+      "diuretic": "The patient takes {{medicine}}, a diuretic.",
+      "low_egfr": "The eGFR is {{egfr}} mL/min/1.73 m², which is below 60.",
+      "age_over_65": "The patient is {{age}} years old, which is older than 65 years."
+    },
+    "mealEvent": "{{label}}: {{carbs}} {{unit}} of carbohydrate",
     "medicineChanged": "{{name}} {{dose}} (changed from the usual plan)",
-    "activityEvent": "{{label}} ({{mets}} METs)",
+    "activityEvent": "{{label}} ({{mets}} METs, a measure of physical effort)",
     "chartSummary": "The chart shows the simulated glucose for {{plan}}. The predicted lowest glucose is {{value}} mg/dL at about {{time}}. The chance of low blood sugar during the fast is {{percent}}%.",
     "fromTo": "{{from}} to {{to}}",
+    "dayAndTime": "{{day}}, {{time}}",
+    "timeOnDay": "{{time}} on {{day}}",
+    "sulfonylureaChangedAlert": "This plan changes a sulfonylurea dose or time. The virtual patient cannot estimate the effect of that change. Please judge it clinically.",
+    "fastingDoseCaution": "This plan includes {{medicine}} at {{time}} during the fast, with no meal in the 2 hours before. Please review this dose.",
+    "fastingDoseCautionPlan": "{{plan}}: {{message}}",
+    "fastingDoseCautionTitle": "Medicines during the fast without a recent meal",
     "highA": "With Plan A, the chance of high blood sugar after the fast is broken is {{chance}}.",
     "highB": "With Plan B, the chance of high blood sugar after the fast is broken is {{chance}}.",
     "tradeOff": "{{plan}} has a lower chance of low blood sugar during the fast, but a higher chance of high blood sugar after the fast is broken.",
@@ -341,24 +497,34 @@
     "showDetail": "Show the chart of this plan with the average patient"
   },
   "approve": {
+    "sectionTitle": "Approve a plan",
     "button": "Approve this plan",
     "buttonContext": "({{plan}})",
     "title": "Approve {{plan}}",
     "description": "After you approve this plan, Rozmarra can print it for the patient. The plan will show your name and today's date.",
     "doctorName": "Name of the doctor",
     "placeholder": "For example, Ananya Rao",
-    "nameHelp": "Rozmarra adds the title \"Dr\" before the name.",
+    "nameHelp": "Enter at least 3 characters. Rozmarra adds \"Dr\" if the name does not already start with a title.",
+    "nameTooShort": "Please enter a name of at least 3 characters for the doctor's name.",
     "confirm": "Approve the plan",
-    "approvedText": "Approved by Dr {{name}} on {{date}}",
+    "approvedText": "Approved by {{name}} on {{date}}",
     "contact": "Contact details for the patient (optional)",
     "contactPlaceholder": "For example, the name and telephone number of the clinic",
-    "contactHelp": "The printed plan shows these details. Please do not enter a personal telephone number in this demonstration."
+    "contactHelp": "The printed plan shows these details. Please do not enter a personal telephone number in this demonstration.",
+    "staleDisabled": "Please test the updated plans again before approving one.",
+    "planBSameAsA": "Plan B is still the same as Plan A. Change Plan B if you want to approve a different plan.",
+    "summaryPatient": "Patient: {{patient}}",
+    "summaryFast": "Fast: {{fast}}",
+    "summaryIdfDar": "IDF-DAR risk: {{risk}}",
+    "summaryChanceLow": "Estimated chance of low blood sugar: {{chance}}",
+    "summaryCautions": "Active cautions:"
   },
   "chart": {
     "targetRangeLegend": "Target range, 70 to 180 mg/dL",
     "lowLine": "Low",
     "veryLowLine": "Very low",
     "lowestLabel": "Lowest: {{value}} mg/dL at {{time}}",
+    "lowestLabelCompact": "Lowest: {{value}} mg/dL\nat {{time}}",
     "measuredGlucose": "Measured glucose",
     "twinCurve": "This patient's twin (median)",
     "band": "Likely range (10th to 90th percentile)",
@@ -376,6 +542,7 @@
   },
   "monitor": {
     "intro": "This screen replays a recorded fasting day of the virtual patient. Move the time slider to see the forecasts and alerts as Rozmarra would have shown them at each moment. Rozmarra uses only the data recorded up to that moment.",
+    "alertPerformance": "In the synthetic test, this alert level gave 1.9 false alerts per patient per fasting day and a median warning time of 25 minutes.",
     "controls": "Time controls",
     "sliderLabel": "Time in the recorded fasting day",
     "timeOn": "{{time}} on {{date}}",
@@ -391,13 +558,15 @@
     "loadingDay": "The dashboard is loading the recorded fasting day.",
     "loading": "Rozmarra is preparing the forecast for this moment.",
     "noPredictionTitle": "Rozmarra cannot make a prediction at this moment.",
-    "notEnoughData": "There is not enough recent CGM data to make a prediction. Please check that the sensor is working.",
+    "notEnoughData": "There is not enough recent continuous glucose monitor (CGM) data to make a prediction. Please check that the sensor is working.",
     "alertTitle": "Rozmarra raised an alert. The chance of low glucose within the next 60 minutes has passed the alert level of {{level}}%.",
     "stillAboveTitle": "The chance of low glucose within the next 60 minutes is still above the alert level.",
     "stillAboveDetail": "Rozmarra raised the last alert at {{time}}. A new alert follows after 30 minutes, or earlier if the chance rises by 10 percentage points.",
     "noAlertTitle": "No alert at this moment.",
     "estimatedChance": "Estimated chance of low glucose within the next 60 minutes:",
     "lowest": "Predicted lowest value in the next 2 hours: {{value}} mg/dL at about {{time}}.",
+    "lowestNoTime": "Predicted lowest value in the next 2 hours: {{value}} mg/dL.",
+    "lowestUnavailable": "Predicted lowest value in the next 2 hours: Not available.",
     "mainReasons": "Main reasons:",
     "glucoseTitle": "Glucose and forecast",
     "glucoseDescription": "The chart shows the glucose readings up to this moment and the forecast for the next 2 hours.",
@@ -409,6 +578,7 @@
     "fastWindow": "Fasting window",
     "now": "Now",
     "glucoseSummary": "At {{time}}, the estimated chance of low glucose within the next 60 minutes is {{percent}}%. The predicted lowest value in the next 2 hours is {{value}} mg/dL.",
+    "glucoseSummaryNoLowest": "At {{time}}, the estimated chance of low glucose within the next 60 minutes is {{percent}}%. The predicted lowest value in the next 2 hours is not available.",
     "timelineTitle": "Alert timeline",
     "timelineDescription": "The chart shows the estimated chance of low glucose within the next 60 minutes at each moment so far. Each triangle marks an alert.",
     "timelineSummary_one": "The chart shows the estimated chance of low glucose over the fast so far. Rozmarra has raised {{count}} alert so far.",
@@ -420,17 +590,22 @@
     "signalsTitle": "Smartwatch signals",
     "signalsDescription": "The charts show the heart rate, the heart rate variability and the steps up to this moment.",
     "heartRate": "Heart rate",
-    "hrv": "Heart rate variability (RMSSD)",
+    "hrv": "Heart rate variability (RMSSD, a measure of the variation between heartbeats)",
     "steps": "Steps in each 5 minutes",
     "ms": "ms",
     "stepsUnit": "steps",
-    "signalSummary": "The chart shows the signal \"{{signal}}\" up to this moment."
+    "signalSummary": "The chart shows the signal \"{{signal}}\" up to this moment.",
+    "unavailableNoGlucose": "This patient has no recorded glucose data. The live fasting monitor is available only for patients with a recorded fasting day.",
+    "unavailableResearch": "The live fasting monitor is not included in the research release.",
+    "backToOverview": "Back to the virtual patient"
   },
   "planScreen": {
     "title": "Patient fasting plan",
     "intro": "This screen shows the printable plan that the patient and family can follow. Every sentence comes from fixed templates that a person has reviewed. Rozmarra does not use AI to write medical advice.",
-    "approvedPlan": "{{plan}}. Approved by Dr {{name}} on {{date}}.",
+    "approvedPlan": "{{plan}}. Approved by {{name}} on {{date}}.",
     "language": "Language of the patient plan",
+    "loadingPlan": "The dashboard is loading the patient plan in {{language}}.",
+    "loadError": "The patient plan could not be loaded. Please try again.",
     "print": "Print or save as PDF",
     "openNewTab": "Open the plan in a new tab",
     "frameTitle": "Patient fasting plan in {{language}}",
@@ -462,17 +637,17 @@
       },
       "uses": {
         "shanghai": "Fitting the twins and testing predictions on normal days",
-        "cgmacros": "Fitting the twins and testing the fusion of CGM and smartwatch data",
+        "cgmacros": "Fitting the twins and testing the fusion of continuous glucose monitor (CGM) and smartwatch data",
         "synthetic": "Simulated fasting days of 500 virtual patients for training and testing"
       }
     },
     "testing": {
       "title": "How the team tested Rozmarra",
-      "real": "Real normal days: the team tested the model on held-out days of {{patients}} real patients from ShanghaiT2DM and CGMacros, with five-fold cross-validation grouped by person. These days contain no fasts.",
+      "real": "Real normal days: the team tested the model on held-out days of {{patients}} real patients from ShanghaiT2DM and CGMacros, splitting the patients into five groups and testing each group after training on the other four (five-fold cross-validation grouped by person). These days contain no fasts.",
       "realMeals": "Real meals: the team applied the model for high blood sugar after a fast, which learned only from simulated fasting days, to {{meals}} real meals of {{patients}} patients. Each meal came after at least 8 hours without food, on a held-out day.",
       "synthetic": "Simulated fasting days: the team created {{patients}} virtual patients with {{episodes}} fasting days. The model learned from the training group and was tested on {{test}} virtual patients that it had never seen.",
       "baselines": "The team compared the model with simpler methods: the last glucose value, a straight-line trend, the twin alone, the IDF-DAR score alone and a model that uses only CGM data.",
-      "intervals": "The 95% intervals come from bootstrapping by patient."
+      "intervals": "The 95% intervals come from resampling patients many times (bootstrapping by patient)."
     },
     "compare": {
       "title": "Comparison with simpler methods",
@@ -514,10 +689,16 @@
   "home": {
     "title": "Test a fasting plan on a virtual patient before the fast begins.",
     "lead": "Rozmarra is a digital twin for doctors in India. It estimates the chance of low and high blood sugar during Navratri, Karva Chauth, Ekadashi, Ramadan and other religious fasts, for adults with Type 2 Diabetes.",
+    "prototypeNotice": "Rozmarra is a research prototype and not a certified medical device.",
+    "limitsNotice": "Real-data testing found that the twin did not forecast better than a model that uses glucose readings alone. The real data came from China and the United States, not India, and no doctor or pharmacist has reviewed the clinical content.",
     "openPatients": "Open the list of patients",
+    "addPatient": "Add a patient",
     "readAbout": "Read how Rozmarra makes predictions",
     "figure": {
       "caption": "An illustration of one fasting day, not patient data. The indigo band marks the fasting window. The dashed line is a forecast, and the triangle marks an alert before the glucose falls below 70 mg/dL.",
+      "captionResearch": "An illustration of one fasting day, not patient data. The indigo band marks the fasting window, and the dashed line is a forecast showing glucose falling below 70 mg/dL.",
+      "summary": "The illustration covers 5:00 am to 11:00 pm. The fasting window runs from 6:15 am to 8:15 pm. Measured glucose rises from 140 mg/dL at 5:00 am to 168 mg/dL at 7:00 am, then falls to 82 mg/dL at 3:00 pm, where an alert is marked. The forecast continues downward and crosses below 70 mg/dL, reaching 66 mg/dL at 5:00 pm.",
+      "summaryResearch": "The illustration covers 5:00 am to 11:00 pm. The fasting window runs from 6:15 am to 8:15 pm. Measured glucose rises from 140 mg/dL at 5:00 am to 168 mg/dL at 7:00 am, then falls to 82 mg/dL at 3:00 pm. The forecast continues downward and crosses below 70 mg/dL, reaching 66 mg/dL at 5:00 pm.",
       "start": "The fast begins",
       "end": "The fast ends",
       "alert": "Alert",
@@ -525,19 +706,29 @@
     },
     "steps": {
       "title": "How a doctor uses Rozmarra",
-      "description": "The five screens follow the order of the work, from the first look at a patient to the printed plan.",
+      "description": "The workflow follows the order of the doctor's work, from the patient list to the printed plan.",
+      "openPatients": "See the patient list",
+      "openAdd": "Add a patient on this computer",
       "open": "Open the screen for {{name}}",
+      "openVirtual": "Open the virtual patient of {{name}}",
+      "openSimulator": "Test a fasting plan for {{name}}",
+      "openMonitor": "Open the fasting monitor for {{name}}",
+      "openPlan": "Open the fasting plan for {{name}}",
       "items": {
         "patients": {
           "title": "See who needs attention first.",
           "body": "The list of patients sorts everyone who plans to fast by the estimated chance of low blood sugar during the fast."
         },
+        "add": {
+          "title": "Add a patient on this computer.",
+          "body": "Enter a label or initials, the fast, the health record, medicines and risk factors to build a virtual patient."
+        },
         "virtual": {
           "title": "Review the virtual patient.",
-          "body": "The twin brings together the health record, the usual medicines, the CYP2C9 genotype and the last 14 days of glucose and smartwatch data."
+          "body": "The twin brings together the health record, the usual medicines, the CYP2C9 genotype and any recent glucose and smartwatch data."
         },
         "simulator": {
-          "title": "Test a fasting plan.",
+          "title": "Build and compare fasting plans.",
           "body": "The doctor changes meal times, doses and activities, and compares two plans on the virtual patient before the fast."
         },
         "monitor": {
@@ -545,7 +736,7 @@
           "body": "The live fasting monitor estimates the chance of low glucose within the next 60 minutes and explains each alert. In this prototype, it replays a recorded synthetic fasting day."
         },
         "plan": {
-          "title": "Give the patient a plan.",
+          "title": "Approve and print the plan.",
           "body": "After the doctor approves a plan, Rozmarra prints it for the patient and family in English or Hindi."
         }
       }
@@ -559,7 +750,201 @@
       "medicines": "Rozmarra never changes a medicine by itself. The doctor decides every change.",
       "judge": "Rozmarra never judges the decision to fast.",
       "ai": "Rozmarra does not use AI to write medical advice. Every sentence in the patient plan comes from fixed templates.",
-      "prototype": "Rozmarra is a research prototype. All patients in it are synthetic, and no doctor or pharmacist has reviewed its clinical content."
+      "prototype": "Rozmarra is a research prototype and not a certified medical device. Demonstration patients are synthetic, and no doctor or pharmacist has reviewed its clinical content."
+    }
+  },
+  "patientForm": {
+    "addTitle": "Add a patient",
+    "addIntro": "Enter the patient's details, planned fast, health record, medicines and risk factors to test fasting plans.",
+    "editTitle": "Edit patient",
+    "editIntro": "Update the details saved on this computer for {{name}}.",
+    "backToPatient": "Back to the virtual patient",
+    "syntheticForbidden": "Synthetic demonstration patients cannot be changed. Please add a new patient on this computer instead.",
+    "privacyNote": "Please do not enter a real name, address, phone number or hospital number. Data stays only on this computer.",
+    "errorSummary": "Please check the highlighted fields and correct the errors below.",
+    "save": "Save patient",
+    "saving": "Saving patient details...",
+    "sections": {
+      "identification": "Identification",
+      "fast": "The fast",
+      "healthRecord": "Health record",
+      "medicines": "Medicines",
+      "riskFactors": "Risk factors",
+      "moreDetails": "More details (optional)"
+    },
+    "placeholders": {
+      "choose": "Please choose an option",
+      "cyp2c9Default": "Not tested (assume *1/*1)",
+      "fastWordDefault": "Use the fast template's default word"
+    },
+    "dateEcho": {
+      "full": "The date is {{date}}.",
+      "birthAgeFast_one": "The date is {{date}}. The patient's age on the date of the fast is {{count}} year.",
+      "birthAgeFast_other": "The date is {{date}}. The patient's age on the date of the fast is {{count}} years.",
+      "birthAgeToday_one": "The date is {{date}}. The patient's age today is {{count}} year.",
+      "birthAgeToday_other": "The date is {{date}}. The patient's age today is {{count}} years.",
+      "diagnosisYears_one": "The date is {{date}}. That is {{count}} year since diagnosis.",
+      "diagnosisYears_other": "The date is {{date}}. That is {{count}} years since diagnosis."
+    },
+    "fields": {
+      "givenName": "Given name or initials (required)",
+      "familyName": "Family name or initials (required)",
+      "givenNameHi": "Given name or initials in Hindi (optional)",
+      "familyNameHi": "Family name or initials in Hindi (optional)",
+      "sex": "Sex (required)",
+      "birthDate": "Date of birth (required)",
+      "city": "City (required)",
+      "language": "Preferred language for the patient plan",
+      "occupation": "Occupation (optional)",
+      "fastTemplate": "Planned fast (required)",
+      "fastDate": "Date of the fast (required)",
+      "fastWord": "Word for the fast (optional)",
+      "fastNote": "Note about the fast (optional)",
+      "fastsKept": "Fasts the patient usually keeps (optional)",
+      "diagnosisDate": "Date of diabetes diagnosis (required)",
+      "hba1c": "HbA1c (%, required)",
+      "fastingGlucose": "Fasting glucose (mg/dL, required)",
+      "fastingInsulin": "Fasting insulin (µU/mL, optional)",
+      "egfr": "Kidney function (eGFR, mL/min/1.73 m², required)",
+      "creatinine": "Serum creatinine (mg/dL, optional)",
+      "weight": "Weight (kg, required)",
+      "height": "Height (cm, required)",
+      "systolicBp": "Systolic blood pressure (mm Hg, required)",
+      "diastolicBp": "Diastolic blood pressure (mm Hg, required)",
+      "restingHeartRate": "Resting heart rate (beats per minute, required)",
+      "cyp2c9": "CYP2C9 genotype (optional)",
+      "hypertension": "High blood pressure (hypertension)",
+      "chronicKidneyDisease": "Chronic kidney disease",
+      "frailOrImpairedCognition": "Frail or impaired cognition",
+      "supportAtHome": "Support is available at home during the fast",
+      "heartDisease": "Heart and blood vessel disease",
+      "hypoglycaemia": "Low blood sugar history",
+      "selfMonitoring": "Self-monitoring of blood glucose",
+      "physicalLabour": "Physical work during the fast",
+      "previousFasting": "Previous fasting experience",
+      "acuteComplications": "Acute complications (diabetic ketoacidosis, DKA, or hyperosmolar hyperglycaemic state, HHS)",
+      "pregnancy": "Pregnancy"
+    },
+    "hints": {
+      "conditionSuggested": "The values entered suggest this condition. Please check this box if it applies.",
+      "hba1c": "Allowed range: 4 to 20%.",
+      "fastingGlucose": "Allowed range: 40 to 500 mg/dL.",
+      "fastingInsulin": "Allowed range: 1 to 100 µU/mL. Leave blank to use 10 µU/mL.",
+      "egfr": "Allowed range: 5 to 150 mL/min/1.73 m².",
+      "creatinine": "Allowed range: 0.2 to 15 mg/dL. Leave blank to calculate from eGFR.",
+      "weight": "Allowed range: 25 to 250 kg.",
+      "height": "Allowed range: 100 to 230 cm.",
+      "systolicBp": "Allowed range: 60 to 260 mm Hg.",
+      "diastolicBp": "Allowed range: 30 to 160 mm Hg, lower than systolic blood pressure.",
+      "restingHeartRate": "Allowed range: 30 to 180 beats per minute."
+    },
+    "medicines": {
+      "description": "Add each usual medicine dose and the time the patient takes it on normal days.",
+      "empty": "No usual medicines are listed yet.",
+      "add": "Add a medicine",
+      "rowLegend": "Medicine dose {{number}}",
+      "medicine": "Medicine",
+      "dose": "Dose",
+      "time": "Time",
+      "remove": "Remove medicine dose {{number}}",
+      "doseHint": "Up to {{max}} {{unit}} per dose."
+    },
+    "errors": {
+      "givenNameRequired": "Please enter the patient's given name or initials.",
+      "familyNameRequired": "Please enter the patient's family name or initials.",
+      "sexRequired": "Please select the patient's sex.",
+      "cityRequired": "Please select the patient's city.",
+      "fastTemplateRequired": "Please select a planned fast.",
+      "birthDateRequired": "Please enter the patient's date of birth.",
+      "fastDateRequired": "Please enter the date of the fast.",
+      "ageTooYoung": "The patient must be at least 18 years old on the date of the fast.",
+      "ageTooOld": "The birth date gives an age above 120 years. Please check the birth date.",
+      "diagnosisDateRequired": "Please enter the date of diabetes diagnosis.",
+      "diagnosisBeforeBirth": "The diagnosis date cannot be earlier than the birth date.",
+      "diagnosisAfterFast": "The diagnosis date cannot be later than the date of the fast.",
+      "hba1cRange": "The HbA1c must be between 4 and 20%.",
+      "fastingGlucoseRange": "The fasting glucose must be between 40 and 500 mg/dL.",
+      "fastingInsulinRange": "The fasting insulin must be between 1 and 100 µU/mL.",
+      "egfrRange": "The eGFR must be between 5 and 150 mL/min/1.73 m².",
+      "creatinineRange": "The serum creatinine must be between 0.2 and 15 mg/dL.",
+      "weightRange": "The body weight must be between 25 and 250 kg.",
+      "heightRange": "The height must be between 100 and 230 cm.",
+      "systolicRange": "The systolic blood pressure must be between 60 and 260 mm Hg.",
+      "diastolicRange": "The diastolic blood pressure must be between 30 and 160 mm Hg.",
+      "diastolicAboveSystolic": "The diastolic blood pressure must be lower than the systolic blood pressure.",
+      "heartRateRange": "The resting heart rate must be between 30 and 180 beats per minute.",
+      "dosePositive": "The dose of {{name}} must be above 0 {{unit}}.",
+      "doseMax": "The dose of {{name}} must not be above {{max}} {{unit}}.",
+      "heartDiseaseRequired": "Please select the patient's heart and blood vessel disease status.",
+      "hypoglycaemiaRequired": "Please select the patient's low blood sugar history.",
+      "selfMonitoringRequired": "Please select how often self-monitoring is done.",
+      "physicalLabourRequired": "Please select the level of physical work during the fast.",
+      "previousFastingRequired": "Please select the patient's previous fasting experience.",
+      "acuteComplicationsRequired": "Please select the patient's recent acute complications.",
+      "pregnancyRequired": "Please select the patient's pregnancy status."
+    }
+  },
+  "enums": {
+    "sex": {
+      "female": "Female",
+      "male": "Male"
+    },
+    "language": {
+      "en": "English",
+      "hi": "Hindi"
+    },
+    "fast_word": {
+      "व्रत": "Vrat",
+      "उपवास": "Upvas",
+      "रोज़ा": "Roza",
+      "Vrat": "Vrat",
+      "Upvas": "Upvas",
+      "Roza": "Roza"
+    },
+    "cyp2c9": {
+      "*1/*1": "*1/*1 (usual enzyme activity)",
+      "*1/*2": "*1/*2 (slightly reduced activity)",
+      "*1/*3": "*1/*3 (reduced activity)",
+      "*2/*2": "*2/*2 (reduced activity)",
+      "*2/*3": "*2/*3 (low activity)",
+      "*3/*3": "*3/*3 (very low activity)"
+    },
+    "heart_disease": {
+      "none": "No heart or blood vessel disease",
+      "stable": "Stable heart or blood vessel disease",
+      "unstable": "Unstable heart or blood vessel disease"
+    },
+    "hypoglycaemia": {
+      "none": "No episodes of low blood sugar",
+      "less_than_weekly": "Episodes of low blood sugar less than once a week",
+      "several_per_week": "Several episodes of low blood sugar a week",
+      "recent_severe": "A recent severe episode of low blood sugar",
+      "unaware": "Unaware of low blood sugar"
+    },
+    "self_monitoring": {
+      "as_needed": "Self-monitoring is done as needed",
+      "less_than_needed": "Self-monitoring is done less often than needed",
+      "needed_not_done": "Self-monitoring is needed but not done"
+    },
+    "physical_labour": {
+      "none": "No intense physical work",
+      "moderate": "Physical work of moderate intensity",
+      "high": "Physical work of high intensity"
+    },
+    "previous_fasting": {
+      "neutral_or_positive": "Previous fasting experience was neutral or positive",
+      "negative": "Previous fasting experience was overall negative"
+    },
+    "acute_complications": {
+      "none": "No DKA or HHS in the last 12 months",
+      "last_12_months": "DKA or HHS in the last 12 months",
+      "last_6_months": "DKA or HHS in the last 6 months",
+      "last_3_months": "DKA or HHS in the last 3 months"
+    },
+    "pregnancy": {
+      "not_pregnant": "Not pregnant",
+      "within_targets": "Pregnant, with glucose within targets",
+      "not_within_targets": "Pregnant, with glucose not within targets"
     }
   }
 }

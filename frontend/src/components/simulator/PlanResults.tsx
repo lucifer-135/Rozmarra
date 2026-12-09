@@ -1,7 +1,7 @@
-import { Droplets } from 'lucide-react'
+import { Droplets, TriangleAlert } from 'lucide-react'
 import { type ReactNode, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import type { Comparison, Simulation } from '@/api/types'
+import type { Comparison, PlanOptions, Simulation } from '@/api/types'
 import {
   type ChartEvent,
   type ChartWindow,
@@ -21,7 +21,16 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { formatNumber, formatTime, toDate } from '@/lib/format'
-import { PLAN_COLOURS, type PlanKey } from './plan'
+import { useMediaQuery } from '@/lib/hooks'
+import {
+  activityLabel,
+  formatEventRange,
+  formatEventTime,
+  isFastingDoseWithoutMeal,
+  PLAN_COLOURS,
+  type PlanKey,
+  planSpansMultipleDays,
+} from './plan'
 
 
 /** A short line in the plan colour, used beside the plan name as a key. */
@@ -39,12 +48,29 @@ export function PlanKeyLine({ plan }: { plan: PlanKey }) {
 export function ComparisonTable({ comparison }: { comparison: Comparison }) {
   const { t, i18n } = useTranslation()
   const language = i18n.language
+  const isPhone = useMediaQuery('(max-width: 767px)', false)
   const plans: PlanKey[] = ['plan_a', 'plan_b']
+  const simulationMultiDay = (s: Simulation) =>
+    planSpansMultipleDays(s.plan.date, [
+      s.markers.fast.start,
+      s.markers.fast.end,
+      ...s.markers.meals.map((m) => m.time),
+      ...s.markers.medicines.map((m) => m.time),
+      ...s.markers.activities.flatMap((a) => [a.start, a.end]),
+    ])
+  const multiDay = simulationMultiDay(comparison.plan_a) || simulationMultiDay(comparison.plan_b)
   const lowest = (s: Simulation) =>
     s.summary.lowest_glucose_time
       ? t('results.lowestAt', {
           value: formatNumber(s.summary.lowest_glucose_mg_dl, language),
-          time: formatTime(s.summary.lowest_glucose_time, language),
+          time: formatEventTime(
+            s.summary.lowest_glucose_time,
+            s.plan.date,
+            multiDay,
+            language,
+            t,
+            'sentence',
+          ),
         })
       : `${formatNumber(s.summary.lowest_glucose_mg_dl, language)} mg/dL`
   const rows: [string, (s: Simulation) => ReactNode][] = [
@@ -64,6 +90,29 @@ export function ComparisonTable({ comparison }: { comparison: Comparison }) {
         ),
     ],
   ]
+  if (isPhone) {
+    return (
+      <div className="grid gap-3">
+        <p className="text-base text-muted-foreground">{t('results.tableCaption')}</p>
+        {rows.map(([label, cell]) => (
+          <div key={label} className="grid gap-2 rounded-lg border bg-background p-3">
+            <p className="font-medium text-muted-foreground">{label}</p>
+            <div className="grid gap-2">
+              {plans.map((key) => (
+                <div key={key} className="grid gap-1">
+                  <p className="flex items-center gap-2 font-medium">
+                    <PlanKeyLine plan={key} />
+                    {comparison[key].plan.plan_name}
+                  </p>
+                  <div>{cell(comparison[key])}</div>
+                </div>
+              ))}
+            </div>
+          </div>
+        ))}
+      </div>
+    )
+  }
   return (
     <Table className="text-base">
       <TableCaption className="text-left text-base">{t('results.tableCaption')}</TableCaption>
@@ -102,10 +151,47 @@ export function ComparisonTable({ comparison }: { comparison: Comparison }) {
 
 
 export function DehydrationCaution({ comparison }: { comparison: Comparison }) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
+  const language = i18n.language
   const which = (['plan_a', 'plan_b'] as PlanKey[]).filter((k) => comparison[k].dehydration_caution)
   if (which.length === 0) return null
   const caution = comparison[which[0]].dehydration_caution!
+  const messageParams: Record<string, unknown> = { ...(caution.params ?? {}) }
+  if (typeof caution.params?.fast_hours === 'number') {
+    messageParams.fast_hours = formatNumber(caution.params.fast_hours, language, 1)
+  }
+  const message = caution.code
+    ? t(`results.cautionMessages.${caution.code}`, {
+        ...messageParams,
+        defaultValue: caution.message,
+      })
+    : caution.message
+
+  const reasonText = (item: NonNullable<typeof caution.reason_items>[number]) => {
+    const params = item.params ?? {}
+    const formatted: Record<string, unknown> = { ...params }
+    if (params.display_name || params.display_name_hi || params.medicine) {
+      formatted.medicine =
+        language === 'hi'
+          ? String(params.display_name_hi ?? params.display_name ?? params.medicine ?? '')
+          : String(params.display_name ?? params.medicine ?? '').toLowerCase()
+    }
+    if (typeof params.egfr === 'number') {
+      formatted.egfr = formatNumber(params.egfr, language, 1)
+    }
+    if (typeof params.age === 'number') {
+      formatted.age = formatNumber(params.age, language, 1)
+    }
+    return t(`results.cautionReasons.${item.code}`, {
+      ...formatted,
+      defaultValue: item.text,
+    })
+  }
+
+  const reasons = caution.reason_items?.length
+    ? caution.reason_items.map((item) => ({ key: `${item.code}:${item.text}`, text: reasonText(item) }))
+    : caution.reasons.map((r) => ({ key: r, text: r }))
+
   return (
     <Alert role="note" className="border-amber-400 bg-amber-50 text-amber-950">
       <Droplets aria-hidden />
@@ -116,10 +202,10 @@ export function DehydrationCaution({ comparison }: { comparison: Comparison }) {
             ? t('results.cautionBoth')
             : t('results.cautionOne', { plan: comparison[which[0]].plan.plan_name })}
         </p>
-        <p>{caution.message}</p>
+        <p>{message}</p>
         <ul className="list-disc pl-5">
-          {caution.reasons.map((r) => (
-            <li key={r}>{r}</li>
+          {reasons.map((r) => (
+            <li key={r.key}>{r.text}</li>
           ))}
         </ul>
       </AlertDescription>
@@ -127,40 +213,163 @@ export function DehydrationCaution({ comparison }: { comparison: Comparison }) {
   )
 }
 
-function chartEvents(simulation: Simulation, language: string, t: (k: string, o?: Record<string, unknown>) => string): ChartEvent[] {
+interface PlanChartEvent extends ChartEvent {
+  caution?: string
+}
+
+function simulationFastingDoseCautions(
+  simulation: Simulation,
+  options: PlanOptions | undefined,
+  language: string,
+  t: (k: string, o?: Record<string, unknown>) => string,
+): string[] {
+  const m = simulation.markers
+  const multiDay = planSpansMultipleDays(simulation.plan.date, [
+    m.fast.start,
+    m.fast.end,
+    ...m.meals.map((meal) => meal.time),
+    ...m.medicines.map((d) => d.time),
+    ...m.activities.flatMap((a) => [a.start, a.end]),
+  ])
+  const fastPlan = {
+    fast_start: m.fast.start,
+    fast_end: m.fast.end,
+    meals: m.meals.map((meal) => ({
+      ...meal,
+      food_category: meal.food_category,
+    })),
+  }
+  const cautions: string[] = []
+  for (const d of m.medicines) {
+    const flagged = isFastingDoseWithoutMeal(
+      { name: d.name, dose: d.dose, time: d.time, usual_dose: d.usual_dose, usual_time: null },
+      fastPlan,
+      options,
+    )
+    if (flagged) {
+      const name = language === 'hi' ? d.display_name_hi : d.display_name
+      const time = formatEventTime(d.time, simulation.plan.date, multiDay, language, t, 'sentence')
+      cautions.push(t('results.fastingDoseCaution', { medicine: name, time }))
+    }
+  }
+  return cautions
+}
+
+export function FastingDoseCautions({
+  comparison,
+  options,
+}: {
+  comparison: Comparison
+  options: PlanOptions | undefined
+}) {
+  const { t, i18n } = useTranslation()
+  const language = i18n.language
+  const items: { key: string; text: string }[] = []
+  for (const key of ['plan_a', 'plan_b'] as const) {
+    const sim = comparison[key]
+    for (const [idx, msg] of simulationFastingDoseCautions(sim, options, language, t).entries()) {
+      items.push({
+        key: `${key}-${idx}`,
+        text: t('results.fastingDoseCautionPlan', { plan: sim.plan.plan_name, message: msg }),
+      })
+    }
+  }
+  if (items.length === 0) return null
+  return (
+    <Alert role="note" className="border-amber-400 bg-amber-50 text-amber-950">
+      <TriangleAlert aria-hidden />
+      <AlertTitle className="text-base font-semibold">
+        {t('results.fastingDoseCautionTitle')}
+      </AlertTitle>
+      <AlertDescription className="grid gap-1 text-base text-amber-950">
+        <ul className="list-disc pl-5">
+          {items.map((item) => (
+            <li key={item.key}>{item.text}</li>
+          ))}
+        </ul>
+      </AlertDescription>
+    </Alert>
+  )
+}
+
+function chartEvents(
+  simulation: Simulation,
+  language: string,
+  t: (k: string, o?: Record<string, unknown>) => string,
+  options?: PlanOptions,
+): PlanChartEvent[] {
   const m = simulation.markers
   const unit = (u: string) => t(`units.${u}`, { defaultValue: u })
+  const gramsUnit = unit('g')
+  const multiDay = planSpansMultipleDays(simulation.plan.date, [
+    m.fast.start,
+    m.fast.end,
+    ...m.meals.map((meal) => meal.time),
+    ...m.medicines.map((d) => d.time),
+    ...m.activities.flatMap((a) => [a.start, a.end]),
+  ])
+  const fastPlan = {
+    fast_start: m.fast.start,
+    fast_end: m.fast.end,
+    meals: m.meals,
+  }
   return [
     ...m.meals.map((meal) => {
       const label = language === 'hi' && meal.label_hi ? meal.label_hi : meal.label
       return {
         kind: 'meal' as const,
         start: meal.time,
-        label: t('results.mealEvent', { label, carbs: formatNumber(meal.carbs_g, language) }),
-        short: `${formatNumber(meal.carbs_g, language)} g`,
+        label: t('results.mealEvent', {
+          label,
+          carbs: formatNumber(meal.carbs_g, language),
+          unit: gramsUnit,
+        }),
+        short: `${formatNumber(meal.carbs_g, language)} ${gramsUnit}`,
       }
     }),
     ...m.medicines.map((d) => {
       const name = language === 'hi' ? d.display_name_hi : d.display_name
       const dose = `${formatNumber(d.dose, language, 1)} ${unit(d.unit)}`
+      const flagged = isFastingDoseWithoutMeal(
+        { name: d.name, dose: d.dose, time: d.time, usual_dose: d.usual_dose, usual_time: null },
+        fastPlan,
+        options,
+      )
       return {
         kind: 'medicine' as const,
         start: d.time,
         label: d.changed ? t('results.medicineChanged', { name, dose }) : `${name} ${dose}`,
         short: `${name} ${dose}`,
+        caution: flagged
+          ? t('results.fastingDoseCaution', {
+              medicine: name,
+              time: formatEventTime(d.time, simulation.plan.date, multiDay, language, t, 'sentence'),
+            })
+          : undefined,
       }
     }),
     ...m.activities.map((a) => ({
       kind: 'activity' as const,
       start: a.start,
       end: a.end,
-      label: t('results.activityEvent', { label: a.label, mets: formatNumber(a.mets, language, 1) }),
+      label: t('results.activityEvent', {
+        label: activityLabel(a.label, t),
+        mets: formatNumber(a.mets, language, 1),
+      }),
     })),
   ]
 }
 
 /** The meals, medicines and activities of a plan as text, in time order, below its chart. */
-function EventList({ events }: { events: ChartEvent[] }) {
+function EventList({
+  events,
+  planDate,
+  multiDay,
+}: {
+  events: PlanChartEvent[]
+  planDate: string
+  multiDay: boolean
+}) {
   const { t, i18n } = useTranslation()
   const kinds = (['meal', 'medicine', 'activity'] as const).filter((k) =>
     events.some((e) => e.kind === k),
@@ -179,13 +388,15 @@ function EventList({ events }: { events: ChartEvent[] }) {
                   <li key={i}>
                     <span className="tabular-nums text-muted-foreground">
                       {e.end
-                        ? t('results.fromTo', {
-                            from: formatTime(e.start, i18n.language),
-                            to: formatTime(e.end, i18n.language),
-                          })
-                        : formatTime(e.start, i18n.language)}
+                        ? formatEventRange(e.start, e.end, planDate, multiDay, i18n.language, t)
+                        : formatEventTime(e.start, planDate, multiDay, i18n.language, t)}
                     </span>{' '}
                     {e.label}
+                    {e.caution && (
+                      <span className="mt-1 block rounded-md border border-amber-400 bg-amber-50 px-2.5 py-1 text-amber-950">
+                        {e.caution}
+                      </span>
+                    )}
                   </li>
                 ))}
             </ul>
@@ -303,6 +514,7 @@ export function PlanChart({
   yMax,
   start,
   end,
+  options,
   action,
 }: {
   planKey: PlanKey
@@ -310,11 +522,17 @@ export function PlanChart({
   yMax: number
   start: string
   end: string
+  options?: PlanOptions
   action?: ReactNode
 }) {
   const { t, i18n } = useTranslation()
   const plan = simulation.plan
-  const events = chartEvents(simulation, i18n.language, t)
+  const events = chartEvents(simulation, i18n.language, t, options)
+  const multiDay = planSpansMultipleDays(plan.date, [
+    simulation.markers.fast.start,
+    simulation.markers.fast.end,
+    ...events.flatMap((e) => (e.end ? [e.start, e.end] : [e.start])),
+  ])
   const [showChart, setShowChart] = useState(false)
   return (
     <section className="grid gap-2 rounded-xl border bg-card p-4">
@@ -325,7 +543,7 @@ export function PlanChart({
         </h3>
         {action}
       </div>
-      <EventList events={events} />
+      <EventList events={events} planDate={plan.date} multiDay={multiDay} />
       <details
         className="rounded-lg border bg-background"
         onToggle={(e) => setShowChart(e.currentTarget.open)}

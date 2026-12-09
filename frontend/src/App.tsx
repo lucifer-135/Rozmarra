@@ -4,6 +4,7 @@ import { PatientLayout } from '@/components/PatientLayout'
 import { AboutPage } from '@/pages/AboutPage'
 import { HomePage } from '@/pages/HomePage'
 import { MonitorPage } from '@/pages/MonitorPage'
+import { PatientFormPage } from '@/pages/PatientFormPage'
 import { PatientsPage } from '@/pages/PatientsPage'
 import { PlanPage } from '@/pages/PlanPage'
 import { SimulatorPage } from '@/pages/SimulatorPage'
@@ -16,6 +17,8 @@ export default function App() {
       <Route element={<Layout />}>
         <Route index element={<HomePage />} />
         <Route path="patients" element={<PatientsPage />} />
+        <Route path="patients/new" element={<PatientFormPage />} />
+        <Route path="patients/:id/edit" element={<PatientFormPage />} />
         <Route path="patients/:id" element={<PatientLayout />}>
           <Route index element={<VirtualPatientPage />} />
           <Route path="simulator" element={<SimulatorPage />} />

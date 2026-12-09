@@ -2,6 +2,7 @@
 // package, which the API at /api serves.
 
 import type {
+  AppConfig,
   ApprovalResult,
   Comparison,
   FastTemplate,
@@ -10,6 +11,8 @@ import type {
   IdfDar,
   ModelCard,
   PatientDetail,
+  PatientFormOptions,
+  PatientInput,
   PatientRow,
   PlanOptions,
   ReplayMoment,
@@ -51,6 +54,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     }
     throw new ApiError(response.status, message)
   }
+  if (response.status === 204) return undefined as T
   return (await response.json()) as T
 }
 
@@ -58,8 +62,16 @@ const post = <T>(path: string, body: unknown, method = 'POST') =>
   request<T>(path, { method, body: JSON.stringify(body) })
 
 export const fetchHealth = () => request<HealthResponse>('/health')
+export const fetchConfig = () => request<AppConfig>('/config')
+export const fetchPatientFormOptions = () => request<PatientFormOptions>('/patient-form-options')
 export const fetchPatients = () => request<PatientRow[]>('/patients')
 export const fetchPatient = (id: string) => request<PatientDetail>(`/patients/${id}`)
+export const fetchPatientRecord = (id: string) => request<PatientInput>(`/patients/${id}/record`)
+export const createPatient = (payload: PatientInput) =>
+  post<{ patient_id: string }>('/patients', payload)
+export const updatePatient = (id: string, payload: PatientInput) =>
+  post<{ patient_id: string }>(`/patients/${id}`, payload, 'PUT')
+export const deletePatient = (id: string) => request<void>(`/patients/${id}`, { method: 'DELETE' })
 export const fetchIdfDar = (id: string) => request<IdfDar>(`/patients/${id}/idf-dar`)
 export const fetchTwin = (id: string) => request<Twin>(`/patients/${id}/twin`)
 export const fetchHistory = (id: string) => request<History>(`/patients/${id}/history`)

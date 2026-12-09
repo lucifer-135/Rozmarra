@@ -4,6 +4,7 @@ import {
   CircleDot,
   Droplets,
   FlaskConical,
+  Laptop,
   OctagonAlert,
   PencilLine,
   TriangleAlert,
@@ -11,8 +12,28 @@ import {
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { Chance, IdfDarCategory, PlanStatus, RiskWord } from '@/api/types'
+import { formatNumber } from '@/lib/format'
 import { useChanceText } from '@/lib/hooks'
 import { cn } from '@/lib/utils'
+
+type ChanceWithInterval = Chance & {
+  interval?: [number, number]
+  range?: [number, number]
+  percent_interval?: [number, number]
+}
+
+function readChanceInterval(chance: Chance): [number, number] | null {
+  const c = chance as ChanceWithInterval
+  if (Array.isArray(c.percent_interval) && c.percent_interval.length === 2) {
+    return [Math.round(c.percent_interval[0]), Math.round(c.percent_interval[1])]
+  }
+  const raw = Array.isArray(c.interval) ? c.interval : Array.isArray(c.range) ? c.range : null
+  if (!raw || raw.length !== 2) return null
+  const [low, high] = raw
+  if (!Number.isFinite(low) || !Number.isFinite(high)) return null
+  const scale = Math.max(Math.abs(low), Math.abs(high)) <= 1 ? 100 : 1
+  return [Math.round(low * scale), Math.round(high * scale)]
+}
 
 // Every badge has an icon and a word as well as a colour, so that no badge relies on
 // colour alone. A badge with a border is kept for states that need attention. Normal states,
@@ -43,23 +64,47 @@ const LEVEL_OF_WORD: Record<RiskWord, 'low' | 'moderate' | 'high'> = {
 }
 
 export function ChanceBadge({ chance, className }: { chance: Chance; className?: string }) {
+  const { t, i18n } = useTranslation()
   const chanceText = useChanceText()
   const level = LEVEL_OF_WORD[chance.word]
+  const interval = readChanceInterval(chance)
   return (
     <span className={cn(BASE, LEVEL_STYLE[level], className)}>
       <LevelIcon level={level} />
-      {chanceText(chance)}
+      <span>
+        {chanceText(chance)}
+        {interval && (
+          <span className="ml-1 font-normal">
+            {t('risk.interval', {
+              low: formatNumber(interval[0], i18n.language),
+              high: formatNumber(interval[1], i18n.language),
+            })}
+          </span>
+        )}
+      </span>
     </span>
   )
 }
 
 /** A chance as bold text with an icon, for tables and panels that already have a colour. */
 export function ChanceText({ chance }: { chance: Chance }) {
+  const { t, i18n } = useTranslation()
   const chanceText = useChanceText()
+  const interval = readChanceInterval(chance)
   return (
-    <span className={cn(PLAIN, 'font-semibold tabular-nums')}>
-      <LevelIcon level={LEVEL_OF_WORD[chance.word]} />
-      {chanceText(chance)}
+    <span className="grid gap-0.5">
+      <span className={cn(PLAIN, 'font-semibold tabular-nums')}>
+        <LevelIcon level={LEVEL_OF_WORD[chance.word]} />
+        {chanceText(chance)}
+      </span>
+      {interval && (
+        <span className="text-base font-normal text-muted-foreground tabular-nums">
+          {t('risk.interval', {
+            low: formatNumber(interval[0], i18n.language),
+            high: formatNumber(interval[1], i18n.language),
+          })}
+        </span>
+      )}
     </span>
   )
 }
@@ -125,6 +170,24 @@ export function SyntheticBadge() {
     <span className={cn(BASE, 'border-violet-300 bg-violet-50 text-violet-900')}>
       <FlaskConical aria-hidden />
       {t('notice.synthetic')}
+    </span>
+  )
+}
+
+export function SourceBadge({ source }: { source: string }) {
+  const { t } = useTranslation()
+  if (source === 'local') {
+    return (
+      <span className={cn(BASE, 'border-teal-300 bg-teal-50 text-teal-950')}>
+        <Laptop aria-hidden />
+        {t('patients.sourceLocal')}
+      </span>
+    )
+  }
+  return (
+    <span className={cn(BASE, 'border-violet-300 bg-violet-50 text-violet-900')}>
+      <FlaskConical aria-hidden />
+      {t('patients.sourceSynthetic')}
     </span>
   )
 }

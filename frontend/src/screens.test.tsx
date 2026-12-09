@@ -22,6 +22,7 @@ function mockApi(routes: Record<string, Handler>) {
     const url = new URL(input, 'http://localhost')
     const common: Record<string, Handler> = {
       '/api/health': () => json({ status: 'ok', service: 'Rozmarra API', version: '0.1.0' }),
+      '/api/config': () => json({ mode: 'full', version: '0.1.0' }),
       '/api/patients': () => json(fixtures.patients),
       '/api/templates': () => json(fixtures.templates),
       '/api/plan-options': () => json(fixtures.options),
@@ -108,24 +109,24 @@ function mockApprovedPlan() {
   })
 }
 
-test('an approved plan opens in English, even for a patient who reads Hindi', async () => {
+test('an approved plan opens in the patient preferred language and can be switched', async () => {
   mockApprovedPlan()
   renderAt('/patients/SY-0001/plan')
   expect(
     await screen.findByText(/Approved by Dr Meera Iyer on 13 October 2026/),
   ).toBeInTheDocument()
-  const frame = screen.getByTitle('Patient fasting plan in English')
-  expect(frame).toHaveAttribute('src', '/api/patients/SY-0001/plans/plan-b/document?lang=en')
-  expect(await screen.findByText('English message')).toBeInTheDocument()
+  const frame = screen.getByTitle('Patient fasting plan in हिन्दी')
+  expect(frame).toHaveAttribute('src', '/api/patients/SY-0001/plans/plan-b/document?lang=hi')
+  expect(await screen.findByText('हिन्दी संदेश')).toBeInTheDocument()
   expect(screen.getByRole('button', { name: 'Print or save as PDF' })).toBeInTheDocument()
 
   const group = screen.getByRole('group', { name: 'Language of the patient plan' })
-  await userEvent.click(within(group).getByRole('button', { name: 'हिन्दी' }))
-  expect(screen.getByTitle('Patient fasting plan in हिन्दी')).toHaveAttribute(
+  await userEvent.click(within(group).getByRole('button', { name: 'English' }))
+  expect(screen.getByTitle('Patient fasting plan in English')).toHaveAttribute(
     'src',
-    '/api/patients/SY-0001/plans/plan-b/document?lang=hi',
+    '/api/patients/SY-0001/plans/plan-b/document?lang=en',
   )
-  expect(await screen.findByText('हिन्दी संदेश')).toBeInTheDocument()
+  expect(await screen.findByText('English message')).toBeInTheDocument()
 })
 
 test('a link with "?lang=hi" opens the approved plan in Hindi', async () => {
@@ -155,4 +156,27 @@ test('the model card screen explains the data and tests without a results table'
   ).toBeInTheDocument()
   expect(screen.getAllByText(/A random guess scores 0\.010\./).length).toBe(1)
   expect(screen.getAllByText(/A random guess scores 0\.011\./).length).toBe(1)
+})
+
+test('stacks data sources on phones so no table overflows on 390 px screens', async () => {
+  vi.stubGlobal(
+    'matchMedia',
+    vi.fn((query: string) => ({
+      matches: query !== '(min-width: 768px)',
+      media: query,
+      onchange: null,
+      addListener: () => {},
+      removeListener: () => {},
+      addEventListener: () => {},
+      removeEventListener: () => {},
+      dispatchEvent: () => false,
+    })),
+  )
+  mockApi({ '/api/model-card': () => json(sunday.model_card) })
+  renderAt('/about')
+  const heading = await screen.findByRole('heading', { name: 'Which data Rozmarra uses' })
+  const card = heading.closest('[data-slot="card"]') as HTMLElement
+  expect(card.querySelector('table')).toBeNull()
+  expect(card).toHaveTextContent('Licence')
+  expect(card).toHaveTextContent('Use')
 })

@@ -8,8 +8,8 @@ import { COLOURS } from '@/charts/theme'
 import { LearnMore, Lede } from '@/components/LearnMore'
 import { buttonVariants } from '@/components/ui/button'
 import { formatAxisTime } from '@/lib/format'
-import { splitFirstSentence } from '@/lib/text'
-import { usePatientName, useTemplates } from '@/lib/hooks'
+import { splitLede } from '@/lib/text'
+import { useIsResearchMode, usePatientName, useTemplates } from '@/lib/hooks'
 import { cn } from '@/lib/utils'
 
 // The home page introduces Rozmarra to a doctor or a judge who opens the dashboard for the
@@ -47,13 +47,21 @@ function hourLabel(hour: number, language: string) {
  */
 function FastingDayFigure() {
   const { t, i18n } = useTranslation()
+  const isResearchMode = useIsResearchMode()
   const language = i18n.language
   const nowGlucose = MEASURED[MEASURED.length - 1][1]
+  const caption = splitLede(
+    t(isResearchMode ? 'home.figure.captionResearch' : 'home.figure.caption'),
+  )
+  const summary = t(isResearchMode ? 'home.figure.summaryResearch' : 'home.figure.summary')
   return (
     <figure className="m-0 grid gap-3">
       <div aria-hidden="true" className="rounded-[28px] bg-parchment p-5 pb-4 md:p-8 md:pb-6">
-        <div className="relative h-8 text-base font-medium text-fast">
-          <span className="absolute bottom-1 whitespace-nowrap" style={{ left: `${x(FAST_START)}%` }}>
+        <div className="relative ml-14 h-14 text-base font-medium text-fast sm:h-8">
+          <span
+            className="absolute bottom-7 whitespace-nowrap sm:bottom-1"
+            style={{ left: `${x(FAST_START)}%` }}
+          >
             {t('home.figure.start')}
           </span>
           <span
@@ -64,7 +72,8 @@ function FastingDayFigure() {
           </span>
         </div>
         <div className="flex gap-2">
-          <div className="relative w-8 shrink-0 text-right text-base text-muted-foreground">
+          <div className="relative w-12 shrink-0 text-right text-base text-muted-foreground">
+            <span className="block -mt-1 text-sm">mg/dL</span>
             {[180, 70].map((value) => (
               <span key={value} className="absolute right-0 -translate-y-1/2" style={{ top: `${y(value)}%` }}>
                 {value}
@@ -110,30 +119,34 @@ function FastingDayFigure() {
                 vectorEffect="non-scaling-stroke"
               />
             </svg>
+            {!isResearchMode && (
+              <>
+                <span
+                  className="motion-fade-in-late absolute size-0 -translate-x-1/2 -translate-y-full border-x-[9px] border-b-[14px] border-x-transparent"
+                  style={{
+                    left: `${x(NOW)}%`,
+                    top: `calc(${y(nowGlucose)}% - 6px)`,
+                    borderBottomColor: COLOURS.alert,
+                  }}
+                />
+                {/* The label sits above the triangle, where the falling line never passes. */}
+                <span
+                  className="motion-fade-in-late absolute -translate-x-1/2 -translate-y-full text-base font-medium whitespace-nowrap"
+                  style={{ left: `${x(NOW)}%`, top: `calc(${y(nowGlucose)}% - 22px)`, color: COLOURS.alert }}
+                >
+                  {t('home.figure.alert')}
+                </span>
+              </>
+            )}
             <span
-              className="motion-fade-in-late absolute size-0 -translate-x-1/2 -translate-y-full border-x-[9px] border-b-[14px] border-x-transparent"
-              style={{
-                left: `${x(NOW)}%`,
-                top: `calc(${y(nowGlucose)}% - 6px)`,
-                borderBottomColor: COLOURS.alert,
-              }}
-            />
-            {/* The label sits above the triangle, where the falling line never passes. */}
-            <span
-              className="motion-fade-in-late absolute -translate-x-1/2 -translate-y-full text-base font-medium whitespace-nowrap"
-              style={{ left: `${x(NOW)}%`, top: `calc(${y(nowGlucose)}% - 22px)`, color: COLOURS.alert }}
-            >
-              {t('home.figure.alert')}
-            </span>
-            <span
-              className="motion-fade-in-late absolute pt-2 text-base whitespace-nowrap text-muted-foreground"
-              style={{ left: `${x(16)}%`, top: `${y(66)}%` }}
+              className="motion-fade-in-late absolute text-base whitespace-nowrap text-muted-foreground"
+              style={{ left: `${x(16)}%`, top: `calc(${y(66)}% + 4px)` }}
             >
               {t('home.figure.forecast')}
             </span>
           </div>
         </div>
-        <div className="relative ml-10 h-7 text-base text-muted-foreground">
+        <div className="relative ml-14 h-7 text-base text-muted-foreground">
           {[6, 12, 18].map((hour) => (
             <span
               key={hour}
@@ -146,10 +159,13 @@ function FastingDayFigure() {
         </div>
       </div>
       <figcaption className="text-center text-base text-muted-foreground">
-        {splitFirstSentence(t('home.figure.caption'))[0]}
-        <LearnMore className="mt-1 text-center [&>div]:text-center">
-          <p>{splitFirstSentence(t('home.figure.caption'))[1]}</p>
-        </LearnMore>
+        <span>{caption.visible}</span>
+        <span className="sr-only"> {summary}</span>
+        {caption.hidden && (
+          <LearnMore className="mt-1 text-center [&>div]:text-center">
+            <p>{caption.hidden}</p>
+          </LearnMore>
+        )}
       </figcaption>
     </figure>
   )
@@ -157,39 +173,64 @@ function FastingDayFigure() {
 
 const STEPS = [
   { key: 'patients', path: null },
+  { key: 'add', path: 'new' },
   { key: 'virtual', path: '' },
   { key: 'simulator', path: 'simulator' },
   { key: 'monitor', path: 'monitor' },
   { key: 'plan', path: 'plan' },
 ] as const
 
-/** The five screens in the order of the doctor's work. The order matters, so it is numbered. */
+/** The screens in the order of the doctor's work. The order matters, so it is numbered. */
 function Steps() {
   const { t } = useTranslation()
   const patientName = usePatientName()
+  const isResearchMode = useIsResearchMode()
   const patients = useQuery({ queryKey: ['patients'], queryFn: fetchPatients })
   // The first patient in the list needs attention first, so the links open that patient. The
   // printed plan needs an approved plan, so its link prefers a patient whose plan is approved.
   const first = patients.data?.[0]
+  const firstWithGlucose =
+    patients.data?.find((row) => row.has_recorded_glucose ?? row.source === 'synthetic') ?? first
   const withPlan = patients.data?.find((row) => row.plan_status === 'approved') ?? first
+  const visibleSteps = isResearchMode ? STEPS.filter((s) => s.key !== 'monitor') : STEPS
   const linkClass = 'w-fit font-medium text-primary-on-tile underline-offset-4 hover:underline'
+  const stepLinkKeys = {
+    virtual: 'home.steps.openVirtual',
+    simulator: 'home.steps.openSimulator',
+    monitor: 'home.steps.openMonitor',
+    plan: 'home.steps.openPlan',
+  } as const
   return (
-    <ol role="list" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
-      {STEPS.map((step, index) => {
-        // The first step needs no link of its own: the main button above opens the list.
+    <ol role="list" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      {visibleSteps.map((step, index) => {
         let link: ReactNode = null
-        const patient = step.key === 'plan' ? withPlan : first
-        if (step.path !== null && patient) {
-          const to = step.path
-            ? `/patients/${patient.patient_id}/${step.path}`
-            : `/patients/${patient.patient_id}`
+        if (step.key === 'patients') {
           link = (
-            <Link to={to} className={linkClass}>
-              {t('home.steps.open', { name: patientName(patient) })}
+            <Link to="/patients" className={linkClass}>
+              {t('home.steps.openPatients')}
             </Link>
           )
+        } else if (step.key === 'add') {
+          link = (
+            <Link to="/patients/new" className={linkClass}>
+              {t('home.steps.openAdd')}
+            </Link>
+          )
+        } else {
+          const patient =
+            step.key === 'plan' ? withPlan : step.key === 'monitor' ? firstWithGlucose : first
+          if (patient) {
+            const to = step.path
+              ? `/patients/${patient.patient_id}/${step.path}`
+              : `/patients/${patient.patient_id}`
+            link = (
+              <Link to={to} className={linkClass}>
+                {t(stepLinkKeys[step.key], { name: patientName(patient) })}
+              </Link>
+            )
+          }
         }
-        const [summary, more] = splitFirstSentence(t(`home.steps.items.${step.key}.body`))
+        const { visible: summary, hidden: more } = splitLede(t(`home.steps.items.${step.key}.body`))
         return (
           <li key={step.key} className="grid content-start gap-3 rounded-[18px] bg-white/[0.06] p-6">
             <span aria-hidden className="text-[2.5rem] leading-none font-semibold tracking-[-0.02em] text-primary-on-tile">
@@ -274,14 +315,21 @@ export function HomePage() {
             {t('home.title')}
           </h1>
           <Lede text={t('home.lead')} className="max-w-[60ch] justify-items-center [&_p:first-child]:text-xl md:[&_p:first-child]:text-2xl" />
+          <div className="grid max-w-[60ch] gap-2 text-base text-muted-foreground">
+            <p>{t('home.prototypeNotice')}</p>
+            <p>{t('home.limitsNotice')}</p>
+          </div>
           <div className="flex flex-wrap justify-center gap-3">
             <Link to="/patients" className={cn(buttonVariants(), pill)}>
               {t('home.openPatients')}
             </Link>
-            <Link to="/about" className={cn(buttonVariants({ variant: 'outline' }), pill)}>
-              {t('home.readAbout')}
+            <Link to="/patients/new" className={cn(buttonVariants({ variant: 'outline' }), pill)}>
+              {t('home.addPatient')}
             </Link>
           </div>
+          <Link to="/about" className="text-base font-medium text-primary underline-offset-4 hover:underline">
+            {t('home.readAbout')}
+          </Link>
           <div className="mt-8 w-full max-w-4xl text-left">
             <FastingDayFigure />
           </div>

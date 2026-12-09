@@ -9,3 +9,64 @@ export function splitFirstSentence(text: string): [string, string] {
   const end = match.index + 1
   return [text.slice(0, end), text.slice(end).trim()]
 }
+
+const SAFETY_OR_LIMIT_PATTERNS = [
+  /research prototype/i,
+  /certified medical device/i,
+  /not a diagnosis/i,
+  /not send any messages/i,
+  /no doctor or pharmacist/i,
+  /clinical content/i,
+  /real data/i,
+  /china and the united states/i,
+  /synthetic/i,
+  /replays a recorded/i,
+  /approximation/i,
+  /cannot yet/i,
+  /judgement of a doctor/i,
+  /never changes|never judges/i,
+  /शोध प्रोटोटाइप/,
+  /प्रमाणित चिकित्सा उपकरण/,
+  /निदान नहीं/,
+  /संदेश नहीं भेजता/,
+  /समीक्षा नहीं/,
+  /असली डेटा/,
+  /चीन और अमेरिका/,
+  /कृत्रिम/,
+  /अनुमान के रूप में/,
+]
+
+function splitSentences(text: string): string[] {
+  const sentences: string[] = []
+  let rest = text.trim()
+  while (rest) {
+    const [first, remaining] = splitFirstSentence(rest)
+    sentences.push(first)
+    rest = remaining
+  }
+  return sentences
+}
+
+export function isSafetyOrLimitSentence(sentence: string): boolean {
+  return SAFETY_OR_LIMIT_PATTERNS.some((pattern) => pattern.test(sentence))
+}
+
+/**
+ * Keeps the first sentence and any sentence about safety or limits visible, folding only
+ * remaining explanatory sentences into "Learn more".
+ */
+export function splitLede(text: string): { visible: string; hidden: string } {
+  const sentences = splitSentences(text)
+  if (sentences.length <= 1) return { visible: text, hidden: '' }
+  const [first, ...rest] = sentences
+  const visible = [first]
+  const hidden: string[] = []
+  for (const sentence of rest) {
+    if (isSafetyOrLimitSentence(sentence)) {
+      visible.push(sentence)
+    } else {
+      hidden.push(sentence)
+    }
+  }
+  return { visible: visible.join(' '), hidden: hidden.join(' ') }
+}

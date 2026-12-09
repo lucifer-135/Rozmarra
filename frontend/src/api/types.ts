@@ -10,6 +10,107 @@ export interface Chance {
   word: RiskWord
 }
 
+export interface AppConfig {
+  mode: string
+  version: string
+}
+
+export interface PatientFormTemplateOption {
+  id: string
+  name: string
+  short_name: string
+  name_hi: string
+  word_hi: string
+  fast_type: string
+  water_allowed: boolean
+}
+
+export interface PatientFormMedicineOption {
+  name: string
+  display_name: string
+  display_name_hi: string
+  medicine_class: string
+  medicine_class_label: string
+  for_diabetes: boolean
+  unit: string
+  standard_dose: number
+  usual_dose: number
+  max_single_dose: number
+  allowed_times: string[]
+}
+
+export interface EnumOption {
+  value: string
+  label: string
+}
+
+export interface PatientFormOptions {
+  templates: PatientFormTemplateOption[]
+  medicines: PatientFormMedicineOption[]
+  cities: string[]
+  fast_words: EnumOption[]
+  enums: {
+    sex: EnumOption[]
+    language: EnumOption[]
+    cyp2c9: EnumOption[]
+    heart_disease: EnumOption[]
+    hypoglycaemia: EnumOption[]
+    self_monitoring: EnumOption[]
+    physical_labour: EnumOption[]
+    previous_fasting: EnumOption[]
+    acute_complications: EnumOption[]
+    pregnancy: EnumOption[]
+  }
+}
+
+export interface PatientMedicineInput {
+  name: string
+  schedule: { time: string; dose: number }[]
+}
+
+export interface PatientInput {
+  given_name: string
+  family_name: string
+  given_name_hi: string | null
+  family_name_hi: string | null
+  sex: string
+  birth_date: string
+  city: string
+  language: string
+  fast_word: string | null
+  fasts_kept: string[]
+  occupation: string
+  diagnosis_date: string
+  hba1c_percent: number
+  fasting_glucose_mg_dl: number
+  fasting_insulin_uu_ml: number | null
+  creatinine_mg_dl: number | null
+  egfr: number
+  weight_kg: number
+  height_cm: number
+  systolic_bp: number
+  diastolic_bp: number
+  resting_heart_rate: number
+  hypertension: boolean
+  chronic_kidney_disease: boolean
+  heart_disease: string
+  medicines: PatientMedicineInput[]
+  cyp2c9: string | null
+  hypoglycaemia: string
+  self_monitoring: string
+  physical_labour: string
+  frail_or_impaired_cognition: boolean
+  support_at_home: boolean
+  previous_fasting: string
+  acute_complications: string
+  pregnancy: string
+  fast: {
+    template_id: string
+    date: string
+    note: string
+  }
+}
+
 export interface PatientRow {
   patient_id: string
   label: string
@@ -17,6 +118,7 @@ export interface PatientRow {
   name_hi: string
   age: number
   source: string
+  has_recorded_glucose?: boolean
   fast: string
   template_id: string
   fast_date: string
@@ -44,6 +146,7 @@ export interface RecordMedicine {
 export interface PatientDetail {
   patient_id: string
   source: string
+  has_recorded_glucose?: boolean
   label: string
   name: string
   name_hi: string
@@ -88,9 +191,11 @@ export interface PatientDetail {
 export interface IdfDarItem {
   key: string
   label: string
-  points: number
+  points: number | null
   max_points: number
   detail: string
+  code?: string
+  params?: Record<string, number | string>
 }
 
 export interface IdfDar {
@@ -275,6 +380,21 @@ export interface SimulationMarkers {
   activities: { start: string; end: string; label: string; mets: number }[]
 }
 
+export interface CautionReason {
+  code: string
+  text: string
+  params?: Record<string, number | string>
+}
+
+export interface DehydrationCaution {
+  code?: string
+  title: string
+  message: string
+  params?: Record<string, number | string>
+  reasons: string[]
+  reason_items?: CautionReason[]
+}
+
 export interface Simulation {
   patient_id: string
   source: string
@@ -297,7 +417,7 @@ export interface Simulation {
     expected_minutes_below_70: number
     chance_of_high_after_fast: Chance | null
   }
-  dehydration_caution: { title: string; message: string; reasons: string[] } | null
+  dehydration_caution: DehydrationCaution | null
   idf_dar: { total: number; category: IdfDarCategory }
   notes: string[]
 }

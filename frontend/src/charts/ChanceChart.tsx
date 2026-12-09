@@ -39,10 +39,14 @@ export function ChanceChart({
     const percent = (v: number | null) => (v == null ? null : Math.round(v * 1000) / 10)
     const highest = Math.max(threshold * 100 * 2, ...chances.map((v) => (v ?? 0) * 100))
     const alertSet = new Set(alerts)
+    const xMin = ms(start)
+    const xMax = ms(end)
+    const nowMs = ms(now)
+    const nowRatio = (nowMs - xMin) / Math.max(1, xMax - xMin)
     return {
       animation: false,
       textStyle: { fontFamily: FONT },
-      grid: { left: 64, right: 24, top: 24, bottom: 36 },
+      grid: { left: 64, right: 24, top: 32, bottom: 36 },
       tooltip: {
         trigger: 'axis',
         textStyle: { fontFamily: FONT, fontSize: 16, color: COLOURS.ink },
@@ -54,8 +58,8 @@ export function ChanceChart({
       },
       xAxis: {
         type: 'time',
-        min: ms(start),
-        max: ms(end),
+        min: xMin,
+        max: xMax,
         axisLine: { lineStyle: { color: COLOURS.axis } },
         splitLine: { show: true, lineStyle: { color: COLOURS.grid, width: 1 } },
         axisLabel: {
@@ -97,9 +101,18 @@ export function ChanceChart({
                 },
               },
               {
-                xAxis: ms(now),
+                xAxis: nowMs,
                 lineStyle: { color: COLOURS.ink, type: 'solid', width: 1.5 },
-                label: { ...AXIS_TEXT, color: COLOURS.ink, formatter: t('monitor.now') },
+                label: {
+                  ...AXIS_TEXT,
+                  color: COLOURS.ink,
+                  position: 'insideEndTop',
+                  distance: 6,
+                  align: nowRatio < 0.15 ? 'left' : nowRatio > 0.85 ? 'right' : 'center',
+                  backgroundColor: 'rgba(255, 255, 255, 0.88)',
+                  padding: [2, 4],
+                  formatter: t('monitor.now'),
+                },
               },
             ],
           },

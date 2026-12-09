@@ -13,9 +13,9 @@ import {
   TriangleAlert,
 } from 'lucide-react'
 import { useEffect, useId, useState } from 'react'
-import { useParams, useSearchParams } from 'react-router'
+import { Link, useParams, useSearchParams } from 'react-router'
 import { useTranslation } from 'react-i18next'
-import { fetchReplay, fetchReplayAt, fetchTimeseries } from '@/api/client'
+import { fetchPatients, fetchReplay, fetchReplayAt, fetchTimeseries } from '@/api/client'
 import type { Chance, ReplayMoment, ReplayOverview } from '@/api/types'
 import { ChanceChart } from '@/charts/ChanceChart'
 import { type GlucoseLine, GlucoseChart } from '@/charts/GlucoseChart'
@@ -29,7 +29,7 @@ import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Label } from '@/components/ui/label'
 import { addMinutes, formatDate, formatNumber, formatTime, toDate } from '@/lib/format'
-import { useDebouncedValue } from '@/lib/hooks'
+import { useDebouncedValue, useIsResearchMode } from '@/lib/hooks'
 import { cn } from '@/lib/utils'
 
 const STEP_MINUTES = 5
@@ -73,10 +73,17 @@ function AlertPanel({
     )
   }
   const chance = moment.chance_of_low_next_60_min as Chance
-  const lowest = t('monitor.lowest', {
-    value: formatNumber(moment.predicted_lowest_mg_dl ?? 0, language),
-    time: moment.predicted_lowest_time ? formatTime(moment.predicted_lowest_time, language) : '',
-  })
+  const lowest =
+    moment.predicted_lowest_mg_dl == null
+      ? t('monitor.lowestUnavailable')
+      : moment.predicted_lowest_time
+        ? t('monitor.lowest', {
+            value: formatNumber(moment.predicted_lowest_mg_dl, language),
+            time: formatTime(moment.predicted_lowest_time, language),
+          })
+        : t('monitor.lowestNoTime', {
+            value: formatNumber(moment.predicted_lowest_mg_dl, language),
+          })
   const reasons = moment.reasons ?? []
   const style = moment.alert
     ? 'border-red-400 bg-red-50 text-red-950'
@@ -224,6 +231,7 @@ function Monitor({ patientId, overview }: { patientId: string; overview: ReplayO
   return (
     <div className="grid gap-5">
       <Lede text={t('monitor.intro')} className="max-w-[70ch]" />
+      <p className="max-w-[70ch] text-base text-muted-foreground">{t('monitor.alertPerformance')}</p>
 
 
       {moment.isError && <LoadError error={moment.error} onRetry={() => void moment.refetch()} />}
@@ -333,11 +341,16 @@ function Monitor({ patientId, overview }: { patientId: string; overview: ReplayO
               moments={[{ time: now, label: t('monitor.now') }]}
               summary={
                 data.enough_data
-                  ? t('monitor.glucoseSummary', {
-                      time: formatTime(now, language),
-                      percent: data.chance_of_low_next_60_min?.percent ?? 0,
-                      value: data.predicted_lowest_mg_dl ?? 0,
-                    })
+                  ? data.predicted_lowest_mg_dl != null
+                    ? t('monitor.glucoseSummary', {
+                        time: formatTime(now, language),
+                        percent: data.chance_of_low_next_60_min?.percent ?? 0,
+                        value: formatNumber(data.predicted_lowest_mg_dl, language),
+                      })
+                    : t('monitor.glucoseSummaryNoLowest', {
+                        time: formatTime(now, language),
+                        percent: data.chance_of_low_next_60_min?.percent ?? 0,
+                      })
                   : t('monitor.notEnoughData')
               }
             />
@@ -411,11 +424,54 @@ function Monitor({ patientId, overview }: { patientId: string; overview: ReplayO
 export function MonitorPage() {
   const { id = '' } = useParams()
   const { t } = useTranslation()
+  const isResearchMode = useIsResearchMode()
+  const patients = useQuery({ queryKey: ['patients'], queryFn: fetchPatients })
+  const row = patients.data?.find((r) => r.patient_id === id)
+  const hasRecordedGlucose = row
+    ? (row.has_recorded_glucose ?? row.source === 'synthetic')
+    : !id.startsWith('LP-')
   const overview = useQuery({
     queryKey: ['replay', id],
     queryFn: () => fetchReplay(id),
     staleTime: Infinity,
+    enabled: !isResearchMode && patients.isSuccess && hasRecordedGlucose,
   })
+  if (isResearchMode) {
+    return (
+      <div className="grid max-w-3xl gap-3 rounded-[18px] bg-card p-8 ring-1 ring-black/[0.06]">
+        <h2 className="sr-only">{t('screens.monitor')}</h2>
+        <p className="text-base">{t('monitor.unavailableResearch')}</p>
+        <Link
+          to={`/patients/${id}`}
+          className="w-fit text-base font-medium text-primary underline-offset-4 hover:underline"
+        >
+          {t('monitor.backToOverview')}
+        </Link>
+      </div>
+    )
+  }
+  if (patients.isError) {
+    return (
+      <div className="grid gap-4">
+        <h2 className="sr-only">{t('screens.monitor')}</h2>
+        <LoadError error={patients.error} onRetry={() => void patients.refetch()} />
+      </div>
+    )
+  }
+  if (patients.isSuccess && !hasRecordedGlucose) {
+    return (
+      <div className="grid max-w-3xl gap-3 rounded-[18px] bg-card p-8 ring-1 ring-black/[0.06]">
+        <h2 className="sr-only">{t('screens.monitor')}</h2>
+        <p className="text-base">{t('monitor.unavailableNoGlucose')}</p>
+        <Link
+          to={`/patients/${id}`}
+          className="w-fit text-base font-medium text-primary underline-offset-4 hover:underline"
+        >
+          {t('monitor.backToOverview')}
+        </Link>
+      </div>
+    )
+  }
   return (
     <div className="grid gap-4">
       <h2 className="sr-only">{t('screens.monitor')}</h2>

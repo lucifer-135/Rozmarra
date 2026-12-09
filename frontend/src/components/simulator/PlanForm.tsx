@@ -1,8 +1,7 @@
 import { Plus, Trash2 } from 'lucide-react'
-import { type ReactNode, useId } from 'react'
+import { type ReactNode, type RefObject, useEffect, useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type {
-  FastTemplate,
   FastingPlan,
   FoodCategory,
   PlannedActivity,
@@ -19,14 +18,19 @@ import {
   addDays,
   addMinutes,
   daysBetween,
-  formatDate,
   formatNumber,
   formatTime,
   joinDateTime,
   splitDateTime,
+  toDate,
 } from '@/lib/format'
 import { cn } from '@/lib/utils'
-import { planProblems } from './plan'
+import {
+  activityLabel,
+  formatEventTime,
+  isFastingDoseWithoutMeal,
+  planSpansMultipleDays,
+} from './plan'
 
 // The plan form of the fasting plan simulator (docs/prd.md, Screen 3). The form edits a
 // plan in the format of the API. Rozmarra never changes a plan by itself: every change
@@ -37,6 +41,42 @@ const SELECT =
 const DAY_OFFSETS = [-1, 0, 1, 2] as const
 
 
+function useRowKeys(items: readonly unknown[], prefix: string) {
+  const counterRef = useRef(items.length)
+  const [state, setState] = useState<{ items: readonly unknown[]; keys: string[] }>(() => ({
+    items,
+    keys: items.map((_, index) => `${prefix}-${index}`),
+  }))
+
+  useEffect(() => {
+    if (state.items !== items) {
+      setState({
+        items,
+        keys: items.map(() => `${prefix}-${counterRef.current++}`),
+      })
+    }
+  }, [items, prefix, state.items])
+
+  const keys = items.map((_, index) => state.keys[index] ?? `${prefix}-pending-${index}`)
+
+  return {
+    keys,
+    markEdit: (nextItems: readonly unknown[]) => {
+      setState((prev) => ({ items: nextItems, keys: prev.keys }))
+    },
+    markAdd: (nextItems: readonly unknown[]) => {
+      const addedKey = `${prefix}-${counterRef.current++}`
+      setState((prev) => ({ items: nextItems, keys: [...prev.keys, addedKey] }))
+    },
+    markRemove: (index: number, nextItems: readonly unknown[]) => {
+      setState((prev) => ({
+        items: nextItems,
+        keys: prev.keys.filter((_, k) => k !== index),
+      }))
+    },
+  }
+}
+
 function DateTimeField({
   label,
   context,
@@ -44,6 +84,7 @@ function DateTimeField({
   planDate,
   onChange,
   invalid,
+  describedBy,
 }: {
   label: string
   // What the field belongs to, for example the name of a medicine, for screen readers.
@@ -52,6 +93,7 @@ function DateTimeField({
   planDate: string
   onChange: (value: string) => void
   invalid?: boolean
+  describedBy?: string
 }) {
   const { t, i18n } = useTranslation()
   const id = useId()
@@ -62,11 +104,13 @@ function DateTimeField({
   const offsets: number[] = DAY_OFFSETS.includes(offset as (typeof DAY_OFFSETS)[number])
     ? [...DAY_OFFSETS]
     : [...DAY_OFFSETS, offset]
+  const timeEchoId = `${id}-time-echo`
+  const timeDescribedBy = [describedBy, timeEchoId].filter(Boolean).join(' ')
   return (
     <fieldset className="grid gap-1">
       <legend className="mb-1 text-base font-medium">{label}</legend>
-      <div className="grid grid-cols-[1fr_8.5rem] gap-2">
-        <div>
+      <div className="flex flex-wrap gap-2">
+        <div className="min-w-[12rem] flex-1">
           <label htmlFor={`${id}-day`} className="sr-only">
             {t('form.fieldDay', { name })}
           </label>
@@ -74,6 +118,8 @@ function DateTimeField({
             id={`${id}-day`}
             className={SELECT}
             value={offset}
+            aria-invalid={invalid || undefined}
+            aria-describedby={describedBy}
             onChange={(e) => onChange(joinDateTime(addDays(planDate, Number(e.target.value)), time))}
           >
             {offsets.map((o) => (
@@ -83,7 +129,7 @@ function DateTimeField({
             ))}
           </select>
         </div>
-        <div>
+        <div className="w-full min-w-[8.5rem] sm:w-[8.5rem]">
           <label htmlFor={`${id}-time`} className="sr-only">
             {t('form.fieldTime', { name })}
           </label>
@@ -93,11 +139,12 @@ function DateTimeField({
             className="text-base md:text-base"
             value={time}
             aria-invalid={invalid || undefined}
+            aria-describedby={timeDescribedBy}
             onChange={(e) => e.target.value && onChange(joinDateTime(date, e.target.value))}
           />
           {/* The browser may show the time input in the 24-hour clock, so the dashboard
               repeats the time in the 12-hour clock that the rest of Rozmarra uses. */}
-          <p className="mt-1 text-base text-muted-foreground">
+          <p id={timeEchoId} className="mt-1 text-base text-muted-foreground">
             <span className="sr-only">{t('form.timeEcho', { time: twelveHour })}</span>
             <span aria-hidden>{twelveHour}</span>
           </p>
@@ -117,6 +164,7 @@ function NumberField({
   onChange,
   invalid,
   describedBy,
+  inputRef,
 }: {
   label: string
   context?: string
@@ -127,6 +175,7 @@ function NumberField({
   onChange: (value: number) => void
   invalid?: boolean
   describedBy?: string
+  inputRef?: (el: HTMLInputElement | null) => void
 }) {
   const id = useId()
   return (
@@ -137,6 +186,7 @@ function NumberField({
       </Label>
       <div className="flex items-center gap-2">
         <Input
+          ref={inputRef}
           id={id}
           type="number"
           inputMode="decimal"
@@ -159,18 +209,26 @@ function Group({
   children,
   onAdd,
   addLabel,
+  addButtonRef,
 }: {
   title: string
   children: ReactNode
   onAdd?: () => void
   addLabel?: string
+  addButtonRef?: RefObject<HTMLButtonElement | null>
 }) {
   return (
     <section className="grid gap-3 border-t pt-4">
       <h3 className="text-lg font-semibold">{title}</h3>
       {children}
       {onAdd && (
-        <Button type="button" variant="outline" className="w-fit text-base" onClick={onAdd}>
+        <Button
+          ref={addButtonRef}
+          type="button"
+          variant="outline"
+          className="w-fit text-base"
+          onClick={onAdd}
+        >
           <Plus aria-hidden />
           {addLabel}
         </Button>
@@ -198,24 +256,85 @@ interface Props {
   plan: FastingPlan
   onChange: (plan: FastingPlan) => void
   options: PlanOptions
-  templates: FastTemplate[]
-  onTemplate: (templateId: string, date: string) => void
-  templateBusy?: boolean
 }
 
-export function PlanForm({ plan, onChange, options, templates, onTemplate, templateBusy }: Props) {
+export function PlanForm({ plan, onChange, options }: Props) {
   const { t, i18n } = useTranslation()
   const language = i18n.language
   const id = useId()
-  const problems = planProblems(plan, options)
   const set = (patch: Partial<FastingPlan>) => onChange({ ...plan, ...patch })
 
-  const setMeal = (i: number, patch: Partial<PlannedMeal>) =>
-    set({ meals: plan.meals.map((m, k) => (k === i ? { ...m, ...patch } : m)) })
-  const setMedicine = (i: number, patch: Partial<PlannedMedicine>) =>
-    set({ medicines: plan.medicines.map((m, k) => (k === i ? { ...m, ...patch } : m)) })
-  const setActivity = (i: number, patch: Partial<PlannedActivity>) =>
-    set({ activities: plan.activities.map((a, k) => (k === i ? { ...a, ...patch } : a)) })
+  const mealRowKeys = useRowKeys(plan.meals, 'meal')
+  const medicineRowKeys = useRowKeys(plan.medicines, 'medicine')
+  const activityRowKeys = useRowKeys(plan.activities, 'activity')
+
+  const mealFirstRefs = useRef<Record<string, HTMLInputElement | null>>({})
+  const medFirstRefs = useRef<Record<string, HTMLSelectElement | null>>({})
+  const medDoseRefs = useRef<Record<string, HTMLInputElement | null>>({})
+  const activityFirstRefs = useRef<Record<string, HTMLSelectElement | null>>({})
+  const hiEditedMeals = useState<Record<string, boolean>>({})
+  const [hiEditedRows, setHiEditedRows] = hiEditedMeals
+  const addMealButtonRef = useRef<HTMLButtonElement>(null)
+  const addMedicineButtonRef = useRef<HTMLButtonElement>(null)
+  const addActivityButtonRef = useRef<HTMLButtonElement>(null)
+
+  const setMeal = (i: number, patch: Partial<PlannedMeal>) => {
+    const nextMeals = plan.meals.map((m, k) => (k === i ? { ...m, ...patch } : m))
+    mealRowKeys.markEdit(nextMeals)
+    set({ meals: nextMeals })
+  }
+  const setMedicine = (i: number, patch: Partial<PlannedMedicine>) => {
+    const nextMedicines = plan.medicines.map((m, k) => (k === i ? { ...m, ...patch } : m))
+    medicineRowKeys.markEdit(nextMedicines)
+    set({ medicines: nextMedicines })
+  }
+  const setActivity = (i: number, patch: Partial<PlannedActivity>) => {
+    const nextActivities = plan.activities.map((a, k) => (k === i ? { ...a, ...patch } : a))
+    activityRowKeys.markEdit(nextActivities)
+    set({ activities: nextActivities })
+  }
+
+  const removeMeal = (index: number) => {
+    const remainingKeys = mealRowKeys.keys.filter((_, k) => k !== index)
+    const nextMeals = plan.meals.filter((_, k) => k !== index)
+    mealRowKeys.markRemove(index, nextMeals)
+    set({ meals: nextMeals })
+    const targetKey = remainingKeys[index] ?? remainingKeys[index - 1]
+    window.setTimeout(() => {
+      if (targetKey) mealFirstRefs.current[targetKey]?.focus()
+      else addMealButtonRef.current?.focus()
+    }, 0)
+  }
+
+  const removeMedicine = (index: number) => {
+    const remainingKeys = medicineRowKeys.keys.filter((_, k) => k !== index)
+    const nextMedicines = plan.medicines.filter((_, k) => k !== index)
+    medicineRowKeys.markRemove(index, nextMedicines)
+    set({ medicines: nextMedicines })
+    const targetKey = remainingKeys[index] ?? remainingKeys[index - 1]
+    window.setTimeout(() => {
+      const target = targetKey
+        ? (medFirstRefs.current[targetKey] ?? medDoseRefs.current[targetKey])
+        : null
+      if (target) target.focus()
+      else addMedicineButtonRef.current?.focus()
+    }, 0)
+  }
+
+  const removeActivity = (index: number) => {
+    const remainingKeys = activityRowKeys.keys.filter((_, k) => k !== index)
+    const nextActivities = plan.activities.filter((_, k) => k !== index)
+    activityRowKeys.markRemove(index, nextActivities)
+    set({ activities: nextActivities })
+    const targetKey = remainingKeys[index] ?? remainingKeys[index - 1]
+    window.setTimeout(() => {
+      if (targetKey) activityFirstRefs.current[targetKey]?.focus()
+      else addActivityButtonRef.current?.focus()
+    }, 0)
+  }
+
+  const fastEndInvalid = toDate(plan.fast_end).getTime() <= toDate(plan.fast_start).getTime()
+  const fastEndErrorId = `${id}-fast-end-error`
 
   const medicineOf = (name: string) => options.medicines.find((m) => m.name === name)
   const medicineName = (name: string) => {
@@ -224,8 +343,13 @@ export function PlanForm({ plan, onChange, options, templates, onTemplate, templ
     return language === 'hi' ? m.display_name_hi : m.display_name
   }
   const unitText = (unit: string) => t(`units.${unit}`, { defaultValue: unit })
-  const templateName = (template: FastTemplate) =>
-    language === 'hi' ? template.name_hi : template.name
+  const multiDay = planSpansMultipleDays(plan.date, [
+    plan.fast_start,
+    plan.fast_end,
+    ...plan.meals.map((m) => m.time),
+    ...plan.medicines.map((m) => m.time),
+    ...plan.activities.flatMap((a) => [a.start, a.end]),
+  ])
 
   return (
     <form className="grid gap-4 text-base" onSubmit={(e) => e.preventDefault()}>
@@ -241,41 +365,6 @@ export function PlanForm({ plan, onChange, options, templates, onTemplate, templ
         />
       </div>
 
-      <div className="grid gap-3">
-        <div className="grid gap-1">
-          <Label htmlFor={`${id}-template`} className="text-base">
-            {t('form.template')}
-          </Label>
-          <WrappingSelect
-            id={`${id}-template`}
-            value={plan.template_id}
-            disabled={templateBusy}
-            onValueChange={(templateId) => onTemplate(templateId, plan.date)}
-            options={templates.map((template) => ({
-              value: template.id,
-              label: templateName(template),
-            }))}
-          />
-        </div>
-        <div className="grid gap-1">
-          <Label htmlFor={`${id}-date`} className="text-base">
-            {t('form.date')}
-          </Label>
-          <Input
-            id={`${id}-date`}
-            type="date"
-            className="text-base md:text-base"
-            value={plan.date}
-            disabled={templateBusy}
-            onChange={(e) => e.target.value && onTemplate(plan.template_id, e.target.value)}
-          />
-          <p className="text-base text-muted-foreground">
-            {t('form.dateEcho', { date: formatDate(plan.date, language) })}
-          </p>
-        </div>
-      </div>
-      <p className="text-muted-foreground">{t('form.templateNote')}</p>
-
       <Group title={t('form.fastTitle')}>
         <div className="grid gap-3">
           <DateTimeField
@@ -288,12 +377,13 @@ export function PlanForm({ plan, onChange, options, templates, onTemplate, templ
             label={t('form.fastEnd')}
             value={plan.fast_end}
             planDate={plan.date}
-            invalid={problems.includes('fastEnd')}
+            invalid={fastEndInvalid}
+            describedBy={fastEndInvalid ? fastEndErrorId : undefined}
             onChange={(v) => set({ fast_end: v })}
           />
         </div>
-        {problems.includes('fastEnd') && (
-          <p role="alert" className="text-destructive">
+        {fastEndInvalid && (
+          <p id={fastEndErrorId} role="alert" className="text-destructive">
             {t('form.problems.fastEnd')}
           </p>
         )}
@@ -312,189 +402,219 @@ export function PlanForm({ plan, onChange, options, templates, onTemplate, templ
       <Group
         title={t('form.mealsTitle')}
         addLabel={t('form.addMeal')}
-        onAdd={() =>
-          set({
-            meals: [
-              ...plan.meals,
-              {
-                time: plan.fast_end,
-                label: t('form.newMeal'),
-                label_hi: '',
-                food_category: 'mixed',
-                carbs_g: 40,
-                breaks_fast: false,
-              },
-            ],
-          })
-        }
+        addButtonRef={addMealButtonRef}
+        onAdd={() => {
+          const nextMeals = [
+            ...plan.meals,
+            {
+              time: plan.fast_end,
+              label: t('form.newMeal'),
+              label_hi: language === 'hi' ? t('form.newMeal') : '',
+              food_category: 'mixed' as const,
+              carbs_g: 40,
+              breaks_fast: false,
+            },
+          ]
+          mealRowKeys.markAdd(nextMeals)
+          set({ meals: nextMeals })
+        }}
       >
         {plan.meals.length === 0 && <p className="text-muted-foreground">{t('form.noMeals')}</p>}
-        {plan.meals.map((meal, i) => (
-          <fieldset key={i} className="grid gap-3 rounded-lg border bg-background p-3">
-            <legend className="px-1 font-medium">
-              {t('form.mealNumber', { number: i + 1 })}
-            </legend>
-            <div className="flex items-end gap-2">
-              <div className="grid flex-1 gap-1">
-                <Label htmlFor={`${id}-meal-${i}-label`} className="text-base">
-                  {t('form.mealLabel')}
-                </Label>
-                <Input
-                  id={`${id}-meal-${i}-label`}
-                  className="text-base md:text-base"
-                  value={language === 'hi' && meal.label_hi ? meal.label_hi : meal.label}
-                  onChange={(e) =>
-                    setMeal(
-                      i,
-                      language === 'hi' && meal.label_hi
-                        ? { label_hi: e.target.value }
-                        : { label: e.target.value },
-                    )
-                  }
+        {plan.meals.map((meal, i) => {
+          const rowKey = mealRowKeys.keys[i]
+          const carbsInvalid = !Number.isFinite(meal.carbs_g) || meal.carbs_g < 0
+          const carbsErrorId = `${id}-${rowKey}-carbs-error`
+          const gramsUnit = unitText('g')
+          const showHiLabel =
+            language === 'hi' && (Boolean(meal.label_hi) || Boolean(hiEditedRows[rowKey]))
+          const contextLabel = showHiLabel ? meal.label_hi || meal.label : meal.label
+          return (
+            <fieldset key={rowKey} className="grid gap-3 rounded-lg border bg-background p-3">
+              <legend className="px-1 font-medium">
+                {t('form.mealNumber', { number: i + 1 })}
+              </legend>
+              <div className="flex items-end gap-2">
+                <div className="grid flex-1 gap-1">
+                  <Label htmlFor={`${id}-${rowKey}-label`} className="text-base">
+                    {t('form.mealLabel')}
+                  </Label>
+                  <Input
+                    ref={(el) => {
+                      mealFirstRefs.current[rowKey] = el
+                    }}
+                    id={`${id}-${rowKey}-label`}
+                    className="text-base md:text-base"
+                    value={showHiLabel ? meal.label_hi : meal.label}
+                    onChange={(e) => {
+                      if (language === 'hi') {
+                        setHiEditedRows((prev) =>
+                          prev[rowKey] ? prev : { ...prev, [rowKey]: true },
+                        )
+                        setMeal(i, { label_hi: e.target.value })
+                      } else {
+                        setMeal(i, { label: e.target.value })
+                      }
+                    }}
+                  />
+                </div>
+                <RemoveButton
+                  label={t('form.removeMeal', { number: i + 1 })}
+                  onClick={() => removeMeal(i)}
                 />
               </div>
-              <RemoveButton
-                label={t('form.removeMeal', { number: i + 1 })}
-                onClick={() => set({ meals: plan.meals.filter((_, k) => k !== i) })}
-              />
-            </div>
-            <div className="grid gap-3">
-              <DateTimeField
-                label={t('form.time')}
-                context={language === 'hi' && meal.label_hi ? meal.label_hi : meal.label}
-                value={meal.time}
-                planDate={plan.date}
-                onChange={(v) => setMeal(i, { time: v })}
-              />
-              <NumberField
-                label={t('form.carbs')}
-                context={language === 'hi' && meal.label_hi ? meal.label_hi : meal.label}
-                value={meal.carbs_g}
-                unit="g"
-                step={5}
-                invalid={!Number.isFinite(meal.carbs_g)}
-                onChange={(v) => setMeal(i, { carbs_g: v })}
-              />
-            </div>
-            <div className="grid gap-1">
-              <Label htmlFor={`${id}-meal-${i}-food`} className="text-base">
-                {t('form.foodType')}
-              </Label>
-              <WrappingSelect
-                id={`${id}-meal-${i}-food`}
-                value={meal.food_category}
-                onValueChange={(food) => setMeal(i, { food_category: food as FoodCategory })}
-                options={options.food_categories.map((c) => ({
-                  value: c.id,
-                  label: t(`form.food.${c.id}`, { defaultValue: c.label }),
-                }))}
-              />
-            </div>
-            <div className="flex items-center gap-2">
-              <Checkbox
-                id={`${id}-meal-${i}-breaks`}
-                checked={meal.breaks_fast}
-                onCheckedChange={(checked) =>
-                  // Only one meal can break the fast, so ticking one meal clears the others.
-                  set({
-                    meals: plan.meals.map((m, k) =>
+              <div className="grid gap-3">
+                <DateTimeField
+                  label={t('form.time')}
+                  context={contextLabel}
+                  value={meal.time}
+                  planDate={plan.date}
+                  onChange={(v) => setMeal(i, { time: v })}
+                />
+                <NumberField
+                  label={t('form.carbs')}
+                  context={contextLabel}
+                  value={meal.carbs_g}
+                  unit={gramsUnit}
+                  step={5}
+                  invalid={carbsInvalid}
+                  describedBy={carbsInvalid ? carbsErrorId : undefined}
+                  onChange={(v) => setMeal(i, { carbs_g: v })}
+                />
+                {carbsInvalid && (
+                  <p id={carbsErrorId} role="alert" className="text-destructive">
+                    {t('form.problems.carbs', { unit: gramsUnit })}
+                  </p>
+                )}
+              </div>
+              <div className="grid gap-1">
+                <Label htmlFor={`${id}-${rowKey}-food`} className="text-base">
+                  {t('form.foodType')}
+                </Label>
+                <WrappingSelect
+                  id={`${id}-${rowKey}-food`}
+                  value={meal.food_category}
+                  onValueChange={(food) => setMeal(i, { food_category: food as FoodCategory })}
+                  options={options.food_categories.map((c) => ({
+                    value: c.id,
+                    label: t(`form.food.${c.id}`, { defaultValue: c.label }),
+                  }))}
+                />
+              </div>
+              <div className="flex items-center gap-2">
+                <Checkbox
+                  id={`${id}-${rowKey}-breaks`}
+                  checked={meal.breaks_fast}
+                  onCheckedChange={(checked) => {
+                    // Only one meal can break the fast, so ticking one meal clears the others.
+                    const nextMeals = plan.meals.map((m, k) =>
                       k === i
                         ? { ...m, breaks_fast: checked === true }
                         : { ...m, breaks_fast: checked === true ? false : m.breaks_fast },
-                    ),
-                  })
-                }
-              />
-              <Label htmlFor={`${id}-meal-${i}-breaks`} className="text-base font-normal">
-                {t('form.breaksFast')}
-              </Label>
-            </div>
-          </fieldset>
-        ))}
+                    )
+                    mealRowKeys.markEdit(nextMeals)
+                    set({ meals: nextMeals })
+                  }}
+                />
+                <Label htmlFor={`${id}-${rowKey}-breaks`} className="text-base font-normal">
+                  {t('form.breaksFast')}
+                </Label>
+              </div>
+            </fieldset>
+          )
+        })}
       </Group>
 
       <Group
         title={t('form.medicinesTitle')}
         addLabel={t('form.addMedicine')}
+        addButtonRef={addMedicineButtonRef}
         onAdd={() => {
           const first = options.medicines.find((m) => m.for_diabetes)
           if (!first) return
-          set({
-            medicines: [
-              ...plan.medicines,
-              {
-                name: first.name,
-                dose: first.standard_dose,
-                time: plan.fast_start,
-                usual_dose: null,
-                usual_time: null,
-              },
-            ],
-          })
+          const nextMedicines = [
+            ...plan.medicines,
+            {
+              name: first.name,
+              dose: first.standard_dose,
+              time: plan.fast_start,
+              usual_dose: null,
+              usual_time: null,
+            },
+          ]
+          medicineRowKeys.markAdd(nextMedicines)
+          set({ medicines: nextMedicines })
         }}
       >
         {plan.medicines.length === 0 && (
           <p className="text-muted-foreground">{t('form.noMedicines')}</p>
         )}
         {plan.medicines.map((dose, i) => {
+          const rowKey = medicineRowKeys.keys[i]
           const medicine = medicineOf(dose.name)
           const unit = unitText(medicine?.unit ?? '')
-          const tooHigh = problems.includes(`dose:${i}`)
-          const isNew = dose.usual_dose == null
-          const helpId = `${id}-medicine-${i}-help`
+          const doseNonPositive = !Number.isFinite(dose.dose) || dose.dose <= 0
+          const doseTooHigh = Boolean(
+            medicine && Number.isFinite(dose.dose) && dose.dose > medicine.max_single_dose,
+          )
+          const doseInvalid = doseNonPositive || doseTooHigh
+          const isSulfonylurea = medicine?.medicine_class === 'sulfonylurea'
+          const fastingDoseWarn = isFastingDoseWithoutMeal(dose, plan, options)
+          const helpId = `${id}-${rowKey}-help`
           return (
-            <fieldset key={i} className="grid gap-3 rounded-lg border bg-background p-3">
+            <fieldset key={rowKey} className="grid gap-3 rounded-lg border bg-background p-3">
               <legend className="px-1 font-medium">
                 {t('form.medicineNumber', { number: i + 1 })}
               </legend>
               <div className="flex items-end gap-2">
                 <div className="grid flex-1 gap-1">
-                  <Label htmlFor={`${id}-medicine-${i}-name`} className="text-base">
+                  <Label htmlFor={`${id}-${rowKey}-name`} className="text-base">
                     {t('form.medicine')}
                   </Label>
-                  {isNew ? (
-                    <select
-                      id={`${id}-medicine-${i}-name`}
-                      className={SELECT}
-                      value={dose.name}
-                      onChange={(e) => {
-                        const chosen = medicineOf(e.target.value)
-                        setMedicine(i, {
-                          name: e.target.value,
-                          dose: chosen?.standard_dose ?? dose.dose,
-                        })
-                      }}
-                    >
-                      {options.medicines
-                        .filter((m) => m.for_diabetes)
-                        .map((m) => (
-                          <option key={m.name} value={m.name}>
-                            {medicineName(m.name)}
-                          </option>
-                        ))}
-                    </select>
-                  ) : (
-                    <p id={`${id}-medicine-${i}-name`} className="py-1 font-medium">
-                      {medicineName(dose.name)}
-                    </p>
-                  )}
+                  <select
+                    ref={(el) => {
+                      medFirstRefs.current[rowKey] = el
+                    }}
+                    id={`${id}-${rowKey}-name`}
+                    className={SELECT}
+                    value={dose.name}
+                    onChange={(e) => {
+                      const nextName = e.target.value
+                      const chosen = medicineOf(nextName)
+                      setMedicine(i, {
+                        name: nextName,
+                        dose: chosen?.standard_dose ?? dose.dose,
+                        ...(nextName !== dose.name ? { usual_dose: null, usual_time: null } : {}),
+                      })
+                    }}
+                  >
+                    {options.medicines
+                      .filter((m) => m.for_diabetes || m.name === dose.name)
+                      .map((m) => (
+                        <option key={m.name} value={m.name}>
+                          {medicineName(m.name)}
+                        </option>
+                      ))}
+                  </select>
                 </div>
                 <RemoveButton
                   label={t('form.removeMedicine', {
                     number: i + 1,
                     name: medicineName(dose.name),
                   })}
-                  onClick={() => set({ medicines: plan.medicines.filter((_, k) => k !== i) })}
+                  onClick={() => removeMedicine(i)}
                 />
               </div>
               <div className="grid gap-3">
                 <NumberField
+                  inputRef={(el) => {
+                    medDoseRefs.current[rowKey] = el
+                  }}
                   label={t('form.dose')}
                   context={medicineName(dose.name)}
                   value={dose.dose}
                   unit={unit}
                   step={medicine?.unit === 'units' ? 1 : 0.5}
-                  invalid={tooHigh}
+                  invalid={doseInvalid}
                   describedBy={helpId}
                   onChange={(v) => setMedicine(i, { dose: v })}
                 />
@@ -506,20 +626,40 @@ export function PlanForm({ plan, onChange, options, templates, onTemplate, templ
                   onChange={(v) => setMedicine(i, { time: v })}
                 />
               </div>
-              <p id={helpId} className={cn('text-muted-foreground', tooHigh && 'text-destructive')}>
-                {tooHigh && medicine
-                  ? t('form.problems.dose', {
-                      max: formatNumber(medicine.max_single_dose, language, 1),
-                      unit,
-                    })
-                  : dose.usual_dose != null && dose.usual_time
-                    ? t('form.usualDose', {
-                        dose: formatNumber(dose.usual_dose, language, 1),
+              <p
+                id={helpId}
+                role={doseInvalid ? 'alert' : undefined}
+                className={cn('text-muted-foreground', doseInvalid && 'text-destructive')}
+              >
+                {doseNonPositive
+                  ? t('form.problems.dosePositive', { unit })
+                  : doseTooHigh && medicine
+                    ? t('form.problems.dose', {
+                        max: formatNumber(medicine.max_single_dose, language, 1),
                         unit,
-                        time: formatTime(dose.usual_time, language),
                       })
-                    : t('form.addedMedicine')}
+                    : dose.usual_dose != null && dose.usual_time
+                      ? t('form.usualDose', {
+                          dose: formatNumber(dose.usual_dose, language, 1),
+                          unit,
+                          time: formatTime(dose.usual_time, language),
+                        })
+                      : t('form.addedMedicine')}
               </p>
+              {isSulfonylurea && (
+                <p className="text-muted-foreground">{t('form.sulfonylureaNote')}</p>
+              )}
+              {fastingDoseWarn && (
+                <p
+                  role="note"
+                  className="rounded-md border border-amber-400 bg-amber-50 px-3 py-2 text-base text-amber-950"
+                >
+                  {t('results.fastingDoseCaution', {
+                    medicine: medicineName(dose.name),
+                    time: formatEventTime(dose.time, plan.date, multiDay, language, t, 'sentence'),
+                  })}
+                </p>
+              )}
             </fieldset>
           )
         })}
@@ -528,39 +668,47 @@ export function PlanForm({ plan, onChange, options, templates, onTemplate, templ
       <Group
         title={t('form.activitiesTitle')}
         addLabel={t('form.addActivity')}
+        addButtonRef={addActivityButtonRef}
         onAdd={() => {
           const preset = options.activities[0]
           const start = plan.fast_end
-          set({
-            activities: [
-              ...plan.activities,
-              {
-                start,
-                end: addMinutes(start, preset.minutes),
-                label: preset.label,
-                mets: preset.mets,
-              },
-            ],
-          })
+          const nextActivities = [
+            ...plan.activities,
+            {
+              start,
+              end: addMinutes(start, preset.minutes),
+              label: preset.label,
+              mets: preset.mets,
+            },
+          ]
+          activityRowKeys.markAdd(nextActivities)
+          set({ activities: nextActivities })
         }}
       >
         {plan.activities.length === 0 && (
           <p className="text-muted-foreground">{t('form.noActivities')}</p>
         )}
         {plan.activities.map((activity, i) => {
+          const rowKey = activityRowKeys.keys[i]
           const preset = options.activities.find((a) => a.label === activity.label)
+          const activityEndInvalid =
+            toDate(activity.end).getTime() <= toDate(activity.start).getTime()
+          const activityEndErrorId = `${id}-${rowKey}-end-error`
           return (
-            <fieldset key={i} className="grid gap-3 rounded-lg border bg-background p-3">
+            <fieldset key={rowKey} className="grid gap-3 rounded-lg border bg-background p-3">
               <legend className="px-1 font-medium">
                 {t('form.activityNumber', { number: i + 1 })}
               </legend>
               <div className="flex items-end gap-2">
                 <div className="grid flex-1 gap-1">
-                  <Label htmlFor={`${id}-activity-${i}-type`} className="text-base">
+                  <Label htmlFor={`${id}-${rowKey}-type`} className="text-base">
                     {t('form.activity')}
                   </Label>
                   <select
-                    id={`${id}-activity-${i}-type`}
+                    ref={(el) => {
+                      activityFirstRefs.current[rowKey] = el
+                    }}
+                    id={`${id}-${rowKey}-type`}
                     className={SELECT}
                     value={preset?.id ?? 'template'}
                     onChange={(e) => {
@@ -568,7 +716,9 @@ export function PlanForm({ plan, onChange, options, templates, onTemplate, templ
                       if (chosen) setActivity(i, { label: chosen.label, mets: chosen.mets })
                     }}
                   >
-                    {!preset && <option value="template">{activity.label}</option>}
+                    {!preset && (
+                      <option value="template">{activityLabel(activity.label, t)}</option>
+                    )}
                     {options.activities.map((a) => (
                       <option key={a.id} value={a.id}>
                         {t(`form.activities.${a.id}`, { defaultValue: a.label })}
@@ -578,7 +728,7 @@ export function PlanForm({ plan, onChange, options, templates, onTemplate, templ
                 </div>
                 <RemoveButton
                   label={t('form.removeActivity', { number: i + 1 })}
-                  onClick={() => set({ activities: plan.activities.filter((_, k) => k !== i) })}
+                  onClick={() => removeActivity(i)}
                 />
               </div>
               <div className="grid gap-3">
@@ -594,15 +744,16 @@ export function PlanForm({ plan, onChange, options, templates, onTemplate, templ
                   context={activity.label}
                   value={activity.end}
                   planDate={plan.date}
-                  invalid={activity.end <= activity.start}
+                  invalid={activityEndInvalid}
+                  describedBy={activityEndInvalid ? activityEndErrorId : undefined}
                   onChange={(v) => setActivity(i, { end: v })}
                 />
               </div>
               <p className="text-muted-foreground">
                 {t('form.intensity', { mets: formatNumber(activity.mets, language, 1) })}
               </p>
-              {activity.end <= activity.start && (
-                <p role="alert" className="text-destructive">
+              {activityEndInvalid && (
+                <p id={activityEndErrorId} role="alert" className="text-destructive">
                   {t('form.problems.activityEnd')}
                 </p>
               )}

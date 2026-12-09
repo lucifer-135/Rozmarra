@@ -99,6 +99,19 @@ export function addMinutes(dateTime: string, minutes: number): string {
   return `${dateText(d)}T${pad(d.getHours())}:${pad(d.getMinutes())}:00`
 }
 
+const DOCTOR_TITLE = /^(?:(?:dr|prof|professor)(?:\.\s*|\s+)|(?:डॉ|प्रो)(?:\.\s*|\s+)|डॉक्टर\s+)/i
+
+export function stripDoctorTitle(name: string): string {
+  return name.trim().replace(DOCTOR_TITLE, '').trim()
+}
+
+export function doctorNameWithTitle(name: string, language = 'en'): string {
+  const cleaned = name.trim()
+  if (!cleaned || DOCTOR_TITLE.test(cleaned)) return cleaned
+  const prefix = language === 'hi' ? 'डॉ.' : 'Dr'
+  return `${prefix} ${cleaned}`
+}
+
 /** The number of whole days from one date to another. */
 export function daysBetween(from: string, to: string): number {
   return Math.round((toDate(to).getTime() - toDate(from).getTime()) / 86_400_000)

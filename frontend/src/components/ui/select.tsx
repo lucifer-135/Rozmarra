@@ -16,20 +16,31 @@ export function WrappingSelect({
   options,
   onValueChange,
   disabled,
+  placeholder,
+  'aria-describedby': ariaDescribedBy,
+  'aria-invalid': ariaInvalid,
 }: {
   id: string
   value: string
   options: SelectOption[]
   onValueChange: (value: string) => void
   disabled?: boolean
+  placeholder?: string
+  'aria-describedby'?: string
+  'aria-invalid'?: boolean | 'true' | 'false'
 }) {
   return (
     <SelectPrimitive.Root value={value} onValueChange={onValueChange} disabled={disabled}>
       <SelectPrimitive.Trigger
         id={id}
-        className="flex min-h-9 w-full items-center justify-between gap-2 rounded-md border border-input bg-background px-2 py-1.5 text-left text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50"
+        aria-describedby={ariaDescribedBy}
+        aria-invalid={ariaInvalid}
+        className="flex min-h-9 w-full items-center justify-between gap-2 rounded-md border border-input bg-background px-2 py-1.5 text-left text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20"
       >
-        <SelectPrimitive.Value className="min-w-0 flex-1 whitespace-normal" />
+        <SelectPrimitive.Value
+          placeholder={placeholder}
+          className="min-w-0 flex-1 whitespace-normal break-words"
+        />
         <SelectPrimitive.Icon asChild>
           <ChevronDown aria-hidden className="size-4 shrink-0 opacity-60" />
         </SelectPrimitive.Icon>
@@ -53,7 +64,9 @@ export function WrappingSelect({
                     <Check aria-hidden className="size-4" />
                   </SelectPrimitive.ItemIndicator>
                 </span>
-                <SelectPrimitive.ItemText>{option.label}</SelectPrimitive.ItemText>
+                <SelectPrimitive.ItemText className="whitespace-normal break-words">
+                  {option.label}
+                </SelectPrimitive.ItemText>
               </SelectPrimitive.Item>
             ))}
           </SelectPrimitive.Viewport>
