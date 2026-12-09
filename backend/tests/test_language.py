@@ -46,3 +46,11 @@ def test_the_check_keeps_examples_titles_web_addresses_and_code(tmp_path):
 def test_the_repository_passes_the_language_check():
     findings = check()
     assert findings == [], "\n".join(str(f) for f in findings)
+
+
+def test_a_comment_marker_inside_a_string_does_not_start_a_comment():
+    from rozmarra.language.check import _typescript_comment_lines
+
+    code = "const allele = '*1/*1'\nconst style = 'flex items-center'\n// The colour is set here.\n"
+    lines = [text for _, text in _typescript_comment_lines(code)]
+    assert lines == [" The colour is set here."]

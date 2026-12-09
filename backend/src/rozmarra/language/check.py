@@ -98,6 +98,24 @@ def _script_comment_lines(text: str, marker: str) -> Iterator[tuple[int, str]]:
             yield number, stripped
 
 
+def _block_comment_start(line: str) -> int | None:
+    """The index of a "/*" that opens a comment, ignoring any inside a string literal.
+
+    A string such as '*1/*1' (a CYP2C9 genotype) must not turn the code after it into comment
+    text, or the check reports the class names in the code after it as comment text.
+    """
+    quote = None
+    for index, char in enumerate(line):
+        if quote:
+            if char == quote and line[index - 1] != "\\":
+                quote = None
+        elif char in "'\"`":
+            quote = char
+        elif line.startswith("/*", index):
+            return index
+    return None
+
+
 def _typescript_comment_lines(text: str) -> Iterator[tuple[int, str]]:
     in_block = False
     for number, line in enumerate(text.splitlines(), start=1):
@@ -106,8 +124,9 @@ def _typescript_comment_lines(text: str) -> Iterator[tuple[int, str]]:
             yield number, stripped
             in_block = "*/" not in stripped
             continue
-        if "/*" in stripped and not stripped.startswith(("'", '"')):
-            yield number, stripped[stripped.index("/*") :]
+        start = _block_comment_start(stripped)
+        if start is not None:
+            yield number, stripped[start:]
             in_block = "*/" not in stripped
             continue
         match = re.search(r"(^|\s)//(?!/)(.*)$", line)
