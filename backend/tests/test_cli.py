@@ -43,3 +43,12 @@ def test_research_group_lists_the_exploratory_tests():
     assert result.exit_code == 0
     for name in ("g1", "g2", "g3-pairs"):
         assert name in result.output
+
+
+def test_research_g2_reports_the_status_of_the_test(monkeypatch):
+    import rozmarra.research.g2 as g2
+
+    monkeypatch.setattr(g2, "run", lambda: {"result": {"status": "fail"}})
+    result = runner.invoke(app, ["research", "g2"])
+    assert result.exit_code == 0
+    assert "G2 is fail." in result.output

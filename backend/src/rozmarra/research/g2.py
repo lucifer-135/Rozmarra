@@ -1,14 +1,16 @@
 """Exploratory code for test G2: does the twin add anything beyond the glucose readings?
 
 G2 compares the twin-informed gradient-boosted model (LightGBM) with a CGM-only
-gradient-boosted model, the last glucose reading, and a per-person linear autoregressive
-model with exogenous inputs (ARX) on held-out days of the real open datasets. A small
-recurrent neural network is in the research plan, and it is omitted here because it
-requires an additional dependency.
+gradient-boosted model, the last glucose reading, a per-person linear autoregressive
+model with exogenous inputs (ARX) and a small PyTorch gated recurrent unit (GRU)
+network on held-out days of the real open datasets.
 
-Every model uses only inputs recorded at or before the forecast time, with equal tuning
-budget (fixed settings, without test-fold tuning). Alert thresholds are chosen solely on
-each fold's training rows to give at most 0.5 false alerts per patient per day there.
+For the 60-minute glucose forecast in the Parkes endpoint, the twin starts from the
+ensemble state-update filter and takes the forecast median, and the version 3.1
+trend-matched twin forecast is reported alongside it. Every model uses only inputs
+recorded at or before the forecast time, with equal tuning budget (fixed settings,
+without test-fold tuning). Alert thresholds are chosen solely on each fold's training
+rows to give at most 0.5 false alerts per patient per day there.
 """
 
 from __future__ import annotations
@@ -29,12 +31,34 @@ from rozmarra.ml.datasets import FEATURE_DIR
 from rozmarra.ml.evaluate import ABLATION, REAL_FEATURES, person_groups
 from rozmarra.ml.labels import LEVEL2_MG_DL, find_events
 from rozmarra.ml.train import fit_model
+from rozmarra.research.gru import (
+    GRID_OFFSETS_MIN,
+    GRU_FEATURES_PER_STEP,
+    build_patient_sequences,
+    fit_gru,
+    predict_gru,
+    require_torch,
+)
 from rozmarra.synth.split import person_of
-from rozmarra.twin.fit import PatientData, forecast_pairs, forecast_windows, twin_simulator
+from rozmarra.twin import model
+from rozmarra.twin.fit import (
+    PatientData,
+    baseline_glucose,
+    forecast_pairs,
+    forecast_windows,
+    twin_simulator,
+)
 from rozmarra.twin.medicines import Dose, Meal
 from rozmarra.twin.parkes import parkes_zones
 from rozmarra.twin.profiles import load_twins
 from rozmarra.twin.report import load_all
+from rozmarra.twin.simulate import TwinProfile
+from rozmarra.twin.state_filter import (
+    EnsembleState,
+    filtered_start,
+    forecast_from_filter,
+    run_filter,
+)
 
 HORIZON_MIN = 60
 TARGET_FALSE_ALERTS_PER_DAY = 0.5
@@ -47,8 +71,8 @@ GLUCOSE_MIN_MG_DL = 10.0
 GLUCOSE_MAX_MG_DL = 600.0
 
 CGM_ONLY_FEATURES = ABLATION["CGM alone"]
-EVENT_MODELS = ("twin", "cgm_only", "last_reading", "arx")
-EVENT_COMPARATORS = ("cgm_only", "last_reading", "arx")
+EVENT_MODELS = ("twin", "cgm_only", "last_reading", "arx", "gru")
+EVENT_COMPARATORS = ("cgm_only", "last_reading", "arx", "gru")
 PARKES_MODELS = ("twin", "arx", "last_reading")
 PARKES_COMPARATORS = ("arx", "last_reading")
 MODEL_LABELS = {
@@ -56,6 +80,7 @@ MODEL_LABELS = {
     "cgm_only": "CGM-only LightGBM",
     "last_reading": "Last reading",
     "arx": "Per-person ARX",
+    "gru": "Small GRU",
 }
 
 
@@ -234,6 +259,90 @@ def predict_arx(data: PatientData, coef: np.ndarray | None, points: np.ndarray) 
     return pred
 
 
+def profile_from_twin(data: PatientData, twin: dict) -> TwinProfile:
+    """Build the TwinProfile of a fitted twin dictionary for state filtering."""
+    if "fitted_names" in twin and "log_mean" in twin and "log_cov" in twin:
+        names = tuple(twin["fitted_names"])
+        log_mean = np.asarray(twin["log_mean"], dtype=float)
+        log_cov = np.asarray(twin["log_cov"], dtype=float)
+    else:
+        fitted = twin["fitted"]
+        names = tuple(n for n in model.FITTED_NAMES if n in fitted) or model.FITTED_NAMES
+        log_mean = np.array([np.log(fitted.get(n, model.CENTRES[n])) for n in names], dtype=float)
+        log_cov = np.zeros((len(names), len(names)), dtype=float)
+    return TwinProfile(
+        G_b=float(twin.get("G_b", baseline_glucose(data))),
+        I_b=float(twin.get("I_b", data.I_b)),
+        body_weight=float(twin.get("body_weight", data.body_weight)),
+        egfr=float(twin.get("egfr", data.egfr)),
+        cr_factor=float(twin.get("cr_factor", data.cr_factor)),
+        cyp_factor=1.0,
+        names=names,
+        log_mean=log_mean,
+        log_cov=log_cov,
+        source="fitted twin",
+    )
+
+
+def filtered_parkes_forecast(
+    data: PatientData,
+    twin: dict,
+    starts: np.ndarray,
+    seed: int = RANDOM_SEED,
+) -> np.ndarray:
+    """Return 60-minute filtered median glucose forecasts at the given start minutes."""
+    starts_arr = np.asarray(starts, dtype=int)
+    if len(starts_arr) == 0:
+        return np.empty(0, dtype=float)
+    profile = profile_from_twin(data, twin)
+    result = run_filter(
+        profile=profile,
+        cgm_minutes=data.cgm_minute,
+        cgm_values=data.cgm_value,
+        meals=data.meals,
+        doses=data.doses,
+        start_minute=int(starts_arr.max()),
+        mets=data.mets,
+        seed=seed,
+    )
+    index_by_minute = {int(m): idx for idx, m in enumerate(result.minutes)}
+    preds = np.empty(len(starts_arr), dtype=float)
+    for i, s in enumerate(starts_arr):
+        start = int(s)
+        if start in index_by_minute:
+            k = index_by_minute[start]
+            mets_at_start = float(data.mets[start]) if 0 <= start < len(data.mets) else 1.0
+            state = EnsembleState(
+                minute=start,
+                G=result.G[:, k],
+                X=result.X[:, k],
+                I=result.I[:, k],
+                parameters=result.state.parameters,
+                meals=tuple(m for m in result.state.meals if m.minute <= start),
+                doses=tuple(d for d in result.state.doses if d.minute <= start),
+                body_weight=result.state.body_weight,
+                cyp_factor=result.state.cyp_factor,
+                kidney_factor=result.state.kidney_factor,
+                mets_at_start=mets_at_start,
+                before_start_min=result.state.before_start_min,
+            )
+        else:
+            state = filtered_start(
+                profile=profile,
+                cgm_minutes=data.cgm_minute,
+                cgm_values=data.cgm_value,
+                meals=data.meals,
+                doses=data.doses,
+                start_minute=start,
+                mets=data.mets,
+                seed=seed,
+            )
+        preds[i] = float(
+            forecast_from_filter(state, HORIZON_MIN, include_noise=False).p50[HORIZON_MIN]
+        )
+    return preds
+
+
 def _count_false_alerts_sorted(
     patients_sorted: np.ndarray,
     minutes_sorted: np.ndarray,
@@ -400,7 +509,7 @@ def g2_result(
     pk_cols = ["parkes_pairs", *(f"parkes_zone_a_{m}" for m in PARKES_MODELS)]
 
     l1_res = _bootstrap_endpoint(
-        per_person[l1_cols].to_numpy(dtype=float) if len(per_person) else np.empty((0, 5)),
+        per_person[l1_cols].to_numpy(dtype=float) if len(per_person) else np.empty((0, 6)),
         total_l1,
         EVENT_MODELS,
         EVENT_COMPARATORS,
@@ -408,7 +517,7 @@ def g2_result(
         seed,
     )
     l2_res = _bootstrap_endpoint(
-        per_person[l2_cols].to_numpy(dtype=float) if len(per_person) else np.empty((0, 5)),
+        per_person[l2_cols].to_numpy(dtype=float) if len(per_person) else np.empty((0, 6)),
         total_l2,
         EVENT_MODELS,
         EVENT_COMPARATORS,
@@ -423,6 +532,24 @@ def g2_result(
         n_boot,
         seed + 2,
     )
+    pk_unfiltered_res = None
+    if "parkes_zone_a_twin_unfiltered" in per_person.columns:
+        pk_unfiltered_cols = [
+            "parkes_pairs",
+            "parkes_zone_a_twin_unfiltered",
+            *(f"parkes_zone_a_{m}" for m in PARKES_COMPARATORS),
+        ]
+        pk_unfiltered_res = _bootstrap_endpoint(
+            per_person[pk_unfiltered_cols].to_numpy(dtype=float)
+            if len(per_person)
+            else np.empty((0, 4)),
+            total_parkes,
+            PARKES_MODELS,
+            PARKES_COMPARATORS,
+            n_boot,
+            seed + 3,
+        )
+        pk_unfiltered_res["status"] = "descriptive"
 
     testable = total_l1 >= MIN_LEVEL1_EVENTS and total_parkes > 0
     level2_decisive = total_l2 >= MIN_LEVEL2_EVENTS
@@ -447,6 +574,14 @@ def g2_result(
                 if f"{prefix}_false_alerts_{m}" in per_person.columns
             }
 
+    endpoints = {
+        "level1_sensitivity": l1_res,
+        "level2_sensitivity": l2_res,
+        "parkes_zone_a": pk_res,
+    }
+    if pk_unfiltered_res is not None:
+        endpoints["parkes_zone_a_without_filter"] = pk_unfiltered_res
+
     return {
         "status": status,
         "testable": testable,
@@ -457,11 +592,7 @@ def g2_result(
         "parkes_pairs": total_parkes,
         "min_level1_events": MIN_LEVEL1_EVENTS,
         "min_level2_events": MIN_LEVEL2_EVENTS,
-        "endpoints": {
-            "level1_sensitivity": l1_res,
-            "level2_sensitivity": l2_res,
-            "parkes_zone_a": pk_res,
-        },
+        "endpoints": endpoints,
         "test_false_alerts_per_patient_day": false_alerts_summary,
     }
 
@@ -542,6 +673,7 @@ def evaluate_real_g2(
     seed: int = RANDOM_SEED,
 ) -> dict:
     """Run the full exploratory G2 evaluation on real open data."""
+    require_torch()
     by_patient = {d.patient_id: d for d in datas}
     by_person_data: dict[str, list[PatientData]] = defaultdict(list)
     for d in datas:
@@ -551,6 +683,9 @@ def evaluate_real_g2(
 
     rows = real_table[real_table["usable_e1"]].reset_index(drop=True)
     arx_forecast = np.full(len(rows), np.nan, dtype=float)
+    gru_sequences = np.zeros(
+        (len(rows), len(GRID_OFFSETS_MIN), GRU_FEATURES_PER_STEP), dtype=np.float32
+    )
     level2_label = (
         rows["label_e1_54"].copy()
         if "label_e1_54" in rows.columns
@@ -562,6 +697,7 @@ def evaluate_real_g2(
         data = by_patient[pid]
         pts = rows.loc[idx, "minute"].to_numpy()
         arx_forecast[idx] = predict_arx(data, arx_coefs.get(person_of(pid)), pts)
+        gru_sequences[idx] = build_patient_sequences(data, pts)
         l2 = level2_labels_from_cgm(data.cgm_minute, data.cgm_value, data.interval_min, pts)
         level2_label.loc[idx] = l2
 
@@ -585,10 +721,17 @@ def evaluate_real_g2(
             **{f"l2_false_alerts_{m}": 0 for m in EVENT_MODELS},
             "parkes_pairs": 0,
             **{f"parkes_zone_a_{m}": 0 for m in PARKES_MODELS},
+            "parkes_zone_a_twin_unfiltered": 0,
         }
     )
 
-    rises = {"twin": REPEAT_RISE, "cgm_only": REPEAT_RISE, "last_reading": np.inf, "arx": np.inf}
+    rises = {
+        "twin": REPEAT_RISE,
+        "cgm_only": REPEAT_RISE,
+        "last_reading": np.inf,
+        "arx": np.inf,
+        "gru": REPEAT_RISE,
+    }
     pooled_parts = []
     for fold in sorted(rows["fold"].unique()):
         train = rows[rows["fold"] != fold]
@@ -597,6 +740,8 @@ def evaluate_real_g2(
             continue
         train_steps = np.where(train["dataset"] == "ShanghaiT2DM", 15, 5)
         test_steps = np.where(test["dataset"] == "ShanghaiT2DM", 15, 5)
+        train_idx = train.index.to_numpy()
+        test_idx = test.index.to_numpy()
 
         twin_model = fit_model(
             train, REAL_FEATURES, "label_e1", f"g2_twin_fold{fold}", event_step=train_steps
@@ -604,17 +749,25 @@ def evaluate_real_g2(
         cgm_model = fit_model(
             train, CGM_ONLY_FEATURES, "label_e1", f"g2_cgm_fold{fold}", event_step=train_steps
         )
+        gru_model = fit_gru(
+            gru_sequences[train_idx],
+            train["label_e1"].to_numpy(),
+            train["patient_id"],
+            seed=seed + int(fold),
+        )
         train_scores = {
             "twin": twin_model.predict(train),
             "cgm_only": cgm_model.predict(train),
             "last_reading": -train["cgm_now"].to_numpy(dtype=float),
             "arx": -train["arx_glucose_60"].to_numpy(dtype=float),
+            "gru": predict_gru(gru_model, gru_sequences[train_idx]),
         }
         test_scores = {
             "twin": twin_model.predict(test),
             "cgm_only": cgm_model.predict(test),
             "last_reading": -test["cgm_now"].to_numpy(dtype=float),
             "arx": -test["arx_glucose_60"].to_numpy(dtype=float),
+            "gru": predict_gru(gru_model, gru_sequences[test_idx]),
         }
 
         y_train_l1 = train["label_e1"].astype(int).to_numpy()
@@ -666,14 +819,15 @@ def evaluate_real_g2(
             test[f"score_{m}"] = test_scores[m]
         pooled_parts.append(test)
 
-    fitted_twins = {t["patient_id"]: t["fitted"] for t in twins}
+    fitted_twins = {t["patient_id"]: t for t in twins}
     for data in datas:
         if data.patient_id not in fitted_twins:
             continue
+        twin_record = fitted_twins[data.patient_id]
         forecasts = forecast_windows(data)
         if not len(forecasts):
             continue
-        pairs = forecast_pairs(twin_simulator(data), fitted_twins[data.patient_id], forecasts)
+        pairs = forecast_pairs(twin_simulator(data), twin_record["fitted"], forecasts)
         if HORIZON_MIN not in pairs:
             continue
         hit_rows, _ = np.nonzero((forecasts.offsets == HORIZON_MIN) & forecasts.mask)
@@ -681,8 +835,9 @@ def evaluate_real_g2(
         measured = pairs[HORIZON_MIN]["measured"]
         person = person_of(data.patient_id)
         arx_pred = predict_arx(data, arx_coefs.get(person), starts)
+        filtered_twin = filtered_parkes_forecast(data, twin_record, starts, seed=seed)
         preds = {
-            "twin": pairs[HORIZON_MIN]["twin"],
+            "twin": filtered_twin,
             "arx": np.where(np.isfinite(arx_pred), arx_pred, pairs[HORIZON_MIN]["last_value"]),
             "last_reading": pairs[HORIZON_MIN]["last_value"],
         }
@@ -690,6 +845,9 @@ def evaluate_real_g2(
         entry["parkes_pairs"] += int(len(measured))
         for m in PARKES_MODELS:
             entry[f"parkes_zone_a_{m}"] += int(np.sum(parkes_zones(measured, preds[m]) == "A"))
+        entry["parkes_zone_a_twin_unfiltered"] += int(
+            np.sum(parkes_zones(measured, pairs[HORIZON_MIN]["twin"]) == "A")
+        )
 
     person_df = pd.DataFrame(
         [{"person_id": pid, **vals} for pid, vals in sorted(per_person.items())]
@@ -718,9 +876,6 @@ def evaluate_real_g2(
         "created_on_text": f"{today.day} {today.strftime('%B %Y')}",
         "horizon_minutes": HORIZON_MIN,
         "target_false_alerts_per_patient_day": TARGET_FALSE_ALERTS_PER_DAY,
-        "missing_comparator": (
-            "A small recurrent neural network requires a new dependency and is omitted."
-        ),
         "result": result,
         "auprc": auprc,
     }
@@ -766,8 +921,14 @@ def render_report_markdown(payload: dict) -> str:
         "- Per-person ARX: fits a linear least-squares model of glucose 60 minutes ahead per "
         "person on that person's fitting days from recent CGM readings, carbohydrates and insulin "
         "recorded at or before the forecast time, using its negative forecast as the risk score.",
-        "- Missing comparator: a small recurrent neural network is in the research plan, and it is "
-        "left out here because it requires a new dependency.",
+        "- Small GRU (recurrent neural network): trains a small PyTorch gated recurrent unit "
+        "network per fold on the training rows using the last 2 hours of CGM readings on a "
+        "15-minute grid plus carbohydrates and insulin recorded at or before the forecast time, "
+        "with early stopping on a person-grouped validation split.",
+        "- State-update filter for the 60-minute glucose forecast: the twin's Parkes endpoint "
+        "starts from the ensemble state-update filter using readings and inputs up to the "
+        "forecast start and takes the forecast median; the trend-matched version 3.1 twin "
+        "forecast is reported alongside it so the effect of the filter is visible.",
         "",
         "Alert thresholds were chosen solely on each fold's training rows to give at most 0.5 "
         "false alerts per patient per day on those training rows. All 95% confidence intervals "
@@ -792,11 +953,15 @@ def render_report_markdown(payload: dict) -> str:
         "| Endpoint (real open data) | Twin | Best comparator | Gain (95% interval) | Decision |",
         "|---|---|---|---|---|",
     ]
-    for title, ep in (
+    endpoint_rows = [
         ("Level 1 event sensitivity at 0.5 false alerts per patient per day", l1),
         ("Level 2 event sensitivity at 0.5 false alerts per patient per day", l2),
         ("Parkes zone A share at 60 minutes", pk),
-    ):
+    ]
+    pk_unfiltered = res["endpoints"].get("parkes_zone_a_without_filter")
+    if pk_unfiltered is not None:
+        endpoint_rows.append(("Twin without the state filter (version 3.1)", pk_unfiltered))
+    for title, ep in endpoint_rows:
         best = ep["best_comparator"]
         twin_val = (
             f"{ep['shares']['twin']:.1%}" if ep["shares"]["twin"] is not None else "not available"
@@ -823,9 +988,9 @@ def render_report_markdown(payload: dict) -> str:
         "| Model (real open data) | Level 1 AUPRC (95% interval) | Level 2 AUPRC (95% interval) |",
         "|---|---|---|",
     ]
-    for model in EVENT_MODELS:
-        r1 = auprc.get("level1", {}).get(model, {})
-        r2 = auprc.get("level2", {}).get(model, {})
+    for model_name in EVENT_MODELS:
+        r1 = auprc.get("level1", {}).get(model_name, {})
+        r2 = auprc.get("level2", {}).get(model_name, {})
         s1 = (
             f"{r1['estimate']:.3f} ({_fmt_ci(r1.get('ci_95'))})"
             if r1.get("estimate") is not None
@@ -836,7 +1001,7 @@ def render_report_markdown(payload: dict) -> str:
             if r2.get("estimate") is not None
             else "not available"
         )
-        lines.append(f"| {MODEL_LABELS[model]} | {s1} | {s2} |")
+        lines.append(f"| {MODEL_LABELS[model_name]} | {s1} | {s2} |")
     lines.append("")
     return "\n".join(lines)
 

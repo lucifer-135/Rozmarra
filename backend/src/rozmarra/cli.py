@@ -262,7 +262,7 @@ def research_g2() -> None:
     warnings.filterwarnings("ignore")
     result = run()
     typer.echo(
-        f"G2 is {result['status']}. The report is in reports/research/g2.md. "
+        f"G2 is {result['result']['status']}. The report is in reports/research/g2.md. "
         "This test on open data is exploratory."
     )
 

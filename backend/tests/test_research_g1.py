@@ -257,3 +257,107 @@ def test_twin_arx_and_empirical_day_simulation_on_synthetic_patient(tmp_path):
     text = md_path.read_text(encoding="utf-8")
     assert "exploratory" in text.lower()
     assert "mg/dL" in text
+
+
+def test_refit_fold_priors_exclude_test_fold_patients():
+    by_fold: dict[int, list[str]] = {}
+    for i in range(60):
+        pid = f"SH-{2000 + i}-0"
+        by_fold.setdefault(fold_of(pid), []).append(pid)
+    target_fold = 0
+    test_pid = by_fold[target_fold][0]
+    train_pids = [by_fold[f][0] for f in range(1, 5)]
+
+    train_datas = [_synthetic_patient(pid) for pid in train_pids]
+    test_normal = _synthetic_patient(test_pid)
+    test_extreme = _synthetic_patient(test_pid)
+    test_extreme = PatientData(
+        **{
+            **test_extreme.__dict__,
+            "cgm_value": test_extreme.cgm_value * 1.8,
+            "fasting_glucose": 220.0,
+        }
+    )
+
+    priors_a = g1.refit_fold_priors([*train_datas, test_normal], workers=1, folds=[target_fold])
+    priors_b = g1.refit_fold_priors([*train_datas, test_extreme], workers=1, folds=[target_fold])
+    assert priors_a[target_fold] == priors_b[target_fold]
+
+    # Verify the fold centres equal the medians of training patients fitted from model.FITTED.
+    expected = model.prior_centres(
+        [
+            {"patient_id": d.patient_id, "fitted": fit.fitted}
+            for d in train_datas
+            if (fit := fit_patient(d, centres=model.CENTRES)) is not None
+        ]
+    )
+    assert priors_a[target_fold] == expected
+
+
+def test_g1_uses_filtered_start_with_prior_readings_and_note_describes_clean_priors():
+    from rozmarra.twin.state_filter import filtered_start
+
+    data = _synthetic_patient("SH-2099-0")
+    fit = fit_patient(data, max_evaluations=8, centres=model.CENTRES)
+    assert fit is not None
+
+    held_days = g1.calendar_days(data, held_out=True)
+    _, m_day, v_day = held_days[0]
+    start = int(m_day[0])
+
+    # Perturb readings on an earlier day (more than 60 minutes before the held-out day start).
+    # Trend-matched start only uses the last 30 minutes, while the state filter carries earlier
+    # readings into X and I at the day start.
+    earlier_data = PatientData(
+        **{
+            **data.__dict__,
+            "cgm_value": np.where(
+                data.cgm_minute < start - 90, data.cgm_value + 70.0, data.cgm_value
+            ),
+        }
+    )
+
+    profile = g1.profile_from_fit(data, fit)
+    state_base = filtered_start(
+        profile,
+        data.cgm_minute,
+        data.cgm_value,
+        data.meals,
+        data.doses,
+        start_minute=start,
+        mets=data.mets,
+        ensemble_size=40,
+        seed=11,
+    )
+    state_earlier = filtered_start(
+        profile,
+        earlier_data.cgm_minute,
+        earlier_data.cgm_value,
+        earlier_data.meals,
+        earlier_data.doses,
+        start_minute=start,
+        mets=earlier_data.mets,
+        ensemble_size=40,
+        seed=11,
+    )
+    assert not np.allclose(state_base.X, state_earlier.X)
+
+    p10_a, p90_a = g1.simulate_filtered_twin_day(
+        data, fit, m_day, v_day, draws=40, rng=np.random.default_rng(5), state=state_base
+    )
+    p10_b, p90_b = g1.simulate_filtered_twin_day(
+        earlier_data,
+        fit,
+        m_day,
+        v_day,
+        draws=40,
+        rng=np.random.default_rng(5),
+        state=state_earlier,
+    )
+    assert (p10_a, p90_a) != (p10_b, p90_b)
+    assert p10_a <= p90_a
+
+    # Default draws in G1 must stay at least 1,000, and the note must not mention test-fold leakage.
+    assert g1.DEFAULT_DRAWS >= 1000
+    assert "test-fold information may remain" not in g1.G1_NOTE.lower()
+    assert "no test-fold information" in g1.G1_NOTE.lower()

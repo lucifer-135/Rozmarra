@@ -5,12 +5,13 @@ often the day's lowest real CGM reading falls inside the twin's 10th to 90th per
 band for the daily lowest value. Results on open data are exploratory, because the team has
 already analysed those datasets.
 
-Each held-out day is simulated from the measured CGM value at its first reading, with the
-day's recorded meals and doses, as a fasting plan would provide them. Parameter draws come
-from each patient's fitted log-normal Laplace posterior (redrawn whenever a draw falls outside
-the parameter bounds, never clipped), and process noise plus CGM sensor error are added before
-taking the daily lowest value. Population priors are refitted inside each person-grouped fold
-using only the training folds' first-round twins.
+Each held-out day starts from a filtered twin state at its first reading (using only
+earlier readings and inputs), and is then simulated forward with the day's recorded meals and
+doses, as a fasting plan would provide them. Parameter draws come from each patient's fitted
+log-normal Laplace posterior (redrawn whenever a draw falls outside the parameter bounds),
+and process noise plus CGM sensor error are added before taking the daily lowest value.
+Population priors are refitted inside each person-grouped fold by fitting the training-fold
+patients from the starting centres of model.FITTED and taking their parameter medians.
 """
 
 from __future__ import annotations
@@ -35,16 +36,17 @@ from rozmarra.twin import model
 from rozmarra.twin.fit import (
     MIN_COMPLETENESS,
     PatientData,
+    TwinFit,
     Windows,
     fit_patient,
     trend,
-    twin_simulator,
 )
-from rozmarra.twin.medicines import insulin_appearance, meal_appearance
+from rozmarra.twin.medicines import Dose, Meal, insulin_appearance, meal_appearance
 from rozmarra.twin.model import prior_centres
-from rozmarra.twin.profiles import load_twins
 from rozmarra.twin.report import load_all
-from rozmarra.twin.simulate import CGM_RANGE_MG_DL, add_noise
+from rozmarra.twin.simulate import CGM_RANGE_MG_DL, TwinProfile, add_noise, build_forcing
+from rozmarra.twin.solver import integrate
+from rozmarra.twin.state_filter import EnsembleState, filtered_start, run_filter
 
 ALPHA = 0.2
 MIN_DAYS = 250
@@ -77,9 +79,31 @@ def interval_score(
 
 
 def fold_prior_centres(twins: Iterable[dict], fold: int) -> dict[str, float]:
-    """Compute prior centres using only first-round twins outside the given test fold."""
+    """Compute prior centres using only training-fold twins outside the given test fold."""
     training_twins = [t for t in twins if fold_of(t["patient_id"]) != fold]
     return prior_centres(training_twins)
+
+
+def _fit_starting_twin(data: PatientData) -> dict | None:
+    fit = fit_patient(data, centres=model.CENTRES)
+    if fit is None:
+        return None
+    return {"patient_id": fit.patient_id, "fitted": fit.fitted}
+
+
+def refit_fold_priors(
+    datas: Sequence[PatientData],
+    workers: int = 1,
+    folds: Iterable[int] = range(FOLDS),
+) -> dict[int, dict[str, float]]:
+    """Refit patients with the starting centres of model.FITTED and compute per-fold priors."""
+    if workers > 1:
+        with ProcessPoolExecutor(max_workers=workers) as pool:
+            fitted = list(pool.map(_fit_starting_twin, datas))
+    else:
+        fitted = [_fit_starting_twin(d) for d in datas]
+    starting_twins = [t for t in fitted if t is not None]
+    return {f: fold_prior_centres(starting_twins, f) for f in folds}
 
 
 def sample_parameters(
@@ -311,6 +335,172 @@ def empirical_band(person_datas: list[PatientData]) -> tuple[float, float]:
     return float(p10), float(p90)
 
 
+def profile_from_fit(data: PatientData, fit: TwinFit) -> TwinProfile:
+    """Build the TwinProfile of a fitted patient for state filtering."""
+    return TwinProfile(
+        G_b=float(fit.G_b),
+        I_b=float(fit.I_b),
+        body_weight=float(fit.body_weight),
+        egfr=float(fit.egfr),
+        cr_factor=float(fit.cr_factor),
+        cyp_factor=1.0,
+        names=tuple(fit.fitted_names),
+        log_mean=np.asarray(fit.log_mean, dtype=float),
+        log_cov=np.asarray(fit.log_cov, dtype=float),
+        source="fitted twin",
+    )
+
+
+def _slice_parameters(p: model.Parameters, lo: int, hi: int) -> model.Parameters:
+    values = {}
+    for name in (
+        "G_b",
+        "I_b",
+        "body_weight",
+        "renal_factor",
+        "S_G",
+        "S_I",
+        "beta",
+        "k_abs_factor",
+        "meal_factor",
+        "gamma_su",
+        "cr_factor",
+        "clearance_factor",
+        "P0",
+    ):
+        arr = np.atleast_1d(getattr(p, name))
+        values[name] = arr[lo:hi] if len(arr) > 1 else arr
+    p0 = values.pop("P0")
+    return model.Parameters(**values, k_hgp=p.k_hgp, a_f=p.a_f, P0=p0)
+
+
+def _filtered_day_states(
+    profile: TwinProfile,
+    data: PatientData,
+    starts: Sequence[int],
+    draws: int,
+    seed: int,
+) -> dict[int, EnsembleState]:
+    """Run the state filter once up to the last held-out day start and slice each day's state."""
+    if not starts:
+        return {}
+    result = run_filter(
+        profile=profile,
+        cgm_minutes=data.cgm_minute,
+        cgm_values=data.cgm_value,
+        meals=data.meals,
+        doses=data.doses,
+        start_minute=max(starts),
+        mets=data.mets,
+        ensemble_size=draws,
+        seed=seed,
+    )
+    index_by_minute = {int(m): idx for idx, m in enumerate(result.minutes)}
+    states: dict[int, EnsembleState] = {}
+    for start in starts:
+        if start in index_by_minute:
+            k = index_by_minute[start]
+            mets_at_start = float(data.mets[start]) if 0 <= start < len(data.mets) else 1.0
+            states[start] = EnsembleState(
+                minute=start,
+                G=result.G[:, k],
+                X=result.X[:, k],
+                I=result.I[:, k],
+                parameters=result.state.parameters,
+                meals=tuple(m for m in result.state.meals if m.minute <= start),
+                doses=tuple(d for d in result.state.doses if d.minute <= start),
+                body_weight=result.state.body_weight,
+                cyp_factor=result.state.cyp_factor,
+                kidney_factor=result.state.kidney_factor,
+                mets_at_start=mets_at_start,
+                before_start_min=result.state.before_start_min,
+            )
+        else:
+            states[start] = filtered_start(
+                profile=profile,
+                cgm_minutes=data.cgm_minute,
+                cgm_values=data.cgm_value,
+                meals=data.meals,
+                doses=data.doses,
+                start_minute=start,
+                mets=data.mets,
+                ensemble_size=draws,
+                seed=seed,
+            )
+    return states
+
+
+def simulate_filtered_twin_day(
+    data: PatientData,
+    fit: TwinFit,
+    m_day: np.ndarray,
+    v_day: np.ndarray,
+    draws: int,
+    rng: np.random.Generator,
+    *,
+    state: EnsembleState | None = None,
+    filter_seed: int | None = None,
+) -> tuple[float, float]:
+    """Simulate one held-out day from the filtered state with recorded meals and doses."""
+    start = int(m_day[0])
+    offsets = (m_day - start).astype(int)
+    length = int(offsets[-1])
+    if state is None:
+        state = filtered_start(
+            profile=profile_from_fit(data, fit),
+            cgm_minutes=data.cgm_minute,
+            cgm_values=data.cgm_value,
+            meals=data.meals,
+            doses=data.doses,
+            start_minute=start,
+            mets=data.mets,
+            ensemble_size=draws,
+            seed=filter_seed if filter_seed is not None else _person_seed(data.patient_id),
+        )
+
+    total = len(state.G)
+    daily_mins = np.empty(total, dtype=float)
+    shifted_meals = [
+        Meal(m.minute - start, m.carbs_g, m.category)
+        for m in data.meals
+        if m.minute <= start + length
+    ]
+    shifted_doses = [
+        Dose(d.minute - start, d.name, d.amount) for d in data.doses if d.minute <= start + length
+    ]
+    mets_day = np.ones(max(length, 0), dtype=float)
+    if length > 0 and start < len(data.mets):
+        src_start = max(0, start)
+        src_stop = min(len(data.mets), start + length)
+        dst_start = src_start - start
+        mets_day[dst_start : dst_start + (src_stop - src_start)] = data.mets[src_start:src_stop]
+
+    for lo in range(0, total, SIMULATION_CHUNK_SIZE):
+        hi = min(lo + SIMULATION_CHUNK_SIZE, total)
+        if length == 0:
+            curves = state.G[lo:hi, None].copy()
+        else:
+            p_chunk = _slice_parameters(state.parameters, lo, hi)
+            forcing = build_forcing(
+                shifted_meals,
+                shifted_doses,
+                length,
+                state.body_weight,
+                state.cyp_factor,
+                mets_day,
+                p_chunk.k_abs_factor,
+                p_chunk.meal_factor,
+                before_start_min=state.before_start_min + start,
+                kidney_factor=state.kidney_factor,
+            )
+            curves = integrate(state.G[lo:hi], state.X[lo:hi], state.I[lo:hi], p_chunk, forcing).G
+        noisy = add_noise(curves, rng)
+        daily_mins[lo:hi] = noisy[:, offsets].min(axis=1)
+
+    p10, p90 = np.percentile(daily_mins, [10, 90])
+    return float(p10), float(p90)
+
+
 def simulate_twin_day(
     simulator,
     data: PatientData,
@@ -374,10 +564,19 @@ def _evaluate_person(job: tuple[str, list[PatientData], dict[str, float], int]) 
         held_out = calendar_days(data, held_out=True)
         if not held_out:
             continue
-        simulator = twin_simulator(data)
-        param_draws = sample_parameters(fit.fitted_names, fit.log_mean, fit.log_cov, draws, rng)
+        profile = profile_from_fit(data, fit)
+        starts = [int(m_day[0]) for _, m_day, _ in held_out]
+        states = _filtered_day_states(profile, data, starts, draws, _person_seed(data.patient_id))
         for day_date, m_day, v_day in held_out:
-            twin_p10, twin_p90 = simulate_twin_day(simulator, data, m_day, v_day, param_draws, rng)
+            twin_p10, twin_p90 = simulate_filtered_twin_day(
+                data,
+                fit,
+                m_day,
+                v_day,
+                draws,
+                rng,
+                state=states[int(m_day[0])],
+            )
             arx_p10, arx_p90 = simulate_arx_day(arx, data, m_day, v_day, draws, rng)
             rows.append(
                 {
@@ -569,10 +768,13 @@ def write_markdown(summary: dict, path: Path) -> None:
         f"{summary['people']} people; minimum required: {summary['minimum_days']} days from "
         f"{summary['minimum_people']} people).",
         "",
-        "Each held-out day was simulated from the measured CGM reading at its first reading, "
-        "using the day's recorded meals and doses as a fasting plan would provide them, with "
+        "Each held-out day started from a filtered twin state at its first CGM reading using "
+        "only earlier readings and inputs, and was simulated forward with the day's recorded meals "
+        "and doses as a fasting plan would provide them, with "
         f"{summary.get('draws', DEFAULT_DRAWS)} parameter and noise draws per day. Population "
-        "priors were refitted inside each person-grouped fold using only training-fold twins.",
+        "priors were refitted inside each person-grouped fold by fitting the training-fold "
+        "patients from the starting centres of model.FITTED, so no test-fold information enters "
+        "the priors.",
         "",
         "| Measure | Value | 95% confidence interval |",
         "|---|---|---|",
@@ -599,15 +801,25 @@ def write_markdown(summary: dict, path: Path) -> None:
     path.write_text("\n".join(lines), encoding="utf-8")
 
 
+G1_NOTE = (
+    "Exploratory analysis on open data (ShanghaiT2DM and CGMacros); the team has already "
+    "analysed these datasets. Each held-out day starts from a filtered twin state at its first "
+    "CGM reading using only earlier readings and inputs, and is simulated forward with the day's "
+    "recorded meals and doses, as a fasting plan would provide them. For each person-grouped "
+    "fold, the training-fold patients are refitted from the starting centres of model.FITTED, "
+    "and their median parameters set that fold's prior centres, so no test-fold information "
+    "enters the priors."
+)
+
+
 def run(workers: int = 6, draws: int = DEFAULT_DRAWS, write: bool = True) -> dict:
     """Run the exploratory G1 evaluation on the open datasets and optionally write reports."""
     if draws < 1000:
         raise ValueError("G1 requires at least 1,000 draws per day.")
     datas = load_all()
     refuse_restricted_export((d.source for d in datas), "the exploratory G1 evaluation")
-    first_round_twins = load_twins()
 
-    centres_by_fold = {f: fold_prior_centres(first_round_twins, f) for f in range(FOLDS)}
+    centres_by_fold = refit_fold_priors(datas, workers=workers)
     by_person: dict[str, list[PatientData]] = {}
     for data in datas:
         by_person.setdefault(person_of(data.patient_id), []).append(data)
@@ -629,13 +841,7 @@ def run(workers: int = 6, draws: int = DEFAULT_DRAWS, write: bool = True) -> dic
     summary["created_on"] = date.today().isoformat()
     summary["source"] = REAL_OPEN
     summary["draws"] = draws
-    summary["note"] = (
-        "Exploratory analysis on open data (ShanghaiT2DM and CGMacros); the team has already "
-        "analysed these datasets. Each held-out day is simulated from its first CGM reading with "
-        "recorded meals and doses, as a fasting plan would provide them. The fold priors come "
-        "from the saved twins of the training folds, and those twins were fitted with prior "
-        "centres from all patients, so a small amount of test-fold information may remain."
-    )
+    summary["note"] = G1_NOTE
 
     if write:
         out = REPORTS_DIR / "research"

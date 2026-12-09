@@ -40,13 +40,16 @@ def _synthetic_per_person(
                 "l1_detected_cgm_only": l1_comp,
                 "l1_detected_last_reading": max(0, l1_comp - 1),
                 "l1_detected_arx": max(0, l1_comp - 1),
+                "l1_detected_gru": max(0, l1_comp - 1),
                 "l2_events": l2_events,
                 "l2_detected_twin": l2_twin,
                 "l2_detected_cgm_only": l2_comp,
                 "l2_detected_last_reading": max(0, l2_comp - 1),
                 "l2_detected_arx": max(0, l2_comp - 1),
+                "l2_detected_gru": max(0, l2_comp - 1),
                 "parkes_pairs": parkes_pairs,
                 "parkes_zone_a_twin": parkes_twin,
+                "parkes_zone_a_twin_unfiltered": max(0, parkes_twin - 1),
                 "parkes_zone_a_arx": parkes_comp,
                 "parkes_zone_a_last_reading": max(0, parkes_comp - 1),
             }
@@ -280,12 +283,14 @@ def test_render_report_markdown_includes_required_sections():
             "cgm_only": {"estimate": 0.21, "ci_95": [0.16, 0.27]},
             "last_reading": {"estimate": 0.18, "ci_95": [0.13, 0.24]},
             "arx": {"estimate": 0.19, "ci_95": [0.14, 0.25]},
+            "gru": {"estimate": 0.20, "ci_95": [0.15, 0.26]},
         },
         "level2": {
             "twin": {"estimate": 0.05, "ci_95": [0.02, 0.09]},
             "cgm_only": {"estimate": 0.04, "ci_95": [0.01, 0.08]},
             "last_reading": {"estimate": 0.03, "ci_95": [0.01, 0.06]},
             "arx": {"estimate": 0.03, "ci_95": [0.01, 0.06]},
+            "gru": {"estimate": 0.04, "ci_95": [0.01, 0.08]},
         },
     }
     md = render_report_markdown({"result": result, "auprc": auprc, "created_on": "2026-12-08"})
@@ -295,3 +300,185 @@ def test_render_report_markdown_includes_required_sections():
     assert "recurrent neural network" in lower
     assert "54 mg/dl" in lower
     assert "descriptive" in lower
+    assert "twin without the state filter (version 3.1)" in lower
+    assert "missing comparator" not in lower
+    assert "requires a new dependency" not in lower
+
+
+def test_g2_parkes_twin_arm_uses_filtered_start():
+    from rozmarra.research.g2 import filtered_parkes_forecast, profile_from_twin
+    from rozmarra.twin import model
+    from rozmarra.twin.state_filter import filtered_start, forecast_from_filter
+
+    minutes = 1500
+    cgm_minutes = np.arange(0, minutes, 15, dtype=int)
+    cgm_values = 125.0 + 15.0 * np.sin(2 * np.pi * cgm_minutes / 720.0)
+    data = PatientData(
+        patient_id="SH-2098-0",
+        dataset="ShanghaiT2DM",
+        start=pd.Timestamp("2026-01-01 00:00:00"),
+        minutes=minutes,
+        cgm_minute=cgm_minutes,
+        cgm_value=cgm_values,
+        interval_min=15,
+        meals=[Meal(300.0, 50.0, FoodCategory.MIXED), Meal(900.0, 45.0, FoodCategory.MIXED)],
+        doses=[Dose(280.0, "regular_insulin", 6.0)],
+        mets=np.ones(minutes),
+        body_weight=70.0,
+        I_b=10.0,
+        egfr=90.0,
+        cr_factor=1.0,
+        fasting_glucose=120.0,
+        split_minute=720,
+    )
+    twin = {
+        "patient_id": data.patient_id,
+        "G_b": 120.0,
+        "I_b": 10.0,
+        "body_weight": 70.0,
+        "egfr": 90.0,
+        "cr_factor": 1.0,
+        "fitted_names": list(model.FITTED_NAMES),
+        "fitted": dict(model.CENTRES),
+        "log_mean": [float(np.log(model.CENTRES[n])) for n in model.FITTED_NAMES],
+        "log_cov": np.diag([0.05**2] * len(model.FITTED_NAMES)).tolist(),
+    }
+    starts = np.array([960, 1080], dtype=int)
+    preds = filtered_parkes_forecast(data, twin, starts, seed=2026)
+
+    profile = profile_from_twin(data, twin)
+    expected = np.array(
+        [
+            forecast_from_filter(
+                filtered_start(
+                    profile,
+                    data.cgm_minute,
+                    data.cgm_value,
+                    data.meals,
+                    data.doses,
+                    start_minute=int(s),
+                    mets=data.mets,
+                    seed=2026,
+                ),
+                60,
+                include_noise=False,
+            ).p50[60]
+            for s in starts
+        ]
+    )
+    np.testing.assert_allclose(preds, expected)
+
+    # Past readings (> 60 min earlier) alter the filtered state and therefore the Parkes forecast,
+    # whereas readings strictly after the forecast start never affect it.
+    future_data = PatientData(
+        **{
+            **data.__dict__,
+            "cgm_value": np.where(data.cgm_minute > 960, 320.0, data.cgm_value),
+        }
+    )
+    preds_future = filtered_parkes_forecast(
+        future_data, twin, np.array([960], dtype=int), seed=2026
+    )
+    assert preds_future[0] == pytest.approx(preds[0])
+
+
+def test_gru_missing_torch_raises_clear_message(monkeypatch):
+    import builtins
+    import sys
+
+    real_import = builtins.__import__
+
+    def blocked_torch(name, *args, **kwargs):
+        if name == "torch" or name.startswith("torch."):
+            raise ImportError("No module named 'torch'")
+        return real_import(name, *args, **kwargs)
+
+    monkeypatch.setitem(sys.modules, "torch", None)
+    monkeypatch.setattr(builtins, "__import__", blocked_torch)
+
+    from rozmarra.research import gru
+
+    with pytest.raises(
+        RuntimeError,
+        match=(
+            r"The GRU comparator needs the optional research extra\. "
+            r"Please run uv sync --extra research\."
+        ),
+    ):
+        gru.fit_gru(
+            np.zeros((4, 9, 5), dtype=np.float32), np.array([0, 1, 0, 1]), pd.Series(["P1"] * 4)
+        )
+
+
+def test_gru_sees_no_value_after_time_point():
+    pytest.importorskip("torch")
+    from rozmarra.research.gru import build_patient_sequences, fit_gru, predict_gru
+
+    cgm_minutes = np.arange(0, 600, 15, dtype=int)
+    cgm_values = 130.0 - 0.1 * cgm_minutes
+    meals = [Meal(180.0, 45.0, FoodCategory.MIXED)]
+    doses = [Dose(150.0, "regular_insulin", 8.0), Dose(120.0, "metformin", 500.0)]
+
+    def make_patient(values: np.ndarray, m_list: list[Meal], d_list: list[Dose]) -> PatientData:
+        return PatientData(
+            patient_id="P-GRU",
+            dataset="ShanghaiT2DM",
+            start=pd.Timestamp("2026-01-01 00:00:00"),
+            minutes=600,
+            cgm_minute=cgm_minutes,
+            cgm_value=values,
+            interval_min=15,
+            meals=m_list,
+            doses=d_list,
+            mets=np.ones(600),
+            body_weight=70.0,
+            I_b=10.0,
+            egfr=90.0,
+            cr_factor=1.0,
+            fasting_glucose=110.0,
+            split_minute=400,
+        )
+
+    query = np.array([300.0])
+    base_patient = make_patient(cgm_values, meals, doses)
+    seq_base = build_patient_sequences(base_patient, query)
+
+    # Mutate CGM, meals and insulin doses strictly after minute 300.
+    future_cgm = cgm_values.copy()
+    future_cgm[cgm_minutes > 300] = 45.0
+    future_meals = meals + [Meal(305.0, 120.0, FoodCategory.FAST_ABSORBING)]
+    future_doses = doses + [Dose(305.0, "insulin_aspart", 25.0)]
+    future_patient = make_patient(future_cgm, future_meals, future_doses)
+    seq_future = build_patient_sequences(future_patient, query)
+
+    np.testing.assert_array_equal(seq_base, seq_future)
+
+    rng = np.random.default_rng(17)
+    n_train = 80
+    train_seq = rng.normal(0.0, 1.0, size=(n_train, *seq_base.shape[1:])).astype(np.float32)
+    train_y = (rng.uniform(size=n_train) > 0.7).astype(int)
+    pids = pd.Series([f"P-{i % 5}" for i in range(n_train)])
+    trained = fit_gru(train_seq, train_y, pids, seed=2026)
+
+    pred_base = predict_gru(trained, seq_base)
+    pred_future = predict_gru(trained, seq_future)
+    np.testing.assert_array_equal(pred_base, pred_future)
+
+
+def test_gru_result_is_reproducible_with_a_seed():
+    pytest.importorskip("torch")
+    from rozmarra.research.gru import fit_gru, predict_gru
+
+    rng = np.random.default_rng(42)
+    x_train = rng.normal(0.0, 1.0, size=(120, 9, 5)).astype(np.float32)
+    y_train = (x_train[:, -1, 0] < -0.5).astype(int)
+    pids = pd.Series([f"P-{i % 6}" for i in range(120)])
+    x_test = rng.normal(0.0, 1.0, size=(20, 9, 5)).astype(np.float32)
+
+    m1 = fit_gru(x_train, y_train, pids, seed=2026)
+    m2 = fit_gru(x_train, y_train, pids, seed=2026)
+    p1 = predict_gru(m1, x_test)
+    p2 = predict_gru(m2, x_test)
+
+    np.testing.assert_allclose(p1, p2)
+    assert np.all((p1 >= 0.0) & (p1 <= 1.0))
