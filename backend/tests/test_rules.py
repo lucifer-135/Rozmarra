@@ -13,7 +13,37 @@ def test_caution_for_sglt2_inhibitor_in_a_long_fast_without_water():
     )
     assert caution is not None
     assert caution.code == "C1"
+    assert caution.message_code == "C1"
+    assert caution.message_params == {"fast_hours": 15.3}
     assert caution.reasons == ("The patient takes dapagliflozin, an SGLT2 inhibitor.",)
+    assert len(caution.reason_items) == 1
+    assert caution.reason_items[0].code == "sglt2_inhibitor"
+    assert caution.reason_items[0].text == caution.reasons[0]
+    assert caution.reason_items[0].params == {
+        "medicine": "dapagliflozin",
+        "display_name": "Dapagliflozin",
+        "display_name_hi": "डैपाग्लिफ़्लोज़िन",
+    }
+
+
+def test_caution_reason_items_include_codes_and_numeric_params():
+    caution = dehydration_caution(
+        water_allowed=False,
+        fast_hours=16.0,
+        medicines=["hydrochlorothiazide"],
+        egfr=48,
+        age=71,
+    )
+    assert caution is not None
+    by_code = {item.code: item for item in caution.reason_items}
+    assert set(by_code) == {"diuretic", "low_egfr", "age_over_65"}
+    assert by_code["diuretic"].params == {
+        "medicine": "hydrochlorothiazide",
+        "display_name": "Hydrochlorothiazide",
+        "display_name_hi": "हाइड्रोक्लोरोथियाज़ाइड",
+    }
+    assert by_code["low_egfr"].params == {"egfr": 48}
+    assert by_code["age_over_65"].params == {"age": 71}
 
 
 @pytest.mark.parametrize(

@@ -5,7 +5,11 @@
 {% block content %}
 <h1>Your fasting plan for {{ fast_name }} on {{ date }}</h1>
 <p class="patient">{{ patient_name }}, Age {{ age }}</p>
-<p class="note"><strong>Synthetic patient. Not a prescription.</strong></p>
+{% if is_synthetic %}
+<p class="note"><strong>This is a synthetic patient. This plan is not a prescription.</strong></p>
+{% else %}
+<p class="note"><strong>This plan was prepared with a research prototype. It is not a prescription.</strong></p>
+{% endif %}
 
 <div class="rule" role="note">
   <span class="rule-title">The most important rule</span>
@@ -61,8 +65,12 @@
 {% endif %}
 
 <h2>Your doctor</h2>
-<p>If you have any questions about this plan, please contact Dr {{ doctor }}.{% if contact %} The contact details are: {{ contact }}.{% endif %}</p>
-<p class="approval">Approved by Dr {{ doctor }} on {{ approved_on }}</p>
+<p>If you have any questions about this plan, please contact {{ doctor }}.{% if contact %} The contact details are: {{ contact }}.{% endif %}</p>
+<p class="approval">This plan was approved by {{ doctor }} on {{ approved_on }}.</p>
 
+{% if is_synthetic %}
 <p class="note">Rozmarra, a research prototype, produced this plan for a synthetic patient. The plan does not replace the advice of your doctor.</p>
+{% else %}
+<p class="note">Rozmarra, a research prototype, produced this plan. The plan does not replace the advice of your doctor.</p>
+{% endif %}
 {% endblock %}

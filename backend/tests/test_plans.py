@@ -4,7 +4,7 @@ import pytest
 
 from rozmarra.ehr.demo_patients import DEMO_FASTS, DEMO_PATIENTS
 from rozmarra.fasting.templates import build_plan
-from rozmarra.formatting import hindi_date, hindi_time, patient_time
+from rozmarra.formatting import doctor_name_with_title, hindi_date, hindi_time, patient_time
 from rozmarra.plans.checks import check_times
 from rozmarra.plans.render import plan_context, render_message, render_plan
 
@@ -91,16 +91,21 @@ def test_no_check_wakes_the_patient_at_night():
 def test_both_templates_render_without_missing_values(patient_id, language):
     plan = _plan(patient_id)
     html = render_plan(RECORDS[patient_id], plan, language)
-    assert "Dr Meera Iyer" in html and RECORDS[patient_id].fast_word in html
+    expected_doctor = "Dr Meera Iyer" if language == "en" else "डॉ. Meera Iyer"
+    assert expected_doctor in html and RECORDS[patient_id].fast_word in html
     message = render_message(RECORDS[patient_id], plan, language)
     assert "70 mg/dL" in message and "{{" not in message
     expected_line = (
-        "Synthetic patient. Not a prescription."
+        "This is a synthetic patient. This plan is not a prescription."
         if language == "en"
-        else "कृत्रिम मरीज़। यह दवा की पर्ची नहीं है।"
+        else "यह एक कृत्रिम मरीज़ है। यह योजना दवा की पर्ची नहीं है।"
     )
     assert expected_line in html
     assert expected_line in message
+    if language == "hi":
+        assert "Dr " not in html and "Dr " not in message
+        assert "से शुरू होगा" in html and "पर खत्म होगा" in html
+        assert "पर अपनी शुगर की जाँच करें" in html
 
 
 def test_the_plan_states_the_doctors_medicine_changes():
@@ -118,8 +123,9 @@ def test_the_plan_states_the_doctors_medicine_changes():
     assert "not to take Dapagliflozin 10 mg" in english
     assert "The contact details are: City clinic." in english
     hindi = render_plan(RECORDS["SY-0001"], plan, "hi")
-    assert "ग्लिमेपिराइड 2 mg की जगह 1 mg लें" in hindi
+    assert "पर ग्लिमेपिराइड 2 mg की जगह 1 mg लें" in hindi
     assert "करवा चौथ के व्रत के लिए आपकी योजना" in hindi
+    assert "संपर्क की जानकारी City clinic है।" in hindi
 
 
 def test_the_hindi_plan_uses_the_correct_form_of_roza():
@@ -140,3 +146,88 @@ def test_the_hindi_plan_shows_the_name_in_devanagari():
     plan = _plan("SY-0001")
     assert "सुनीता शर्मा, उम्र" in render_plan(record, plan, "hi")
     assert "Sunita Sharma, Age" in render_plan(record, plan, "en")
+
+
+@pytest.mark.parametrize(
+    ("raw", "language", "expected"),
+    [
+        ("Meera Iyer", "en", "Dr Meera Iyer"),
+        ("Meera Iyer", "hi", "डॉ. Meera Iyer"),
+        ("Dr Meera Iyer", "en", "Dr Meera Iyer"),
+        ("Dr. Meera Iyer", "en", "Dr. Meera Iyer"),
+        ("Dr. Meera Iyer", "hi", "Dr. Meera Iyer"),
+        ("Prof. Verma", "en", "Prof. Verma"),
+        ("Prof. Verma", "hi", "Prof. Verma"),
+        ("डॉ. मीरा अय्यर", "hi", "डॉ. मीरा अय्यर"),
+        ("डॉ. मीरा अय्यर", "en", "डॉ. मीरा अय्यर"),
+        ("डॉ मीरा अय्यर", "hi", "डॉ मीरा अय्यर"),
+        ("Drake Patel", "en", "Dr Drake Patel"),
+        ("डॉली शर्मा", "hi", "डॉ. डॉली शर्मा"),
+    ],
+)
+def test_doctor_name_with_title_avoids_duplicate_titles(raw, language, expected):
+    assert doctor_name_with_title(raw, language) == expected
+
+
+def test_templates_do_not_duplicate_existing_doctor_titles():
+    record = RECORDS["SY-0001"]
+    for name in ("Prof. Verma", "Dr. Ananya Rao", "डॉ. मीरा अय्यर"):
+        plan = _plan("SY-0001", approved_by=name)
+        for lang in ("en", "hi"):
+            html = render_plan(record, plan, lang)
+            msg = render_message(record, plan, lang)
+            assert f"Dr {name}" not in html
+            assert f"डॉ. {name}" not in html
+            assert f"Dr {name}" not in msg
+            assert f"डॉ. {name}" not in msg
+            assert name in html and name in msg
+
+
+def test_plans_use_full_sentences_for_approval_and_hindi_times():
+    record = RECORDS["SY-0001"]
+    plan = _plan("SY-0001")
+    en_html = render_plan(record, plan, "en")
+    en_msg = render_message(record, plan, "en")
+    assert "This plan was approved by Dr Meera Iyer on 13 October 2026." in en_html
+    assert "This plan was approved by Dr Meera Iyer." in en_msg
+
+    hi_html = render_plan(record, plan, "hi")
+    hi_msg = render_message(record, plan, "hi")
+    assert "यह योजना डॉ. Meera Iyer द्वारा 13 अक्टूबर 2026 को मंज़ूर की गई है।" in hi_html
+    assert "यह योजना डॉ. Meera Iyer द्वारा मंज़ूर की गई है।" in hi_msg
+    assert "बजे से शुरू होगा" in hi_msg
+    assert "बजे पर खत्म होगा" in hi_msg
+    assert "पर अपनी शुगर की जाँच करें" in hi_msg
+
+
+def test_local_patient_plans_do_not_say_synthetic():
+    record = RECORDS["SY-0001"].model_copy(update={"patient_id": "LP-0001"})
+    plan = _plan("SY-0001").model_copy(update={"patient_id": "LP-0001"})
+    assert plan_context(record, plan, "en")["is_synthetic"] is False
+
+    en_html = render_plan(record, plan, "en")
+    en_msg = render_message(record, plan, "en")
+    expected_en = "This plan was prepared with a research prototype. It is not a prescription."
+    assert expected_en in en_html
+    assert expected_en in en_msg
+    assert "synthetic" not in en_html.lower()
+    assert "synthetic" not in en_msg.lower()
+
+    hi_html = render_plan(record, plan, "hi")
+    hi_msg = render_message(record, plan, "hi")
+    expected_hi = "यह योजना एक शोध प्रोटोटाइप से तैयार की गई है। यह दवा की पर्ची नहीं है।"
+    assert expected_hi in hi_html
+    assert expected_hi in hi_msg
+    assert "कृत्रिम" not in hi_html
+    assert "कृत्रिम" not in hi_msg
+
+
+def test_hindi_plan_uses_hindi_grams_and_patients_own_fast_word_in_title():
+    hi_sunita = render_plan(RECORDS["SY-0001"], _plan("SY-0001"), "hi")
+    assert "ग्राम कार्बोहाइड्रेट" in hi_sunita
+    assert " g कार्बोहाइड्रेट" not in hi_sunita
+    assert f"<title>{RECORDS['SY-0001'].full_name_hi} की व्रत योजना</title>" in hi_sunita
+
+    hi_abdul = render_plan(RECORDS["SY-0003"], _plan("SY-0003"), "hi")
+    assert f"<title>{RECORDS['SY-0003'].full_name_hi} की रोज़ा योजना</title>" in hi_abdul
+    assert "उपवास योजना" not in hi_abdul

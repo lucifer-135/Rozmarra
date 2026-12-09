@@ -46,6 +46,82 @@ def _as_draft(plan: FastingPlan) -> FastingPlan:
     )
 
 
+def ensure_plans_table(connection: sqlite3.Connection) -> None:
+    connection.execute(
+        "CREATE TABLE IF NOT EXISTS plans (patient_id TEXT, plan_id TEXT, "
+        "plan TEXT, status TEXT, saved_at TEXT, PRIMARY KEY (patient_id, plan_id))"
+    )
+
+
+def write_plan_row(
+    connection: sqlite3.Connection, patient_id: str, plan_id: str, plan: FastingPlan
+) -> None:
+    connection.execute(
+        "INSERT OR REPLACE INTO plans VALUES (?, ?, ?, ?, ?)",
+        (
+            patient_id,
+            plan_id,
+            plan.model_dump_json(),
+            plan.status.value,
+            datetime.now().isoformat(timespec="seconds"),
+        ),
+    )
+
+
+def read_plans_for(connection: sqlite3.Connection, patient_id: str) -> dict[str, FastingPlan]:
+    rows = connection.execute(
+        "SELECT plan_id, plan FROM plans WHERE patient_id = ? ORDER BY plan_id", (patient_id,)
+    ).fetchall()
+    return {plan_id: FastingPlan.model_validate_json(plan) for plan_id, plan in rows}
+
+
+def save_draft_in(
+    connection: sqlite3.Connection, patient_id: str, plan_id: str, plan: FastingPlan
+) -> FastingPlan:
+    saved = read_plans_for(connection, patient_id).get(plan_id)
+    if (
+        saved is not None
+        and saved.status is PlanStatus.APPROVED
+        and _content(saved) == _content(plan)
+    ):
+        return saved
+    draft = _as_draft(plan)
+    write_plan_row(connection, patient_id, plan_id, draft)
+    return draft
+
+
+def approve_in(
+    connection: sqlite3.Connection,
+    patient_id: str,
+    plan_id: str,
+    plan: FastingPlan,
+    doctor: str,
+    contact: str = "",
+) -> FastingPlan:
+    approved = plan.model_copy(
+        update={
+            "status": PlanStatus.APPROVED,
+            "approved_by": doctor,
+            "approved_on": date.today(),
+            "approved_contact": contact.strip() or None,
+        }
+    )
+    # Any earlier approval of another plan for this patient goes back to a draft.
+    for other_id, other in read_plans_for(connection, patient_id).items():
+        if other_id != plan_id and other.status is PlanStatus.APPROVED:
+            write_plan_row(connection, patient_id, other_id, _as_draft(other))
+    write_plan_row(connection, patient_id, plan_id, approved)
+    return approved
+
+
+def plan_status_for(plans: dict[str, FastingPlan]) -> str:
+    """The plan status for the patient list: "not_started", "draft" or "approved"."""
+    values = plans.values()
+    if any(p.status is PlanStatus.APPROVED for p in values):
+        return "approved"
+    return "draft" if values else "not_started"
+
+
 class DemoStore:
     def __init__(self, demo_dir: Path = DEMO_DIR, models_dir: Path = MODELS_DIR):
         self.demo_dir = demo_dir
@@ -167,68 +243,25 @@ class DemoStore:
         try:
             with connection:
                 if not self._approvals_ready:
-                    connection.execute(
-                        "CREATE TABLE IF NOT EXISTS plans (patient_id TEXT, plan_id TEXT, "
-                        "plan TEXT, status TEXT, saved_at TEXT, PRIMARY KEY (patient_id, plan_id))"
-                    )
+                    ensure_plans_table(connection)
                     self._approvals_ready = True
                 yield connection
         finally:
             connection.close()
 
-    def _save(self, connection, patient_id: str, plan_id: str, plan: FastingPlan) -> None:
-        connection.execute(
-            "INSERT OR REPLACE INTO plans VALUES (?, ?, ?, ?, ?)",
-            (
-                patient_id,
-                plan_id,
-                plan.model_dump_json(),
-                plan.status.value,
-                datetime.now().isoformat(timespec="seconds"),
-            ),
-        )
-
     def save_draft(self, patient_id: str, plan_id: str, plan: FastingPlan) -> FastingPlan:
-        saved = self.saved_plan(patient_id, plan_id)
-        if (
-            saved is not None
-            and saved.status is PlanStatus.APPROVED
-            and _content(saved) == _content(plan)
-        ):
-            return saved
-        draft = _as_draft(plan)
         with self._connect() as connection:
-            self._save(connection, patient_id, plan_id, draft)
-        return draft
+            return save_draft_in(connection, patient_id, plan_id, plan)
 
     def approve(
         self, patient_id: str, plan_id: str, plan: FastingPlan, doctor: str, contact: str = ""
     ) -> FastingPlan:
-        approved = plan.model_copy(
-            update={
-                "status": PlanStatus.APPROVED,
-                "approved_by": doctor,
-                "approved_on": date.today(),
-                "approved_contact": contact.strip() or None,
-            }
-        )
         with self._connect() as connection:
-            # Any earlier approval of another plan for this patient goes back to a draft.
-            for other_id, other in self._saved(connection, patient_id).items():
-                if other_id != plan_id and other.status is PlanStatus.APPROVED:
-                    self._save(connection, patient_id, other_id, _as_draft(other))
-            self._save(connection, patient_id, plan_id, approved)
-        return approved
-
-    def _saved(self, connection, patient_id: str) -> dict[str, FastingPlan]:
-        rows = connection.execute(
-            "SELECT plan_id, plan FROM plans WHERE patient_id = ? ORDER BY plan_id", (patient_id,)
-        ).fetchall()
-        return {plan_id: FastingPlan.model_validate_json(plan) for plan_id, plan in rows}
+            return approve_in(connection, patient_id, plan_id, plan, doctor, contact)
 
     def saved_plans(self, patient_id: str) -> dict[str, FastingPlan]:
         with self._connect() as connection:
-            return self._saved(connection, patient_id)
+            return read_plans_for(connection, patient_id)
 
     def saved_plan(self, patient_id: str, plan_id: str) -> FastingPlan | None:
         return self.saved_plans(patient_id).get(plan_id)
@@ -244,10 +277,7 @@ class DemoStore:
 
     def plan_status(self, patient_id: str) -> str:
         """The plan status for the patient list: "not_started", "draft" or "approved"."""
-        plans = self.saved_plans(patient_id).values()
-        if any(p.status is PlanStatus.APPROVED for p in plans):
-            return "approved"
-        return "draft" if plans else "not_started"
+        return plan_status_for(self.saved_plans(patient_id))
 
 
 STORE = DemoStore()

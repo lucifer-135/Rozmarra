@@ -7,21 +7,31 @@ import math
 import re
 from datetime import date, datetime
 
-from fastapi import APIRouter, HTTPException, Path, Query
+from fastapi import APIRouter, HTTPException, Path, Query, Response
 from fastapi.responses import HTMLResponse, PlainTextResponse
 from pydantic import BaseModel, Field
 
 from rozmarra.api import services
+from rozmarra.api.local_store import LOCAL_STORE
+from rozmarra.api.patient_form import (
+    build_patient_record,
+    patient_form_options,
+    patient_input_from_record,
+)
+from rozmarra.api.schemas import PatientInput
 from rozmarra.api.store import STORE
+from rozmarra.config import release_mode
 from rozmarra.fasting.activities import ACTIVITY_PRESETS
 from rozmarra.fasting.meals import FOOD_CATEGORY_LABELS
 from rozmarra.fasting.plan import FastingPlan
-from rozmarra.fasting.templates import TEMPLATES, build_plan
-from rozmarra.formatting import long_date
+from rozmarra.fasting.templates import TEMPLATES, build_plan, get_template
+from rozmarra.formatting import doctor_name_with_title, long_date
 from rozmarra.medicines import MEDICINES, NON_DIABETES_CLASSES, get_medicine
 from rozmarra.plans.render import render_message, render_plan
-from rozmarra.risk.idf_dar import NOTE_OTHER_FASTS, calculate
+from rozmarra.risk.idf_dar import calculate
+from rozmarra.risk.rules import dehydration_caution
 from rozmarra.twin.simulate import SulfonylureaDoseComparison, check_comparison
+from rozmarra.twin.virtual_patients import demo_twin
 
 router = APIRouter(tags=["Patients"])
 
@@ -37,11 +47,48 @@ CYP2C9_SENTENCES = {
 PLAN_ID = Path(pattern=r"^[a-z0-9-]{1,20}$", description="For example plan-a or plan-b")
 
 
+def _is_synthetic(patient_id: str) -> bool:
+    return patient_id in STORE.records
+
+
+def _store_for(patient_id: str):
+    return STORE if _is_synthetic(patient_id) else LOCAL_STORE
+
+
 def _record_or_404(patient_id: str):
-    try:
+    if _is_synthetic(patient_id):
         return STORE.record(patient_id)
+    try:
+        return LOCAL_STORE.record(patient_id)
     except KeyError:
         raise HTTPException(status_code=404, detail="The patient is not known.") from None
+
+
+def _require_full_mode() -> None:
+    if release_mode() == "research":
+        raise HTTPException(
+            status_code=404,
+            detail="This feature is not part of the research release.",
+        )
+
+
+def _require_recorded_glucose(patient_id: str) -> None:
+    if not _is_synthetic(patient_id):
+        raise HTTPException(
+            status_code=404,
+            detail=(
+                "This patient has no recorded glucose data. The monitor replay is available "
+                "only for patients with a recorded fasting day."
+            ),
+        )
+
+
+def _forbid_synthetic_edit(patient_id: str) -> None:
+    if _is_synthetic(patient_id) or patient_id.startswith("SY-"):
+        raise HTTPException(
+            status_code=403,
+            detail="Synthetic demonstration patients cannot be changed.",
+        )
 
 
 def _check(*plans: FastingPlan) -> None:
@@ -116,6 +163,14 @@ def plan_options():
     }
 
 
+@router.get(
+    "/patient-form-options",
+    summary="The templates, medicines and labels for adding or editing a patient",
+)
+def form_options():
+    return patient_form_options()
+
+
 @router.get("/patients", summary="List the patients who plan to fast, sorted by risk")
 def patients():
     rows = []
@@ -131,6 +186,7 @@ def patients():
                 "name_hi": record.full_name_hi,
                 "age": record.age_on(fast.date),
                 "source": "synthetic",
+                "has_recorded_glucose": True,
                 "fast": summary["fast"],
                 "template_id": fast.template_id,
                 "fast_date": fast.date.isoformat(),
@@ -142,18 +198,100 @@ def patients():
                 "plan_status": STORE.plan_status(patient_id),
             }
         )
+    for record, fast in LOCAL_STORE.list_patients():
+        patient_id = record.patient_id
+        plan = LOCAL_STORE.default_plan(patient_id)
+        score = calculate(record.idf_dar_inputs(fast.date, plan))
+        caution = dehydration_caution(
+            plan.water_allowed,
+            plan.fast_hours,
+            [m.name for m in record.medicines],
+            record.egfr,
+            record.age_on(fast.date),
+        )
+        forecast = services.default_summary(patient_id)
+        rows.append(
+            {
+                "patient_id": patient_id,
+                "label": record.label_on(fast.date),
+                "name": record.full_name,
+                "name_hi": record.full_name_hi,
+                "age": record.age_on(fast.date),
+                "source": "local",
+                "has_recorded_glucose": False,
+                "fast": get_template(fast.template_id).short_name,
+                "template_id": fast.template_id,
+                "fast_date": fast.date.isoformat(),
+                "fast_date_text": long_date(fast.date),
+                "idf_dar_total": score.total,
+                "idf_dar_category": score.category.value,
+                "chance_of_low_during_fast": forecast["chance_of_low_during_fast"],
+                "dehydration_caution": caution is not None,
+                "plan_status": LOCAL_STORE.plan_status(patient_id),
+            }
+        )
     return sorted(rows, key=lambda r: -r["chance_of_low_during_fast"]["value"])
+
+
+@router.post("/patients", status_code=201, summary="Add a local patient")
+def create_patient(payload: PatientInput):
+    record, fast = build_patient_record(payload)
+    stored = LOCAL_STORE.create(record, fast)
+    return {"patient_id": stored.patient_id}
+
+
+@router.get(
+    "/patients/{patient_id}/record",
+    summary="The stored input of a local patient, for the edit form",
+)
+def patient_record_input(patient_id: str):
+    _forbid_synthetic_edit(patient_id)
+    _record_or_404(patient_id)
+    record, fast = LOCAL_STORE.get(patient_id)
+    return patient_input_from_record(record, fast)
+
+
+@router.put("/patients/{patient_id}", summary="Update a local patient")
+def update_patient(patient_id: str, payload: PatientInput):
+    _forbid_synthetic_edit(patient_id)
+    _record_or_404(patient_id)
+    record, fast = build_patient_record(payload, patient_id=patient_id)
+    LOCAL_STORE.update(patient_id, record, fast)
+    return {"patient_id": patient_id}
+
+
+@router.delete("/patients/{patient_id}", status_code=204, summary="Delete a local patient")
+def delete_patient(patient_id: str):
+    _forbid_synthetic_edit(patient_id)
+    _record_or_404(patient_id)
+    LOCAL_STORE.delete(patient_id)
+    return Response(status_code=204)
 
 
 @router.get("/patients/{patient_id}", summary="The health record summary and the data sources")
 def patient(patient_id: str):
     record = _record_or_404(patient_id)
-    fast = STORE.fast(patient_id)
-    donor = STORE.demo_twins[patient_id]["donor_id"]
+    synthetic = _is_synthetic(patient_id)
+    fast = _store_for(patient_id).fast(patient_id)
+    if synthetic:
+        donor = STORE.demo_twins[patient_id]["donor_id"]
+        data_sources = [
+            "The health record is synthetic and saved as a FHIR R4 Bundle.",
+            f"The twin uses the fitted parameters of the real patient {donor} from open data.",
+            "The glucose and smartwatch history is synthetic.",
+        ]
+    else:
+        donor = demo_twin(record, STORE.fitted_twins, fast.date).donor_id
+        data_sources = [
+            "The health record was entered by the doctor and stored locally.",
+            f"The twin uses the fitted parameters of the real patient {donor} from open data.",
+            "This patient has no recorded glucose or smartwatch history.",
+        ]
     genotype = record.cyp2c9
     return {
         "patient_id": patient_id,
-        "source": "synthetic",
+        "source": record.source,
+        "has_recorded_glucose": synthetic,
         "label": record.label_on(fast.date),
         "name": record.full_name,
         "name_hi": record.full_name_hi,
@@ -207,17 +345,14 @@ def patient(patient_id: str):
             "date_text": long_date(fast.date),
             "note": fast.note,
         },
-        "data_sources": [
-            "The health record is synthetic and saved as a FHIR R4 Bundle.",
-            f"The twin uses the fitted parameters of the real patient {donor} from open data.",
-            "The glucose and smartwatch history is synthetic.",
-        ],
+        "data_sources": data_sources,
     }
 
 
 @router.get("/patients/{patient_id}/timeseries", summary="Glucose and wearable data with events")
 def timeseries(patient_id: str, start: datetime | None = None, end: datetime | None = None):
     _record_or_404(patient_id)
+    _require_recorded_glucose(patient_id)
     days = STORE.fasting_days
     rows = days["timeseries"][days["timeseries"].patient_id == patient_id]
     if start is not None:
@@ -255,33 +390,17 @@ def timeseries(patient_id: str, start: datetime | None = None, end: datetime | N
 @router.get("/patients/{patient_id}/history", summary="A daily summary of the days before the fast")
 def history(patient_id: str, days: int = Query(14, ge=7, le=14)):
     _record_or_404(patient_id)
+    _require_recorded_glucose(patient_id)
     return services.daily_history(patient_id, days)
 
 
 @router.get("/patients/{patient_id}/idf-dar", summary="The IDF-DAR 2021 risk score")
 def idf_dar(patient_id: str):
     record = _record_or_404(patient_id)
-    fast = STORE.fast(patient_id)
-    plan = STORE.default_plan(patient_id)
-    result = calculate(record.idf_dar_inputs(fast.date, plan))
-    return {
-        "patient_id": patient_id,
-        "total": result.total,
-        "category": result.category.value,
-        "range": [result.min_total, result.max_total],
-        "missing": list(result.missing),
-        "items": [
-            {
-                "key": i.key,
-                "label": i.label,
-                "points": i.points,
-                "max_points": i.max_points,
-                "detail": i.detail,
-            }
-            for i in result.items
-        ],
-        "note": None if fast.template_id == "ramadan" else NOTE_OTHER_FASTS,
-    }
+    patient_store = _store_for(patient_id)
+    fast = patient_store.fast(patient_id)
+    plan = patient_store.default_plan(patient_id)
+    return services.idf_dar_score(patient_id, record, fast, plan)
 
 
 PARAMETER_LABELS = {
@@ -296,9 +415,15 @@ PARAMETER_LABELS = {
 
 @router.get("/patients/{patient_id}/twin", summary="The twin parameters and the fit quality")
 def twin(patient_id: str):
-    _record_or_404(patient_id)
-    profile = STORE.profile(patient_id)
-    donor = STORE.donor(patient_id) or {}
+    record = _record_or_404(patient_id)
+    if _is_synthetic(patient_id):
+        profile = STORE.profile(patient_id)
+        donor = STORE.donor(patient_id) or {}
+    else:
+        fast = LOCAL_STORE.fast(patient_id)
+        vt = demo_twin(record, STORE.fitted_twins, fast.date)
+        profile = vt.profile
+        donor = next((t for t in STORE.fitted_twins if t["patient_id"] == vt.donor_id), None) or {}
     metrics = donor.get("metrics", {})
     two_hours = metrics.get("forecast_rmse_mg_dl", {}).get("120", {}).get("twin")
     return {
@@ -343,7 +468,7 @@ def twin(patient_id: str):
 @router.get("/patients/{patient_id}/plans/default", summary="The usual plan (Plan A)")
 def default_plan(patient_id: str):
     _record_or_404(patient_id)
-    return STORE.default_plan(patient_id).model_dump(mode="json")
+    return _store_for(patient_id).default_plan(patient_id).model_dump(mode="json")
 
 
 @router.post("/patients/{patient_id}/plans/from-template", summary="Build a plan from a template")
@@ -361,11 +486,12 @@ def plan_from_template(patient_id: str, request: TemplateRequest):
 @router.get("/patients/{patient_id}/plans", summary="The doctor's saved plans")
 def saved_plans(patient_id: str):
     _record_or_404(patient_id)
+    patient_store = _store_for(patient_id)
     return {
-        "status": STORE.plan_status(patient_id),
+        "status": patient_store.plan_status(patient_id),
         "plans": {
             plan_id: plan.model_dump(mode="json")
-            for plan_id, plan in STORE.saved_plans(patient_id).items()
+            for plan_id, plan in patient_store.saved_plans(patient_id).items()
         },
     }
 
@@ -374,7 +500,7 @@ def saved_plans(patient_id: str):
 def save_plan(patient_id: str, plan: FastingPlan, plan_id: str = PLAN_ID):
     _record_or_404(patient_id)
     _check(plan)
-    return STORE.save_draft(patient_id, plan_id, plan).model_dump(mode="json")
+    return _store_for(patient_id).save_draft(patient_id, plan_id, plan).model_dump(mode="json")
 
 
 @router.post("/patients/{patient_id}/simulate", summary="Simulate one fasting plan")
@@ -400,27 +526,43 @@ def compare(patient_id: str, plans: ComparePlans):
 
 @router.get("/patients/{patient_id}/replay", summary="Replay the recorded fasting day")
 def replay(patient_id: str, at: datetime | None = Query(None)):
+    _require_full_mode()
     _record_or_404(patient_id)
+    _require_recorded_glucose(patient_id)
     monitor = services.replay(patient_id)
     return monitor.overview() if at is None else monitor.at(at)
 
 
 @router.post("/patients/{patient_id}/plans/{plan_id}/approve", summary="Approve a plan")
 def approve(patient_id: str, approval: Approval, plan_id: str = PLAN_ID):
-    if not patient_id.startswith("SY-") or not approval.plan.patient_id.startswith("SY-"):
+    _require_full_mode()
+    allowed_prefixes = ("SY-", "LP-")
+    if (
+        not patient_id.startswith(allowed_prefixes)
+        or not approval.plan.patient_id.startswith(allowed_prefixes)
+        or approval.plan.patient_id != patient_id
+    ):
         raise HTTPException(
             status_code=422,
-            detail="Rozmarra can only approve plans for synthetic patients (SY-).",
+            detail=(
+                "Rozmarra can only approve plans for synthetic (SY-) or local (LP-) patients, "
+                "and the plan must match the patient."
+            ),
         )
     _record_or_404(patient_id)
     doctor = _doctor_name(approval.doctor_name)
     if not doctor:
         raise HTTPException(status_code=422, detail="Please enter the name of the doctor.")
     _check(approval.plan)
-    plan = STORE.approve(patient_id, plan_id, approval.plan, doctor, approval.doctor_contact)
+    plan = _store_for(patient_id).approve(
+        patient_id, plan_id, approval.plan, doctor, approval.doctor_contact
+    )
     return {
         "plan": plan.model_dump(mode="json"),
-        "approval_text": f"Approved by Dr {plan.approved_by} on {long_date(plan.approved_on)}",
+        "approval_text": (
+            f"Approved by {doctor_name_with_title(plan.approved_by)} "
+            f"on {long_date(plan.approved_on)}"
+        ),
     }
 
 
@@ -435,8 +577,10 @@ def document(
     lang: str = Query("en", pattern="^(en|hi)$"),
     format: str = Query("html", pattern="^(html|text)$"),
 ):
+    if format == "text":
+        _require_full_mode()
     record = _record_or_404(patient_id)
-    plan = STORE.approved_plan(patient_id, plan_id)
+    plan = _store_for(patient_id).approved_plan(patient_id, plan_id)
     if plan is None:
         raise HTTPException(
             status_code=409,

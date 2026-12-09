@@ -22,7 +22,7 @@ scores 1 point; and 16 or more fasting hours scores 1 point.
 from __future__ import annotations
 
 from collections.abc import Callable, Iterable
-from dataclasses import dataclass, fields
+from dataclasses import dataclass, field, fields
 from enum import StrEnum
 
 from rozmarra.medicines import MedicineClass, get_medicine
@@ -126,10 +126,20 @@ class ItemScore:
     points: float | None  # None means that the information is missing.
     max_points: float
     detail: str
+    code: str = ""
+    params: dict[str, float | int | str] = field(default_factory=dict)
 
     @property
     def is_missing(self) -> bool:
         return self.points is None
+
+
+@dataclass(frozen=True)
+class _ScoredItem:
+    points: float
+    detail: str
+    code: str
+    params: dict[str, float | int | str] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)
@@ -221,18 +231,19 @@ def treatments_from_medicines(medicines: Iterable[tuple[str, int]]) -> tuple[Tre
     return tuple(result) if result else (Treatment.OTHER,)
 
 
-# Each scorer returns the points and a short description, or None when information is missing.
-Scorer = Callable[[IdfDarInputs], tuple[float, str] | None]
+# Each scorer returns the points, description, code and params, or None when missing.
+Scorer = Callable[[IdfDarInputs], _ScoredItem | None]
 
 
-def _choice(value, table: dict, labels: dict) -> tuple[float, str] | None:
+def _choice(key: str, value: StrEnum | None, table: dict, labels: dict) -> _ScoredItem | None:
     if value is None:
         return None
-    return table[value], labels[value]
+    return _ScoredItem(table[value], labels[value], f"{key}.{value.value}")
 
 
 def _diabetes_type(x: IdfDarInputs):
     return _choice(
+        "diabetes_type",
         x.diabetes_type,
         {DiabetesType.TYPE_1: 1.0, DiabetesType.TYPE_2: 0.0},
         {DiabetesType.TYPE_1: "Type 1 Diabetes", DiabetesType.TYPE_2: "Type 2 Diabetes"},
@@ -244,12 +255,23 @@ def _years(x: IdfDarInputs):
         return None
     years = x.years_with_diabetes
     if years >= 10:
-        return 1.0, f"{years:g} years with diabetes (10 years or more)"
-    return 0.0, f"{years:g} years with diabetes (fewer than 10 years)"
+        return _ScoredItem(
+            1.0,
+            f"{years:g} years with diabetes (10 years or more)",
+            "years_with_diabetes.ten_or_more",
+            {"years": years},
+        )
+    return _ScoredItem(
+        0.0,
+        f"{years:g} years with diabetes (fewer than 10 years)",
+        "years_with_diabetes.fewer_than_10",
+        {"years": years},
+    )
 
 
 def _hypoglycaemia(x: IdfDarInputs):
     return _choice(
+        "hypoglycaemia",
         x.hypoglycaemia,
         {
             Hypoglycaemia.UNAWARE: 6.5,
@@ -273,10 +295,19 @@ def _hba1c(x: IdfDarInputs):
         return None
     value = x.hba1c_percent
     if value > 9.0:
-        return 2.0, f"HbA1c {value:g}% (above 9%)"
+        return _ScoredItem(
+            2.0, f"HbA1c {value:g}% (above 9%)", "hba1c_percent.above_9", {"value": value}
+        )
     if value >= 7.5:
-        return 1.0, f"HbA1c {value:g}% (from 7.5% to 9%)"
-    return 0.0, f"HbA1c {value:g}% (below 7.5%)"
+        return _ScoredItem(
+            1.0,
+            f"HbA1c {value:g}% (from 7.5% to 9%)",
+            "hba1c_percent.from_7_5_to_9",
+            {"value": value},
+        )
+    return _ScoredItem(
+        0.0, f"HbA1c {value:g}% (below 7.5%)", "hba1c_percent.below_7_5", {"value": value}
+    )
 
 
 def _treatment(x: IdfDarInputs):
@@ -284,11 +315,12 @@ def _treatment(x: IdfDarInputs):
         return None
     treatments = x.treatments or (Treatment.OTHER,)
     top = max(treatments, key=lambda t: TREATMENT_POINTS[t])
-    return TREATMENT_POINTS[top], TREATMENT_LABELS[top]
+    return _ScoredItem(TREATMENT_POINTS[top], TREATMENT_LABELS[top], f"treatments.{top.value}")
 
 
 def _self_monitoring(x: IdfDarInputs):
     return _choice(
+        "self_monitoring",
         x.self_monitoring,
         {
             SelfMonitoring.NEEDED_NOT_DONE: 2.0,
@@ -305,6 +337,7 @@ def _self_monitoring(x: IdfDarInputs):
 
 def _acute(x: IdfDarInputs):
     return _choice(
+        "acute_complications",
         x.acute_complications,
         {
             AcuteComplications.LAST_3_MONTHS: 3.0,
@@ -323,6 +356,7 @@ def _acute(x: IdfDarInputs):
 
 def _macrovascular(x: IdfDarInputs):
     return _choice(
+        "macrovascular",
         x.macrovascular,
         {Macrovascular.UNSTABLE: 6.5, Macrovascular.STABLE: 2.0, Macrovascular.NONE: 0.0},
         {
@@ -339,16 +373,25 @@ def _egfr(x: IdfDarInputs):
     value = x.egfr
     unit = "mL/min/1.73 m²"
     if value < 30:
-        return 6.5, f"eGFR {value:g} {unit} (below 30)"
+        return _ScoredItem(
+            6.5, f"eGFR {value:g} {unit} (below 30)", "egfr.below_30", {"value": value}
+        )
     if value < 45:
-        return 4.0, f"eGFR {value:g} {unit} (from 30 to 44)"
+        return _ScoredItem(
+            4.0, f"eGFR {value:g} {unit} (from 30 to 44)", "egfr.from_30_to_44", {"value": value}
+        )
     if value < 60:
-        return 2.0, f"eGFR {value:g} {unit} (from 45 to 59)"
-    return 0.0, f"eGFR {value:g} {unit} (60 or above)"
+        return _ScoredItem(
+            2.0, f"eGFR {value:g} {unit} (from 45 to 59)", "egfr.from_45_to_59", {"value": value}
+        )
+    return _ScoredItem(
+        0.0, f"eGFR {value:g} {unit} (60 or above)", "egfr.60_or_above", {"value": value}
+    )
 
 
 def _pregnancy(x: IdfDarInputs):
     return _choice(
+        "pregnancy",
         x.pregnancy,
         {
             Pregnancy.NOT_WITHIN_TARGETS: 6.5,
@@ -365,6 +408,7 @@ def _pregnancy(x: IdfDarInputs):
 
 def _frailty(x: IdfDarInputs):
     return _choice(
+        "frailty",
         x.frailty,
         {
             Frailty.IMPAIRED_COGNITION_OR_FRAILTY: 6.5,
@@ -381,6 +425,7 @@ def _frailty(x: IdfDarInputs):
 
 def _labour(x: IdfDarInputs):
     return _choice(
+        "physical_labour",
         x.physical_labour,
         {PhysicalLabour.HIGH: 4.0, PhysicalLabour.MODERATE: 2.0, PhysicalLabour.NONE: 0.0},
         {
@@ -393,6 +438,7 @@ def _labour(x: IdfDarInputs):
 
 def _previous_fasting(x: IdfDarInputs):
     return _choice(
+        "previous_fasting",
         x.previous_fasting,
         {FastingExperience.NEGATIVE: 1.0, FastingExperience.NEUTRAL_OR_POSITIVE: 0.0},
         {
@@ -408,9 +454,20 @@ def _fasting_hours(x: IdfDarInputs):
     if x.fasting_hours is None:
         return None
     hours = x.fasting_hours
+    rounded = round(hours, 1)
     if hours >= 16:
-        return 1.0, f"{hours:.1f} fasting hours (16 hours or more)"
-    return 0.0, f"{hours:.1f} fasting hours (fewer than 16 hours)"
+        return _ScoredItem(
+            1.0,
+            f"{hours:.1f} fasting hours (16 hours or more)",
+            "fasting_hours.16_or_more",
+            {"hours": rounded},
+        )
+    return _ScoredItem(
+        0.0,
+        f"{hours:.1f} fasting hours (fewer than 16 hours)",
+        "fasting_hours.fewer_than_16",
+        {"hours": rounded},
+    )
 
 
 # The items in the order of the guideline table: key, label, maximum points, scorer.
@@ -440,10 +497,19 @@ def calculate(inputs: IdfDarInputs) -> IdfDarResult:
     for key, label, max_points, scorer in ITEMS:
         scored = scorer(inputs)
         if scored is None:
-            items.append(ItemScore(key, label, None, max_points, MISSING))
+            items.append(ItemScore(key, label, None, max_points, MISSING, "missing"))
         else:
-            points, detail = scored
-            items.append(ItemScore(key, label, points, max_points, detail))
+            items.append(
+                ItemScore(
+                    key,
+                    label,
+                    scored.points,
+                    max_points,
+                    scored.detail,
+                    scored.code,
+                    scored.params,
+                )
+            )
     total = sum(item.points for item in items if item.points is not None)
     max_total = total + sum(item.max_points for item in items if item.points is None)
     return IdfDarResult(

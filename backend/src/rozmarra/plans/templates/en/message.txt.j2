@@ -5,5 +5,9 @@
 {{ patient_name }}: Your fast on {{ date }} will start at {{ fast_start }} and will end at {{ fast_end }}.
 Please check your blood sugar at {{ checks }}.
 Please break your fast immediately if your blood sugar is below 70 mg/dL or above 300 mg/dL, or if you feel unwell.
-Dr {{ doctor }}
-Synthetic patient. Not a prescription.
+This plan was approved by {{ doctor }}.
+{% if is_synthetic %}
+This is a synthetic patient. This plan is not a prescription.
+{% else %}
+This plan was prepared with a research prototype. It is not a prescription.
+{% endif %}

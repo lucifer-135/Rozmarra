@@ -5,7 +5,11 @@ docs/video_script.md
 # Downloaded and processed datasets. Download scripts fetch them again.
 data/raw/
 data/processed/
+data/local/
 *.zip
+
+# Build outputs
+dist/
 
 # One fit plot for each real patient. The report keeps a few examples in reports/figures.
 reports/twin_fit/patients/

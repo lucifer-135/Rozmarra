@@ -9,6 +9,13 @@ from functools import lru_cache
 import numpy as np
 import pandas as pd
 
+from rozmarra.api.local_store import LOCAL_STORE
+from rozmarra.api.schemas import (
+    CautionReasonResponse,
+    DehydrationCautionResponse,
+    IdfDarItemResponse,
+    IdfDarResponse,
+)
 from rozmarra.api.store import STORE
 from rozmarra.fasting.plan import FastingPlan
 from rozmarra.formatting import clock_12h, long_date
@@ -31,6 +38,26 @@ NOT_ENOUGH_DATA = (
     "the sensor is working."
 )
 SYNTHETIC_NOTE = "Synthetic data. This patient does not represent a real person."
+LOCAL_TWIN_NOTE = "This twin uses the fitted parameters of a real patient from open data."
+
+
+def _is_synthetic(patient_id: str) -> bool:
+    return patient_id in STORE.records
+
+
+def _record_and_fast(patient_id: str):
+    if _is_synthetic(patient_id):
+        return STORE.record(patient_id), STORE.fast(patient_id)
+    return LOCAL_STORE.get(patient_id)
+
+
+def _twin_profiles(patient_id: str):
+    if _is_synthetic(patient_id):
+        return STORE.profile(patient_id), STORE.average_profile(patient_id)
+    record, fast = LOCAL_STORE.get(patient_id)
+    profile = demo_twin(record, STORE.fitted_twins, fast.date).profile
+    average = profile.with_parameters(STORE.average_values, source="average patient")
+    return profile, average
 
 
 def _round(values) -> list[float | None]:
@@ -89,7 +116,7 @@ def plan_markers(plan: FastingPlan) -> dict:
 
 
 @lru_cache(maxsize=8)
-def _history(patient_id: str) -> dict:
+def _synthetic_history(patient_id: str) -> dict:
     """CGM history from the 14 days of the demo history before the planned fast."""
     days = STORE.fasting_days
     cgm = days["timeseries"]
@@ -100,6 +127,18 @@ def _history(patient_id: str) -> dict:
     minutes = ((cgm.timestamp_local - start) / pd.Timedelta(minutes=1)).to_numpy()
     at = (fast.start - start) / pd.Timedelta(minutes=1)
     return history_features(minutes, cgm.value.to_numpy(), at)
+
+
+def _history(patient_id: str) -> dict:
+    if _is_synthetic(patient_id):
+        return _synthetic_history(patient_id)
+    return {
+        "hist_tbr_14d": np.nan,
+        "hist_lows_14d": np.nan,
+        "hist_cv_14d": np.nan,
+        "hist_mean_14d": np.nan,
+        "hist_tar_14d": np.nan,
+    }
 
 
 MAX_WINDOW_HOURS = 60
@@ -133,15 +172,40 @@ def plan_problems(plan: FastingPlan) -> list[str]:
     return problems
 
 
+def idf_dar_score(patient_id: str, record, fast, plan) -> dict:
+    """Build the IDF-DAR response payload, including machine-readable item codes."""
+    result = calculate(record.idf_dar_inputs(fast.date, plan))
+    return IdfDarResponse(
+        patient_id=patient_id,
+        total=result.total,
+        category=result.category.value,
+        range=[result.min_total, result.max_total],
+        missing=list(result.missing),
+        items=[
+            IdfDarItemResponse(
+                key=i.key,
+                label=i.label,
+                points=i.points,
+                max_points=i.max_points,
+                detail=i.detail,
+                code=i.code,
+                params=dict(i.params),
+            )
+            for i in result.items
+        ],
+        note=None if fast.template_id == "ramadan" else NOTE_OTHER_FASTS,
+    ).model_dump()
+
+
 def simulate(patient_id: str, plan: FastingPlan, samples: int = 100) -> dict:
-    record = STORE.record(patient_id)
-    profile = STORE.profile(patient_id)
+    record, _ = _record_and_fast(patient_id)
+    profile, average = _twin_profiles(patient_id)
     simulation = simulate_plan(
         plan,
         profile,
         record.usual_doses(),
         samples=samples,
-        average=STORE.average_profile(patient_id),
+        average=average,
         keep_curves=True,
     )
     outcomes = twin_outcomes(simulation, plan)
@@ -173,7 +237,7 @@ def simulate(patient_id: str, plan: FastingPlan, samples: int = 100) -> dict:
     steps = range(0, simulation.minutes + 1, CURVE_STEP)
     return {
         "patient_id": patient_id,
-        "source": "synthetic",
+        "source": record.source,
         "plan": plan.model_dump(mode="json"),
         "curve": {
             "times": [_iso(simulation.time_at(m)) for m in steps],
@@ -197,9 +261,20 @@ def simulate(patient_id: str, plan: FastingPlan, samples: int = 100) -> dict:
         },
         "dehydration_caution": None
         if caution is None
-        else {"title": caution.title, "message": caution.message, "reasons": list(caution.reasons)},
+        else DehydrationCautionResponse(
+            code=caution.message_code or caution.code,
+            title=caution.title,
+            message=caution.message,
+            params=dict(caution.message_params),
+            reasons=list(caution.reasons),
+            reason_items=[
+                CautionReasonResponse(code=r.code, text=r.text, params=dict(r.params))
+                for r in caution.reason_items
+            ],
+        ).model_dump(),
         "idf_dar": {"total": score.total, "category": score.category.value},
-        "notes": [SYNTHETIC_NOTE] + ([] if plan.fast_type == "ramadan" else [NOTE_OTHER_FASTS]),
+        "notes": [SYNTHETIC_NOTE if _is_synthetic(patient_id) else LOCAL_TWIN_NOTE]
+        + ([] if plan.fast_type == "ramadan" else [NOTE_OTHER_FASTS]),
     }
 
 
@@ -410,9 +485,15 @@ def lowest_glucose_time(patient_id: str, plan: FastingPlan) -> datetime | None:
 
 
 @lru_cache(maxsize=8)
+def _synthetic_default_summary(patient_id: str) -> dict:
+    return simulate(patient_id, STORE.default_plan(patient_id), samples=50)["summary"]
+
+
 def default_summary(patient_id: str) -> dict:
     """The simulation of the usual plan (Plan A), used by the patient list."""
-    return simulate(patient_id, STORE.default_plan(patient_id), samples=50)["summary"]
+    if _is_synthetic(patient_id):
+        return _synthetic_default_summary(patient_id)
+    return simulate(patient_id, LOCAL_STORE.default_plan(patient_id), samples=50)["summary"]
 
 
 def warm_up() -> None:

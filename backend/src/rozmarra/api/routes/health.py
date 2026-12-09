@@ -1,11 +1,12 @@
-"""The health check endpoint."""
+"""The health check and configuration endpoints."""
 
 from __future__ import annotations
 
 from fastapi import APIRouter
 
 from rozmarra import __version__
-from rozmarra.api.schemas import HealthResponse
+from rozmarra.api.schemas import ConfigResponse, HealthResponse
+from rozmarra.config import release_mode
 
 router = APIRouter(tags=["Service"])
 
@@ -18,3 +19,8 @@ def health() -> HealthResponse:
         version=__version__,
         message="The Rozmarra service is running.",
     )
+
+
+@router.get("/config", response_model=ConfigResponse, summary="The active release mode")
+def config() -> ConfigResponse:
+    return ConfigResponse(mode=release_mode(), version=__version__)

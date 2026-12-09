@@ -2,8 +2,12 @@
    The message names no medicine and no dose, because a short text without the full plan could be
    read as a prescription. No clinician has reviewed this template. It is a draft for synthetic
    patients only. #}
-{{ patient_name }}: {{ date }} को आपका {{ word }} {{ fast_start }} शुरू होगा और {{ fast_end }} खत्म होगा।
-कृपया {{ checks }} अपनी शुगर की जाँच करें।
+{{ patient_name }}: {{ date }} को आपका {{ word }} {{ fast_start }} से शुरू होगा और {{ fast_end }} पर खत्म होगा।
+कृपया {{ checks }} पर अपनी शुगर की जाँच करें।
 अगर शुगर 70 mg/dL से कम या 300 mg/dL से ज़्यादा हो, या आपकी तबीयत ठीक न लगे, तो कृपया तुरंत {{ word }} खोल दें।
-Dr {{ doctor }}
-कृत्रिम मरीज़। यह दवा की पर्ची नहीं है।
+यह योजना {{ doctor }} द्वारा मंज़ूर की गई है।
+{% if is_synthetic %}
+यह एक कृत्रिम मरीज़ है। यह योजना दवा की पर्ची नहीं है।
+{% else %}
+यह योजना एक शोध प्रोटोटाइप से तैयार की गई है। यह दवा की पर्ची नहीं है।
+{% endif %}

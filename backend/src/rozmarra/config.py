@@ -32,6 +32,27 @@ PROCESSED_DIR = DATA_DIR / "processed"
 DEMO_DIR = DATA_DIR / "demo"
 MODELS_DIR = REPO_ROOT / "models"
 REPORTS_DIR = REPO_ROOT / "reports"
+VALID_MODES = ("full", "research")
+
+
+def local_dir() -> Path:
+    """Return the folder for local doctor-entered patient records."""
+    override = os.environ.get("ROZMARRA_LOCAL_DIR")
+    return Path(override).resolve() if override else DATA_DIR / "local"
+
+
+LOCAL_DIR = local_dir()
+
+
+def release_mode() -> str:
+    """Return the active release mode: "full" (default) or "research"."""
+    mode = os.environ.get("ROZMARRA_MODE", "full").strip().lower()
+    if mode not in VALID_MODES:
+        raise ValueError(
+            f'The release mode "{mode}" is not valid. Please choose "full" or "research".'
+        )
+    return mode
+
 
 # Every random process in Rozmarra uses this seed, so that results are reproducible.
 RANDOM_SEED = 2026

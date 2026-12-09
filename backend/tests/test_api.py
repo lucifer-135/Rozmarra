@@ -15,7 +15,8 @@ client = TestClient(app)
 
 @pytest.fixture(autouse=True)
 def separate_approvals(tmp_path, monkeypatch):
-    """Keep test approvals out of the demo's approval file."""
+    """Keep test approvals and local patients out of the repository data folders."""
+    monkeypatch.setenv("ROZMARRA_LOCAL_DIR", str(tmp_path / "local"))
     monkeypatch.setattr(store, "APPROVALS_FILE", tmp_path / "approvals.sqlite")
     monkeypatch.setattr(store.STORE, "_approvals_ready", False)
 
@@ -41,11 +42,25 @@ def test_a_patient_record_includes_the_cyp2c9_sentence():
 
 
 def test_the_idf_dar_endpoint_gives_the_expected_totals():
+    from rozmarra.api import services
+
     ramesh = client.get("/api/patients/SY-0002/idf-dar").json()
     assert ramesh["total"] == 11 and ramesh["category"] == "high"
     assert ramesh["note"] is not None, "Navratri is not Ramadan, so the approximation note shows."
     abdul = client.get("/api/patients/SY-0003/idf-dar").json()
     assert abdul["total"] == 8.5 and abdul["note"] is None
+    route_items = {item["key"]: item for item in ramesh["items"]}
+    assert route_items["egfr"]["code"] == "egfr.from_45_to_59"
+    assert route_items["egfr"]["params"] == {"value": 52.0}
+
+    record = store.STORE.record("SY-0002")
+    fast = store.STORE.fast("SY-0002")
+    plan = store.STORE.default_plan("SY-0002")
+    payload = services.idf_dar_score("SY-0002", record, fast, plan)
+    assert payload["total"] == 11
+    by_key = {item["key"]: item for item in payload["items"]}
+    assert by_key["egfr"]["code"] == "egfr.from_45_to_59"
+    assert by_key["egfr"]["params"] == {"value": 52.0}
 
 
 def test_the_twin_endpoint_describes_the_donor_and_the_parameters():
@@ -64,6 +79,20 @@ def test_a_simulation_returns_a_curve_a_summary_and_the_caution():
     assert 0 <= summary["chance_of_low_during_fast"]["value"] <= 1
     assert summary["lowest_glucose_mg_dl"] > 30
     assert body["dehydration_caution"] is not None, "Sunita takes dapagliflozin on a dry fast."
+    caution = body["dehydration_caution"]
+    assert caution["code"] == "C1"
+    assert caution["params"] == {"fast_hours": pytest.approx(15.2, abs=0.2)}
+    assert caution["reason_items"] == [
+        {
+            "code": "sglt2_inhibitor",
+            "text": "The patient takes dapagliflozin, an SGLT2 inhibitor.",
+            "params": {
+                "medicine": "dapagliflozin",
+                "display_name": "Dapagliflozin",
+                "display_name_hi": "डैपाग्लिफ़्लोज़िन",
+            },
+        }
+    ]
     assert any("Ramadan" in note for note in body["notes"])
 
 
@@ -136,23 +165,28 @@ def test_a_plan_must_be_approved_before_printing():
 
     document = client.get("/api/patients/SY-0003/plans/plan-a/document", params={"lang": "hi"})
     assert document.status_code == 200 and "text/html" in document.headers["content-type"]
-    assert "रोज़ा" in document.text and "Dr Ananya Rao" in document.text
-    assert "कृत्रिम मरीज़। यह दवा की पर्ची नहीं है।" in document.text
+    assert "रोज़ा" in document.text and "डॉ. Ananya Rao" in document.text
+    assert "यह एक कृत्रिम मरीज़ है। यह योजना दवा की पर्ची नहीं है।" in document.text
     document_en = client.get("/api/patients/SY-0003/plans/plan-a/document", params={"lang": "en"})
-    assert "Synthetic patient. Not a prescription." in document_en.text
+    assert "This is a synthetic patient. This plan is not a prescription." in document_en.text
     message = client.get("/api/patients/SY-0003/plans/plan-a/document", params={"format": "text"})
     assert message.text.startswith("Abdul Rahman: Your fast on 20 February 2027")
-    assert "Synthetic patient. Not a prescription." in message.text
+    assert "This is a synthetic patient. This plan is not a prescription." in message.text
     message_hi = client.get(
         "/api/patients/SY-0003/plans/plan-a/document", params={"lang": "hi", "format": "text"}
     )
-    assert "कृत्रिम मरीज़। यह दवा की पर्ची नहीं है।" in message_hi.text
+    assert "यह एक कृत्रिम मरीज़ है। यह योजना दवा की पर्ची नहीं है।" in message_hi.text
     wrong = client.get("/api/patients/SY-0003/plans/plan-a/document", params={"lang": "fr"})
     assert wrong.status_code == 422
     empty = client.post(
         "/api/patients/SY-0003/plans/plan-a/approve", json={"doctor_name": " Dr ", "plan": plan}
     )
     assert empty.status_code == 422
+    professor = client.post(
+        "/api/patients/SY-0003/plans/plan-a/approve",
+        json={"doctor_name": "Prof. Meera Verma", "plan": plan},
+    )
+    assert professor.json()["approval_text"].startswith("Approved by Prof. Meera Verma on ")
 
 
 def test_only_synthetic_patient_ids_can_be_approved():

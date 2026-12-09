@@ -216,3 +216,27 @@ def test_an_empty_record_reports_every_item_as_missing():
     result = calculate(IdfDarInputs())
     assert len(result.missing) == 14
     assert result.max_total == sum(item.max_points for item in result.items)
+    assert all(item.code == "missing" and item.params == {} for item in result.items)
+
+
+def test_every_item_includes_a_stable_code_and_numeric_params():
+    from rozmarra.api.schemas import IdfDarItemResponse
+
+    result = calculate(SUNITA)
+    by_key = {item.key: item for item in result.items}
+    assert by_key["diabetes_type"].code == "diabetes_type.type_2"
+    assert by_key["diabetes_type"].params == {}
+    assert by_key["years_with_diabetes"].code == "years_with_diabetes.fewer_than_10"
+    assert by_key["years_with_diabetes"].params == {"years": 8}
+    assert by_key["hba1c_percent"].code == "hba1c_percent.from_7_5_to_9"
+    assert by_key["hba1c_percent"].params == {"value": 8.4}
+    assert by_key["treatments"].code == "treatments.gliclazide_glimepiride_or_repaglinide"
+    assert by_key["self_monitoring"].code == "self_monitoring.less_than_needed"
+    assert by_key["egfr"].code == "egfr.60_or_above"
+    assert by_key["egfr"].params == {"value": 90}
+    assert by_key["fasting_hours"].code == "fasting_hours.fewer_than_16"
+    assert by_key["fasting_hours"].params == {"hours": 15.2}
+
+    schema_item = IdfDarItemResponse.model_validate(by_key["egfr"], from_attributes=True)
+    assert schema_item.code == "egfr.60_or_above"
+    assert schema_item.params == {"value": 90}

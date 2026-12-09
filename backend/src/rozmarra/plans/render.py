@@ -16,7 +16,13 @@ from jinja2 import Environment, FileSystemLoader, StrictUndefined
 from rozmarra.ehr.records import PatientRecord
 from rozmarra.fasting.plan import FastingPlan
 from rozmarra.fasting.templates import get_template, usual_medicines_in_window
-from rozmarra.formatting import hindi_date, hindi_time, long_date, patient_time
+from rozmarra.formatting import (
+    doctor_name_with_title,
+    hindi_date,
+    hindi_time,
+    long_date,
+    patient_time,
+)
 from rozmarra.medicines import get_medicine
 from rozmarra.plans.checks import check_times
 
@@ -155,6 +161,7 @@ def plan_context(
     checks = [words.when(moment) for moment in check_times(plan, lowest_time)]
     return {
         "lang": language,
+        "is_synthetic": record.patient_id.startswith("SY-"),
         "patient_name": record.full_name_hi if language == "hi" else record.full_name,
         "age": record.age_on(plan.date),
         "fast_name": fast_name,
@@ -177,7 +184,7 @@ def plan_context(
         ],
         "breaking_meal_time": words.when(breaking.time) if breaking else None,
         "medicines": _medicine_lines(record, plan, words),
-        "doctor": plan.approved_by,
+        "doctor": doctor_name_with_title(plan.approved_by, language),
         "contact": (plan.approved_contact or "").strip(),
         "approved_on": words.date(plan.approved_on),
     }

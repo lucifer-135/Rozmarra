@@ -6,6 +6,7 @@ clock, for example "4:40 pm". Chances show a percentage and a word.
 
 from __future__ import annotations
 
+import re
 from datetime import date, time
 
 
@@ -19,6 +20,21 @@ def clock_12h(moment: time) -> str:
 
 def capitalised(word: str) -> str:
     return word[:1].upper() + word[1:]
+
+
+_DOCTOR_TITLE = re.compile(
+    r"^(?:(?:dr|prof|professor)(?:\.\s*|\s+)|(?:डॉ|प्रो)(?:\.\s*|\s+)|डॉक्टर\s+)",
+    re.IGNORECASE,
+)
+
+
+def doctor_name_with_title(name: str, language: str = "en") -> str:
+    """Return the doctor's name with a title unless it already starts with one."""
+    cleaned = name.strip()
+    if not cleaned or _DOCTOR_TITLE.match(cleaned):
+        return cleaned
+    prefix = "डॉ." if language == "hi" else "Dr"
+    return f"{prefix} {cleaned}"
 
 
 # --- Times and dates for the patient plan ---------------------------------------------------
