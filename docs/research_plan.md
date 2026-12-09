@@ -1,6 +1,14 @@
 # Rozmarra: Public Research Plan
 
-This document is the public research plan of the Rozmarra team, version of 8 December 2026. No doctor or pharmacist has reviewed this plan or any clinical text in it. Rozmarra is a research prototype, not for the care of any person, and not an approved medical device.
+This document is the public research plan of the Rozmarra team, version 3.2 of 9 December 2026. No doctor or pharmacist has reviewed this plan or any clinical text in it. Rozmarra is a research prototype, not for the care of any person, and not an approved medical device.
+
+## Version 3.2 (9 December 2026): a revision after a failed exploratory test
+
+On 9 December 2026, G2 failed on the open data, and under version 3.1 that failure would stop the work on the twin. The team has chosen to continue, which changes a rule after seeing a result. No principal investigator or clinician has agreed to the change yet, and readers should weigh every later twin result with that in mind.
+
+The 9 December 2026 results on the open data are now treated as a pilot. They stay published as they are, and they will not be rerun to look for a better result with the same methods.
+
+The twin work continues only through changes fixed before any new test: the state-update filter (item 6 in Section 3), the priors refitted inside each fold (item 3), a recurrent neural network comparator in G2 (item 7) and the kidney option tests (item 4). The next G1 and G2 runs on the open data stay exploratory, and only G6 on unopened fasting-day data can confirm the twin. Under a new stop rule, if G2 fails again after these changes, the twin work stops and the plan is not revised again for that reason.
 
 ## 1. The research question and what Rozmarra is now
 
@@ -100,7 +108,7 @@ The data will be fasting days the team has not opened. Either the partner hospit
 
 ### What failure means
 
-- **G1 or G2 fails:** work on the twin stops. Any checklist is written by the clinical principal investigator, not released by the team.
+- **G1 or G2 fails:** under the version 3.1 rule, work on the twin stops. Any checklist is written by the clinical principal investigator, not released by the team. Under the version 3.2 rule, if G2 fails again after the fixed changes in Section 3 (items 3, 4, 6 and 7), the twin work stops and the plan is not revised again for that reason.
 - **G3 fails or is not testable:** the plan simulator is not used to compare doses.
 - **G4 fails:** the claim of external validity is withdrawn.
 - **G5 fails or is infeasible:** the project is published as a research result and does not continue towards a product.
@@ -108,7 +116,7 @@ The data will be fasting days the team has not opened. Either the partner hospit
 
 ### First exploratory results on the open data (9 December 2026)
 
-The team ran G1, G2 and the G3 pair count on the open data with the commands `rozmarra research g1`, `rozmarra research g2` and `rozmarra research g3-pairs`. These tests are exploratory, because the team had already analysed this data, and the plan has not yet been registered. The full reports are in `reports/research/`.
+The team ran G1, G2 and the G3 pair count on the open data with the commands `rozmarra research g1`, `rozmarra research g2` and `rozmarra research g3-pairs`. These tests are exploratory, because the team had already analysed this data, and the plan has not yet been registered. The full reports of this pilot are in `reports/research/pilot_2026-12-09/`.
 
 - **G1 is not testable** on the open data: it has 241 held-out days, and the minimum is 250. The numbers still point to a problem: the twin's 10th to 90th percentile band for the daily lowest glucose covered the real value on 47.7% of days (95% interval 39.4% to 55.8%), against a target of 72% to 88%. The band is too narrow, and its interval score is worse than a simple band from each person's own fitting days.
 - **G2 fails.** The level 1 sensitivity at 0.5 false alerts per patient per day was 65.0% for the twin arm and 62.5% for the CGM-only model, a gain of 2.5 percentage points (95% interval -13.0 to 14.8). The share of 60-minute forecasts in Parkes zone A was 90.7% for the twin and 93.2% for a per-person ARX model, a difference of -2.5 percentage points (-3.7 to -1.2). The 13 level 2 events are reported only as a description. The small recurrent neural network comparator was not run, because it needs a new software dependency.
@@ -116,20 +124,29 @@ The team ran G1, G2 and the G3 pair count on the open data with the commands `ro
 
 Under the rules above, the G2 failure means that work on the twin stops, and the G3 result means that the plan simulator is not used to compare doses. Because the tests are exploratory, the result can stop the twin but cannot confirm it. The team will decide on the next step with the principal investigator.
 
+### Second exploratory results, with the version 3.2 changes (9 December 2026)
+
+The team built the four changes fixed in version 3.2 and ran G1 and G2 again on the open data. The results stay exploratory. The reports are in `reports/research/`.
+
+- **G2 fails again.** The level 1 sensitivity at 0.5 false alerts per patient per day did not change: 65.0% for the twin arm against 62.5% for the CGM-only model, a gain of 2.5 percentage points (95% interval -13.0 to 14.8). The new GRU comparator reached a level 1 AUPRC of 0.184, against 0.230 for the twin arm. With the state-update filter, the share of 60-minute twin forecasts in Parkes zone A fell to 80.2%, against 90.7% without the filter and 93.2% for the per-person ARX model, a difference of -13.0 percentage points (-16.8 to -9.7).
+- **G1 is still not testable** (241 held-out days; the minimum is 250). With the filtered start and the clean fold priors, the band covered the real daily lowest glucose on 39.4% of days (31.9% to 46.5%), further from the target of 72% to 88% than before.
+
+**Decision.** Under the version 3.2 stop rule, the second G2 failure stops the work on the twin, and the plan will not be revised again for this reason. The simulator stays in the dashboard only as a planning aid with its limits stated: its estimates have not been shown to add anything beyond the glucose readings, and its uncertainty bands are too narrow. G5, the study of the need in India, does not depend on the twin and continues.
+
 ## 3. Repository fixes before the tests
 
 These fixes affect the numbers already reported, so they come first. The model card will be updated with the new numbers, whatever they are.
 
 1. **Leak confirmed.** Status: done. The leak in `ml/features.py` and `twin/fit.py` was fixed so each forecast uses only events timestamped at or before the forecast time, and all real-data numbers were recomputed on 8 December 2026 (open data, exploratory: including AUROC 0.946, AUPRC 0.230 and Parkes zone A at 30 minutes 97.08%).
 2. **Bootstrap by person.** Status: done. In ShanghaiT2DM, each patient ID is one recording period. Resampling and the calibration split are grouped by person, not by recording period.
-3. **Priors inside each fold.** Status: partly done. The code can compute priors from any list of patients, but the refit inside each fold will run with G1 to G3.
-4. **Kidney function.** Status: partly done. The kidney option exists, is off by default and is untested.
+3. **Priors inside each fold.** Status: done. G1 refits the training-fold patients from the starting centres in each fold, so no test-fold patient affects the priors.
+4. **Kidney function.** Status: done as code, not validated. Tests show that, with the kidney option on, a lower eGFR lengthens sulfonylurea action and slows insulin clearance. The option stays off by default, because no test patient has an eGFR below 60.
 5. **Sulfonylurea effect.** Status: done. The fitted effect was at the bound in 16 of 18 patients in round 1, and the median is still at the 0.5 bound in round 2. The simulator raises an error when two plans differ only in sulfonylurea dose.
-6. **State update.** Status: not done. A state-update filter will be built and pre-registered before G6. If it is not built, every document will call the model a personalised simulator, not a digital twin.
-7. **Reporting.** Status: partly done; the ARX comparator will run with G1 to G3. Every gain will be reported against the last reading, the CGM-only model and ARX. On the recomputed open data (exploratory), the full model's AUPRC (0.230) is slightly higher than the CGM-only model's (0.215), with widely overlapping intervals.
+6. **State update.** Status: done. An ensemble Kalman filter (`twin/state_filter.py`) updates the twin's state from the CGM readings. In the second G2 run it made the 60-minute forecasts worse (Parkes zone A 80.2% against 90.7% without it).
+7. **Reporting.** Status: done. G2 compares the twin arm with the last reading, the CGM-only model, a per-person ARX model and a small GRU network. Every gain will be reported against the last reading, the CGM-only model and ARX. On the recomputed open data (exploratory), the full model's AUPRC (0.230) is slightly higher than the CGM-only model's (0.215), with widely overlapping intervals.
 8. **Event labels.** Status: done. Level 2 is counted as a run of 15 minutes or more below 54 mg/dL, "severe" is kept for level 3, and the model card is updated.
-9. **Research-only materials.** Status: partly done. The README, model card and PRD carry status notes, the PRD is marked as superseded, and the public demo page build script (`scripts/build_demo_site.py`) was rewritten as a research demo. Still planned: the published public demo page has not been rebuilt yet; the monitor and approval screens remain in the dashboard as a synthetic demonstration and have not been archived; and the hospital build that leaves out the API, the frontend, the demo and the plan modules has not been made yet.
-10. **Templates.** Status: partly done. Every template carries "No clinician has reviewed this template. It is a draft for synthetic patients only.", the text message no longer lists medicines, the approval endpoint accepts only synthetic patients (IDs that start with "SY-"), and every output carries a watermark. Still planned: the text message template and the approval endpoint have not been removed from the release.
+9. **Research-only materials.** Status: done as a release setting. With `ROZMARRA_MODE=research`, the dashboard and the API leave out the monitor, plan approval and the text message. `scripts/build_hospital_bundle.py` builds a G5-only bundle without the API, the dashboard, the demonstration and the plan modules. The README, model card and PRD carry status notes. The published demonstration page has not been rebuilt yet.
+10. **Templates.** Status: done as a release setting. Every template carries "No clinician has reviewed this template.", the text message lists no medicines, every output carries a watermark, and the research release leaves out the text message and the approval endpoint.
 11. **Hospital code.** Status: done. G5 is a separate offline batch script with read-only inputs and no network access, tested on a synthetic sample file. By default it writes only aggregate results, suppresses cells below 10, blocks every export of hospital data, and fails loudly when required fields are missing.
 
 ## 4. Regulation, data and ethics for the research phase

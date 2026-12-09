@@ -4,7 +4,7 @@
 >
 > **Real-data results recomputed.** On 8 December 2026, the team found and fixed a leak in which real-data forecasts used meals and doses recorded after the forecast time, and all real-data numbers in Section 9 were recomputed without it.
 >
-> **First research tests.** On 9 December 2026, the exploratory test G2 on the open data failed: the twin did not add a measurable gain over the glucose readings alone. G1 and G3 were not testable on the open data. The results are in [docs/research_plan.md](docs/research_plan.md).
+> **First research tests.** On 9 December 2026, the exploratory test G2 on the open data failed: the twin did not add a measurable gain over the glucose readings alone. G1 and G3 were not testable on the open data. A second run after the version 3.2 changes also failed G2, so work on the twin has stopped. The simulator stays as a planning aid with its limits stated. The results are in [docs/research_plan.md](docs/research_plan.md).
 
 Rozmarra is a research prototype of a digital twin for adults with Type 2 Diabetes who keep religious fasts in India. The team tests it on past records and synthetic data, and it is not for the care of any person.
 
@@ -74,9 +74,9 @@ Rozmarra supports Navratri, Karva Chauth, Ekadashi, Nirjala Ekadashi, Ramadan, J
 
 ## 4. What Rozmarra does
 
-The prototype dashboard is a demonstration with synthetic patients. It has a home page and six screens. The home page explains what Rozmarra does, shows the order in which a doctor uses the screens, lists the fasts that Rozmarra knows and states what Rozmarra does not do.
+The prototype dashboard is a demonstration with synthetic patients. A doctor can also add a made-up test patient on their own computer, and Rozmarra stores that patient only in the folder `data/local/`, which git ignores. It has a home page and six screens. The home page explains what Rozmarra does, shows the order in which a doctor uses the screens, lists the fasts that Rozmarra knows and states what Rozmarra does not do.
 
-1. **Patients who plan to fast.** The list shows each patient's fast and date, the IDF-DAR risk, the predicted chance of low blood sugar during the fast and the plan status (Not started, Draft or Approved). The patients are sorted by the predicted chance.
+1. **Patients who plan to fast.** The list shows each patient's fast and date, the IDF-DAR risk, the predicted chance of low blood sugar during the fast and the plan status (Not started, Draft or Approved). The patients added on this computer and the synthetic patients are shown in two groups, each sorted by the predicted chance. When the IDF-DAR risk is high but the predicted chance is low, the list asks the doctor to review the patient. The "Add a patient" form starts empty, marks the required fields, and asks the doctor not to enter a real name, address, phone number or hospital number.
 2. **Virtual patient.** The screen shows the health record summary, the usual medicines, the CYP2C9 marker, the IDF-DAR score with the points for each item, the last 14 days of glucose, heart rate, steps and sleep, and the quality of the twin's fit.
 3. **Test a fasting plan.** The doctor edits two plans (the fasting template, times, meals, water, medicines and activity) and tests both on the virtual patient. One chart shows both plans with their uncertainty bands, and each plan can also show its own chart with the curve of an average patient with the same plan. The screen shows the chance of low blood sugar during the fast, the predicted lowest glucose and its time, the expected minutes below 70 mg/dL and the chance of high blood sugar after the fast. The screen shows the dehydration caution when it applies. The doctor approves one plan with their name, and the approval shows the text "Approved by Dr [name] on [date]". In the demonstration, the approval accepts any typed name, so it does not show that a real doctor has approved anything.
 4. **Replay of a synthetic fasting day.** The challenge prototype called this screen the live fasting monitor. Version 3 of the idea drops the monitor, and no live data reaches the screen. A time slider replays a recorded synthetic fasting day. At each moment, the screen shows the glucose readings so far, the forecast for the next 2 hours, the estimated chance of low glucose within the next 60 minutes, an alert timeline with the main reasons for each alert, and the heart rate, heart rate variability and steps. The replay uses only the data recorded up to that moment.
@@ -85,7 +85,7 @@ The prototype dashboard is a demonstration with synthetic patients. It has a hom
 
 The dashboard can switch between English and Hindi.
 
-**What the build still contains.** The build still contains the replay screen, the patient plan printer and the "Approved by Dr [name]" workflow, although version 3 of the idea drops their use for any real person. They stay in the repository only as a demonstration with synthetic patients. Before any work on hospital records, the team will make a research-only build without the API, the dashboard, the demonstration and the plan modules.
+**What the build still contains.** The build still contains the replay screen, the patient plan printer and the "Approved by Dr [name]" workflow, although version 3 of the idea drops their use for any real person. They stay in the repository only as a demonstration with synthetic patients. The research release, started with `ROZMARRA_MODE=research`, hides the replay screen, the plan approval and the text message. The script `scripts/build_hospital_bundle.py` builds an offline bundle for the planned G5 analysis in `dist/hospital/`, which git ignores.
 
 ### Screenshots
 

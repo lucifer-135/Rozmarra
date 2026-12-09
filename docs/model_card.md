@@ -281,7 +281,9 @@ The command `rozmarra model sensitivity` repeated the synthetic cohort and the E
 
 ### 6.9 First exploratory research tests (9 December 2026)
 
-The team ran the exploratory tests G1 to G3 of the research plan on the open data. G2 failed: the twin arm did not add a measurable gain in warning of low blood sugar over the CGM-only model, and its 60-minute forecasts were less often in Parkes zone A than those of a per-person ARX model. G1 and G3 were not testable on the open data, and the G1 band covered the real daily lowest glucose on only 47.7% of held-out days, so the twin's uncertainty is too narrow. The details are in [research_plan.md](research_plan.md) and `reports/research/`.
+The team ran the exploratory tests G1 to G3 of the research plan on the open data. G2 failed: the twin arm did not add a measurable gain in warning of low blood sugar over the CGM-only model, and its 60-minute forecasts were less often in Parkes zone A than those of a per-person ARX model. G1 and G3 were not testable on the open data, and the G1 band covered the real daily lowest glucose on only 47.7% of held-out days, so the twin's uncertainty is too narrow. The details are in [research_plan.md](research_plan.md) and `reports/research/pilot_2026-12-09/`.
+
+A second run with the version 3.2 changes (a state-update filter, priors refitted inside each fold and a GRU comparator) also failed G2, and the filter made the 60-minute forecasts worse (Parkes zone A 80.2% against 90.7% without it). Under the plan's stop rule, work on the twin has stopped. The simulator stays in the dashboard only as a planning aid whose estimates have not been shown to add anything beyond the glucose readings.
 
 ## 7. The replay of a fasting day and the patient plan (demonstration)
 

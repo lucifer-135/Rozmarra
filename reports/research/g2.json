@@ -6,7 +6,6 @@
  "created_on_text": "9 December 2026",
  "horizon_minutes": 60,
  "target_false_alerts_per_patient_day": 0.5,
- "missing_comparator": "A small recurrent neural network requires a new dependency and is omitted.",
  "result": {
   "status": "fail",
   "testable": true,
@@ -24,7 +23,8 @@
      "twin": 0.65,
      "cgm_only": 0.625,
      "last_reading": 0.4875,
-     "arx": 0.475
+     "arx": 0.475,
+     "gru": 0.5875
     },
     "ci_95": {
      "twin": [
@@ -42,6 +42,10 @@
      "arx": [
       0.2823,
       0.6555
+     ],
+     "gru": [
+      0.4677,
+      0.6909
      ]
     },
     "best_comparator": "cgm_only",
@@ -59,7 +63,8 @@
      "twin": 0.2308,
      "cgm_only": 0.2308,
      "last_reading": 0.3846,
-     "arx": 0.5385
+     "arx": 0.5385,
+     "gru": 0.3077
     },
     "ci_95": {
      "twin": [
@@ -77,6 +82,10 @@
      "arx": [
       0.1667,
       0.7394
+     ],
+     "gru": [
+      0.0,
+      0.6
      ]
     },
     "best_comparator": "arx",
@@ -91,14 +100,14 @@
    "parkes_zone_a": {
     "total": 6299,
     "shares": {
-     "twin": 0.9071,
+     "twin": 0.8023,
      "arx": 0.9319,
      "last_reading": 0.8759
     },
     "ci_95": {
      "twin": [
-      0.8928,
-      0.9202
+      0.7603,
+      0.8385
      ],
      "arx": [
       0.9179,
@@ -110,13 +119,43 @@
      ]
     },
     "best_comparator": "arx",
-    "gain_over_best": -0.0248,
+    "gain_over_best": -0.1295,
     "gain_ci_95": [
-     -0.0369,
-     -0.0116
+     -0.1683,
+     -0.0967
     ],
     "passed": false,
     "status": "decisive"
+   },
+   "parkes_zone_a_without_filter": {
+    "total": 6299,
+    "shares": {
+     "twin": 0.9071,
+     "arx": 0.9319,
+     "last_reading": 0.8759
+    },
+    "ci_95": {
+     "twin": [
+      0.8928,
+      0.9206
+     ],
+     "arx": [
+      0.9191,
+      0.9431
+     ],
+     "last_reading": [
+      0.8612,
+      0.8892
+     ]
+    },
+    "best_comparator": "arx",
+    "gain_over_best": -0.0248,
+    "gain_ci_95": [
+     -0.0371,
+     -0.0117
+    ],
+    "passed": false,
+    "status": "descriptive"
    }
   },
   "test_false_alerts_per_patient_day": {
@@ -124,13 +163,15 @@
     "twin": 0.613,
     "cgm_only": 0.594,
     "last_reading": 0.505,
-    "arx": 0.481
+    "arx": 0.481,
+    "gru": 0.516
    },
    "l2": {
     "twin": 0.225,
     "cgm_only": 0.276,
     "last_reading": 0.493,
-    "arx": 0.419
+    "arx": 0.419,
+    "gru": 0.435
    }
   }
  },
@@ -163,6 +204,13 @@
      0.0968,
      0.3202
     ]
+   },
+   "gru": {
+    "estimate": 0.1841,
+    "ci_95": [
+     0.1184,
+     0.2656
+    ]
    }
   },
   "level2": {
@@ -192,6 +240,13 @@
     "ci_95": [
      0.0036,
      0.3976
+    ]
+   },
+   "gru": {
+    "estimate": 0.0256,
+    "ci_95": [
+     0.009,
+     0.078
     ]
    }
   }

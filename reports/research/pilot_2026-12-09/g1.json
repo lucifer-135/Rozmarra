@@ -1,0 +1,56 @@
+{
+  "status": "not testable",
+  "held_out_days": 241,
+  "people": 80,
+  "minimum_days": 250,
+  "minimum_people": 60,
+  "coverage": 0.4772,
+  "coverage_ci_95": [
+    0.3943,
+    0.5579
+  ],
+  "median_width_mg_dl": 21.7,
+  "median_width_ci_95_mg_dl": [
+    21.2,
+    22.54
+  ],
+  "arx_coverage": 0.7012,
+  "arx_median_width_mg_dl": 41.86,
+  "arx_median_width_ci_95_mg_dl": [
+    38.97,
+    46.29
+  ],
+  "empirical_coverage": 0.6763,
+  "empirical_median_width_mg_dl": 27.72,
+  "interval_score": {
+    "twin": 88.16,
+    "arx": 67.4,
+    "empirical": 59.35
+  },
+  "interval_score_gain": -28.81,
+  "interval_score_gain_ci_95": [
+    -53.387,
+    -6.124
+  ],
+  "low_reading_days": {
+    "threshold_mg_dl": 70.0,
+    "count": 54,
+    "people": 35,
+    "coverage": 0.3333,
+    "coverage_ci_95": [
+      0.2092,
+      0.4584
+    ]
+  },
+  "checks": {
+    "coverage_in_72_to_88": false,
+    "coverage_ci_in_70_to_90": false,
+    "median_width_at_most_50": true,
+    "median_width_no_wider_than_arx": true,
+    "interval_score_gain_lower_bound_above_zero": false
+  },
+  "created_on": "2026-12-09",
+  "source": "real_open",
+  "draws": 1000,
+  "note": "Exploratory analysis on open data (ShanghaiT2DM and CGMacros); the team has already analysed these datasets. Each held-out day is simulated from its first CGM reading with recorded meals and doses, as a fasting plan would provide them. The fold priors come from the saved twins of the training folds, and those twins were fitted with prior centres from all patients, so a small amount of test-fold information may remain."
+}

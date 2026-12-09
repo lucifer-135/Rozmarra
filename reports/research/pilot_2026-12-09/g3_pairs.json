@@ -1,0 +1,24 @@
+{
+  "held_out_days": 213,
+  "held_out_days_with_carbohydrates": 134,
+  "people": 66,
+  "minimum_people_per_stratum": 40,
+  "max_carbohydrate_difference_g": 15.0,
+  "insulin": {
+    "pairs": 6,
+    "people": 5,
+    "minimum_people": 40,
+    "meets_minimum": false
+  },
+  "sulfonylurea": {
+    "pairs": 3,
+    "people": 1,
+    "minimum_people": 40,
+    "meets_minimum": false
+  },
+  "created_on": "2026-12-09",
+  "source": "real_open",
+  "dataset": "ShanghaiT2DM",
+  "scheduled_dose_change_identifiable": false,
+  "note": "Exploratory count on ShanghaiT2DM open data; the team has already analysed this dataset. events.parquet records individual administrations without a scheduled-change flag, so counts reflect recorded daily total dose differences on complete held-out days with complete estimated meal carbohydrates within 15 g."
+}

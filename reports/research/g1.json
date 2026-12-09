@@ -4,42 +4,42 @@
   "people": 80,
   "minimum_days": 250,
   "minimum_people": 60,
-  "coverage": 0.4772,
+  "coverage": 0.3942,
   "coverage_ci_95": [
-    0.3943,
-    0.5579
+    0.3194,
+    0.4647
   ],
-  "median_width_mg_dl": 21.7,
+  "median_width_mg_dl": 21.52,
   "median_width_ci_95_mg_dl": [
-    21.2,
-    22.54
+    21.07,
+    22.43
   ],
-  "arx_coverage": 0.7012,
-  "arx_median_width_mg_dl": 41.86,
+  "arx_coverage": 0.6763,
+  "arx_median_width_mg_dl": 41.98,
   "arx_median_width_ci_95_mg_dl": [
-    38.97,
-    46.29
+    39.19,
+    46.1
   ],
   "empirical_coverage": 0.6763,
   "empirical_median_width_mg_dl": 27.72,
   "interval_score": {
-    "twin": 88.16,
-    "arx": 67.4,
+    "twin": 102.03,
+    "arx": 67.72,
     "empirical": 59.35
   },
-  "interval_score_gain": -28.81,
+  "interval_score_gain": -42.673,
   "interval_score_gain_ci_95": [
-    -53.387,
-    -6.124
+    -67.195,
+    -19.517
   ],
   "low_reading_days": {
     "threshold_mg_dl": 70.0,
     "count": 54,
     "people": 35,
-    "coverage": 0.3333,
+    "coverage": 0.4074,
     "coverage_ci_95": [
-      0.2092,
-      0.4584
+      0.2564,
+      0.5444
     ]
   },
   "checks": {
@@ -52,5 +52,5 @@
   "created_on": "2026-12-09",
   "source": "real_open",
   "draws": 1000,
-  "note": "Exploratory analysis on open data (ShanghaiT2DM and CGMacros); the team has already analysed these datasets. Each held-out day is simulated from its first CGM reading with recorded meals and doses, as a fasting plan would provide them. The fold priors come from the saved twins of the training folds, and those twins were fitted with prior centres from all patients, so a small amount of test-fold information may remain."
+  "note": "Exploratory analysis on open data (ShanghaiT2DM and CGMacros); the team has already analysed these datasets. Each held-out day starts from a filtered twin state at its first CGM reading using only earlier readings and inputs, and is simulated forward with the day's recorded meals and doses, as a fasting plan would provide them. For each person-grouped fold, the training-fold patients are refitted from the starting centres of model.FITTED, and their median parameters set that fold's prior centres, so no test-fold information enters the priors."
 }
