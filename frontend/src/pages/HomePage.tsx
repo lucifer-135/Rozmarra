@@ -1,15 +1,25 @@
 import { useQuery } from '@tanstack/react-query'
-import { FileText, FlaskConical, HandHeart, Pill } from 'lucide-react'
+import { ArrowRight, FileText, FlaskConical, HandHeart, Pill, ShieldAlert } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { Link } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { fetchPatients } from '@/api/client'
 import { COLOURS } from '@/charts/theme'
+import { Avatar } from '@/components/Avatar'
+import { ChanceText, PlanStatusBadge, SourceText } from '@/components/badges'
 import { LearnMore, Lede } from '@/components/LearnMore'
+import { QueryState } from '@/components/QueryState'
 import { buttonVariants } from '@/components/ui/button'
-import { formatAxisTime } from '@/lib/format'
+import { formatAxisTime, formatDate } from '@/lib/format'
+import {
+  useFastName,
+  useIsResearchMode,
+  usePageTitle,
+  usePatientName,
+  useTemplates,
+} from '@/lib/hooks'
+import { NEXT_STEP_LABELS, nextStep } from '@/lib/patientList'
 import { splitLede } from '@/lib/text'
-import { useIsResearchMode, usePatientName, useTemplates } from '@/lib/hooks'
 import { cn } from '@/lib/utils'
 
 // The home page introduces Rozmarra to a doctor or a judge who opens the dashboard for the
@@ -56,7 +66,7 @@ function FastingDayFigure() {
   const summary = t(isResearchMode ? 'home.figure.summaryResearch' : 'home.figure.summary')
   return (
     <figure className="m-0 grid gap-3">
-      <div aria-hidden="true" className="rounded-[28px] bg-parchment p-5 pb-4 md:p-8 md:pb-6">
+      <div aria-hidden="true" className="rounded-3xl bg-card p-5 pb-4 shadow-[0_24px_60px_-28px_rgba(14,61,67,0.45)] ring-1 ring-border md:p-7 md:pb-5">
         <div className="relative ml-14 h-14 text-base font-medium text-fast sm:h-8">
           <span
             className="absolute bottom-7 whitespace-nowrap sm:bottom-1"
@@ -73,14 +83,14 @@ function FastingDayFigure() {
         </div>
         <div className="flex gap-2">
           <div className="relative w-12 shrink-0 text-right text-base text-muted-foreground">
-            <span className="block -mt-1 text-sm">mg/dL</span>
+            <span className="-mt-1 block">mg/dL</span>
             {[180, 70].map((value) => (
               <span key={value} className="absolute right-0 -translate-y-1/2" style={{ top: `${y(value)}%` }}>
                 {value}
               </span>
             ))}
           </div>
-          <div className="relative h-56 flex-1 border-b border-l sm:h-64">
+          <div className="relative h-56 flex-1 border-b border-l sm:h-72">
             <div
               className="absolute inset-x-0"
               style={{
@@ -158,11 +168,11 @@ function FastingDayFigure() {
           ))}
         </div>
       </div>
-      <figcaption className="text-center text-base text-muted-foreground">
+      <figcaption className="text-base text-muted-foreground">
         <span>{caption.visible}</span>
         <span className="sr-only"> {summary}</span>
         {caption.hidden && (
-          <LearnMore className="mt-1 text-center [&>div]:text-center">
+          <LearnMore className="mt-1">
             <p>{caption.hidden}</p>
           </LearnMore>
         )}
@@ -193,7 +203,8 @@ function Steps() {
     patients.data?.find((row) => row.has_recorded_glucose ?? row.source === 'synthetic') ?? first
   const withPlan = patients.data?.find((row) => row.plan_status === 'approved') ?? first
   const visibleSteps = isResearchMode ? STEPS.filter((s) => s.key !== 'monitor') : STEPS
-  const linkClass = 'w-fit font-medium text-primary-on-tile underline-offset-4 hover:underline'
+  const linkClass =
+    'w-fit rounded-sm py-1 font-medium text-primary-on-tile underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-white'
   const stepLinkKeys = {
     virtual: 'home.steps.openVirtual',
     simulator: 'home.steps.openSimulator',
@@ -201,7 +212,7 @@ function Steps() {
     plan: 'home.steps.openPlan',
   } as const
   return (
-    <ol role="list" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+    <ol role="list" className="grid gap-x-10 gap-y-9 sm:grid-cols-2 lg:grid-cols-3">
       {visibleSteps.map((step, index) => {
         let link: ReactNode = null
         if (step.key === 'patients') {
@@ -232,11 +243,18 @@ function Steps() {
         }
         const { visible: summary, hidden: more } = splitLede(t(`home.steps.items.${step.key}.body`))
         return (
-          <li key={step.key} className="grid content-start gap-3 rounded-[18px] bg-white/[0.06] p-6">
-            <span aria-hidden className="text-[2.5rem] leading-none font-semibold tracking-[-0.02em] text-primary-on-tile">
-              {index + 1}
-            </span>
-            <h3 className="text-xl leading-snug font-semibold">{t(`home.steps.items.${step.key}.title`)}</h3>
+          <li key={step.key} className="grid content-start gap-3 border-t border-white/25 pt-5">
+            <div className="flex items-start gap-3">
+              <span
+                aria-hidden
+                className="grid size-8 shrink-0 place-items-center rounded-full bg-primary-on-tile text-base font-semibold text-tile"
+              >
+                {index + 1}
+              </span>
+              <h3 className="text-xl leading-8 font-semibold">
+                {t(`home.steps.items.${step.key}.title`)}
+              </h3>
+            </div>
             <p className="text-base text-on-tile-muted">{summary}</p>
             {more && (
               <LearnMore className="[&>summary]:text-primary-on-tile [&>div]:text-on-tile-muted">
@@ -263,13 +281,13 @@ function Fasts() {
   ]
   return (
     <section aria-labelledby="home-fasts" className="grid content-start gap-4">
-      <h2 id="home-fasts" className="text-3xl font-semibold">
+      <h2 id="home-fasts" className="text-2xl font-semibold md:text-3xl">
         {t('home.fasts.title')}
       </h2>
       <Lede text={t('home.fasts.description')} />
       <ul role="list" className="flex flex-wrap gap-2">
         {names.map((name) => (
-          <li key={name} className="rounded-full bg-white px-4 py-2 text-base font-medium text-fast ring-1 ring-black/[0.06]">
+          <li key={name} className="rounded-full bg-fast-soft px-4 py-2 text-base font-medium text-fast">
             {name}
           </li>
         ))}
@@ -288,7 +306,7 @@ function Safety() {
   ] as const
   return (
     <section aria-labelledby="home-safety" className="grid content-start gap-4">
-      <h2 id="home-safety" className="text-3xl font-semibold">
+      <h2 id="home-safety" className="text-2xl font-semibold md:text-3xl">
         {t('home.safety.title')}
       </h2>
       <ul role="list" className="grid gap-3">
@@ -303,53 +321,137 @@ function Safety() {
   )
 }
 
-/** The home page of the dashboard: full-width bands that alternate light and dark. */
+const WORKLIST_LENGTH = 4
+
+/** The first patients of the list, each with the step that the doctor would take next. */
+function Worklist() {
+  const { t, i18n } = useTranslation()
+  const patientName = usePatientName()
+  const fastName = useFastName()
+  const patients = useQuery({ queryKey: ['patients'], queryFn: fetchPatients })
+  if (patients.data?.length === 0) return null
+  return (
+    <section aria-labelledby="home-worklist" className="grid gap-5">
+      <div className="grid gap-1.5">
+        <h2 id="home-worklist" className="text-2xl font-semibold md:text-3xl">
+          {t('home.worklist.title')}
+        </h2>
+        <p className="max-w-[70ch] text-base text-muted-foreground">
+          {t('home.worklist.description')}
+        </p>
+      </div>
+      <QueryState query={patients} loadingText={t('patients.loading')}>
+        {(rows) => (
+          <ul role="list" className="overflow-hidden rounded-2xl bg-card text-base ring-1 ring-border">
+            {rows.slice(0, WORKLIST_LENGTH).map((row) => {
+              const name = patientName(row)
+              const step = nextStep(row.plan_status)
+              return (
+                <li key={row.patient_id} className="border-t first:border-t-0">
+                  <Link
+                    to={`/patients/${row.patient_id}${step.path}`}
+                    className="group grid gap-x-6 gap-y-3 px-4 py-4 outline-none hover:bg-primary-soft focus-visible:ring-3 focus-visible:ring-ring focus-visible:ring-inset sm:grid-cols-2 sm:px-6 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1.1fr)_minmax(0,0.8fr)_minmax(0,1fr)] lg:items-center"
+                  >
+                    <span className="flex items-center gap-3">
+                      <Avatar name={name} />
+                      <span className="grid">
+                        <span className="font-semibold">
+                          {t('patient.nameAndAge', { name, age: row.age })}
+                        </span>
+                        <span className="text-muted-foreground">
+                          {t('patient.fastOn', {
+                            fast: fastName(row.template_id, row.fast),
+                            date: formatDate(row.fast_date, i18n.language),
+                          })}
+                        </span>
+                        <SourceText source={row.source} />
+                      </span>
+                    </span>
+                    <span className="grid content-start gap-0.5">
+                      <span className="text-muted-foreground">{t('home.worklist.chance')}</span>
+                      <ChanceText chance={row.chance_of_low_during_fast} />
+                    </span>
+                    <span className="flex">
+                      <PlanStatusBadge status={row.plan_status} />
+                    </span>
+                    <span className="flex items-center gap-1.5 font-medium text-primary group-hover:underline sm:justify-self-end">
+                      {t(NEXT_STEP_LABELS[step.key])}
+                      <ArrowRight aria-hidden className="size-4 shrink-0" />
+                    </span>
+                  </Link>
+                </li>
+              )
+            })}
+          </ul>
+        )}
+      </QueryState>
+    </section>
+  )
+}
+
+/** The home page: what Rozmarra does, the patients to continue with, and the workflow. */
 export function HomePage() {
   const { t } = useTranslation()
-  const pill = 'h-11 px-6 text-base'
+  usePageTitle(undefined)
+  const action = 'h-12 px-6 text-base max-sm:w-full'
   return (
     <div>
-      <section className="bg-background px-4 pt-16 pb-14 md:pt-24">
-        <div className="mx-auto grid max-w-5xl justify-items-center gap-6 text-center">
-          <h1 className="max-w-[22ch] text-4xl leading-[1.05] font-semibold tracking-[-0.025em] sm:text-5xl md:text-[4rem]">
-            {t('home.title')}
-          </h1>
-          <Lede text={t('home.lead')} className="max-w-[60ch] justify-items-center [&_p:first-child]:text-xl md:[&_p:first-child]:text-2xl" />
-          <div className="grid max-w-[60ch] gap-2 text-base text-muted-foreground">
-            <p>{t('home.prototypeNotice')}</p>
-            <p>{t('home.limitsNotice')}</p>
+      <section className="px-4 pt-10 pb-12 md:px-10 md:pt-16 md:pb-16">
+        <div className="mx-auto grid max-w-[80rem] items-center gap-x-14 gap-y-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)]">
+          <div className="grid gap-6">
+            <h1 className="text-[2.25rem] leading-[1.1] font-semibold tracking-[-0.025em] sm:text-5xl xl:text-[3.5rem]">
+              {t('home.title')}
+            </h1>
+            <p className="max-w-[54ch] text-lg text-muted-foreground">{t('home.lead')}</p>
+            <div className="flex flex-wrap gap-3">
+              <Link to="/patients" className={cn(buttonVariants(), action)}>
+                {t('home.openPatients')}
+              </Link>
+              <Link to="/patients/new" className={cn(buttonVariants({ variant: 'outline' }), action)}>
+                {t('home.addPatient')}
+              </Link>
+            </div>
           </div>
-          <div className="flex flex-wrap justify-center gap-3">
-            <Link to="/patients" className={cn(buttonVariants(), pill)}>
-              {t('home.openPatients')}
+          <FastingDayFigure />
+        </div>
+        <div className="mx-auto mt-10 flex max-w-[80rem] items-start gap-3 rounded-2xl bg-secondary p-5 text-base">
+          <ShieldAlert aria-hidden className="mt-0.5 size-5 shrink-0 text-primary" />
+          <div className="grid gap-1.5">
+            <p className="font-semibold">{t('home.prototypeNotice')}</p>
+            <p className="max-w-[90ch]">{t('home.limitsNotice')}</p>
+            <Link
+              to="/about"
+              className="w-fit rounded-sm py-0.5 font-medium text-primary underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring"
+            >
+              {t('home.readAbout')}
             </Link>
-            <Link to="/patients/new" className={cn(buttonVariants({ variant: 'outline' }), pill)}>
-              {t('home.addPatient')}
-            </Link>
-          </div>
-          <Link to="/about" className="text-base font-medium text-primary underline-offset-4 hover:underline">
-            {t('home.readAbout')}
-          </Link>
-          <div className="mt-8 w-full max-w-4xl text-left">
-            <FastingDayFigure />
           </div>
         </div>
       </section>
 
-      <section aria-labelledby="home-steps" className="bg-tile px-4 py-16 text-white md:py-24">
-        <div className="mx-auto grid max-w-7xl gap-10">
-          <div className="grid justify-items-center gap-3 text-center">
-            <h2 id="home-steps" className="text-4xl font-semibold md:text-5xl">
+      <div className="px-4 pb-14 md:px-10 md:pb-20">
+        <div className="mx-auto max-w-[80rem]">
+          <Worklist />
+        </div>
+      </div>
+
+      <section
+        aria-labelledby="home-steps"
+        className="bg-tile px-4 py-14 text-white md:px-10 md:py-20"
+      >
+        <div className="mx-auto grid max-w-[80rem] gap-10">
+          <div className="grid gap-2">
+            <h2 id="home-steps" className="text-3xl font-semibold tracking-[-0.02em] md:text-4xl">
               {t('home.steps.title')}
             </h2>
-            <p className="max-w-[52ch] text-xl text-on-tile-muted">{t('home.steps.description')}</p>
+            <p className="max-w-[60ch] text-lg text-on-tile-muted">{t('home.steps.description')}</p>
           </div>
           <Steps />
         </div>
       </section>
 
-      <div className="px-4 py-16 md:py-24">
-        <div className="mx-auto grid max-w-7xl gap-12 lg:grid-cols-2">
+      <div className="px-4 py-14 md:px-10 md:py-20">
+        <div className="mx-auto grid max-w-[80rem] gap-12 lg:grid-cols-2">
           <Fasts />
           <Safety />
         </div>

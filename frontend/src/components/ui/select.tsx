@@ -35,7 +35,7 @@ export function WrappingSelect({
         id={id}
         aria-describedby={ariaDescribedBy}
         aria-invalid={ariaInvalid}
-        className="flex min-h-9 w-full items-center justify-between gap-2 rounded-md border border-input bg-background px-2 py-1.5 text-left text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20"
+        className="flex min-h-11 w-full items-center justify-between gap-2 rounded-[10px] border border-input bg-card px-3 py-2 text-left text-base transition-[border-color,box-shadow] duration-150 outline-none hover:border-foreground/70 focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20"
       >
         <SelectPrimitive.Value
           placeholder={placeholder}
@@ -50,16 +50,16 @@ export function WrappingSelect({
           data-slot="select-content"
           position="popper"
           sideOffset={4}
-          className="z-50 max-h-[var(--radix-select-content-available-height)] w-[var(--radix-select-trigger-width)] origin-[var(--radix-select-content-transform-origin)] overflow-hidden rounded-md border bg-popover text-popover-foreground shadow-md duration-150 ease-out-strong data-[state=closed]:duration-100 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-[0.97] data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-[0.97]"
+          className="z-50 max-h-[var(--radix-select-content-available-height)] w-[var(--radix-select-trigger-width)] origin-[var(--radix-select-content-transform-origin)] overflow-hidden rounded-xl border bg-popover text-popover-foreground shadow-[0_12px_32px_rgba(16,39,43,0.18)] duration-150 ease-out-strong data-[state=closed]:duration-100 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-[0.97] data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-[0.97]"
         >
           <SelectPrimitive.Viewport className="p-1">
             {options.map((option) => (
               <SelectPrimitive.Item
                 key={option.value}
                 value={option.value}
-                className="relative flex cursor-default items-start rounded-sm py-1.5 pr-2 pl-8 text-base outline-none select-none data-[highlighted]:bg-muted"
+                className="relative flex cursor-default items-start rounded-lg py-2 pr-2 pl-8 text-base outline-none select-none data-[highlighted]:bg-primary-soft"
               >
-                <span className="absolute top-2.5 left-2">
+                <span className="absolute top-3 left-2">
                   <SelectPrimitive.ItemIndicator>
                     <Check aria-hidden className="size-4" />
                   </SelectPrimitive.ItemIndicator>

@@ -14,6 +14,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from '@/components/ui/dialog'
+import { showToast } from '@/lib/toast'
 
 /** Confirmation dialog for deleting a local patient from this computer. */
 export function DeletePatientDialog({
@@ -35,6 +36,7 @@ export function DeletePatientDialog({
       queryClient.removeQueries({ queryKey: ['patient', patientId] })
       queryClient.removeQueries({ queryKey: ['patient-record', patientId] })
       setOpen(false)
+      showToast(t('patient.deletedToast', { name: patientName }))
       void navigate('/patients')
     },
   })

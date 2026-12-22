@@ -9,6 +9,9 @@ class ResizeObserverStub {
 }
 globalThis.ResizeObserver ??= ResizeObserverStub as unknown as typeof ResizeObserver
 
+// jsdom prints a warning instead of scrolling, and the layout scrolls to the top of a new screen.
+if (typeof window !== 'undefined') window.scrollTo = () => {}
+
 if (typeof Element !== 'undefined') {
   Element.prototype.hasPointerCapture ??= () => false
   Element.prototype.setPointerCapture ??= () => {}

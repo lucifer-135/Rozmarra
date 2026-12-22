@@ -97,3 +97,12 @@ export function useMediaQuery(query: string, fallback = true): boolean {
     () => fallback,
   )
 }
+
+/** Names the browser tab after the screen, so the doctor can tell several open tabs apart. */
+export function usePageTitle(title: string | undefined) {
+  const { t } = useTranslation()
+  const appName = t('app.name')
+  useEffect(() => {
+    document.title = title ? `${title} | ${appName}` : appName
+  }, [title, appName])
+}

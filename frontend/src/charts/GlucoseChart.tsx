@@ -346,8 +346,10 @@ export function GlucoseChart({
               label: {
                 ...AXIS_TEXT,
                 color: COLOURS.ink,
-                position: 'insideEndTop',
-                distance: 6,
+                // The label stands upright above the plot, where no line passes.
+                  position: 'end',
+                  rotate: 0,
+                distance: 4,
                 align: mRatio < 0.15 ? 'left' : mRatio > 0.85 ? 'right' : 'center',
                 backgroundColor: 'rgba(255, 255, 255, 0.88)',
                 padding: [2, 4],

@@ -174,7 +174,6 @@ test('header is sticky only from md up so it does not cover tabs on phones', asy
 
 test('guarded links in Layout and PatientLayout confirm before leaving when unsaved changes exist', async () => {
   const { default: userEvent } = await import('@testing-library/user-event')
-  const confirmSpy = vi.spyOn(window, 'confirm')
   const fetchMock = vi.fn(async (input: string) => {
     const clean = input.split('?')[0]
     if (clean === '/api/health') return new Response(JSON.stringify({ status: 'ok', version: '0.1.0' }))
@@ -202,16 +201,13 @@ test('guarded links in Layout and PatientLayout confirm before leaving when unsa
 
   expect(await screen.findByText('Dirty simulator content')).toBeInTheDocument()
 
-  confirmSpy.mockReturnValueOnce(false)
   await userEvent.click(screen.getByRole('link', { name: 'Virtual patient' }))
-  expect(confirmSpy).toHaveBeenCalledWith(
-    'You have unsaved changes. Do you want to leave this page and lose them?',
-  )
+  expect(await screen.findByRole('dialog')).toHaveTextContent(/unsaved changes/)
+  await userEvent.click(screen.getByRole('button', { name: 'Stay on this page' }))
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   expect(screen.getByText('Dirty simulator content')).toBeInTheDocument()
 
-  confirmSpy.mockReturnValueOnce(true)
   await userEvent.click(screen.getByRole('link', { name: 'Back to the list of patients' }))
-  expect(confirmSpy).toHaveBeenCalledTimes(2)
+  await userEvent.click(await screen.findByRole('button', { name: 'Leave without saving' }))
   expect(await screen.findByText('Patients list page')).toBeInTheDocument()
-  confirmSpy.mockRestore()
 })

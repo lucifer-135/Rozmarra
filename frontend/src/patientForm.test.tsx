@@ -267,7 +267,7 @@ test('the patient list labels synthetic and local patients and shows an empty st
   mockApi()
   renderAt('/patients')
   expect(await screen.findByText('Ramesh Patel, Age 62')).toBeInTheDocument()
-  expect(screen.getAllByText('Synthetic demonstration patient').length).toBeGreaterThan(0)
+  expect(screen.getAllByText('Synthetic data')).toHaveLength(fixtures.patients.length)
   expect(screen.getByRole('link', { name: 'Add a patient' })).toHaveAttribute('href', '/patients/new')
   expect(screen.getByText(/No patients have been added on this computer yet\./)).toBeInTheDocument()
 })
@@ -473,7 +473,7 @@ test('edit and delete are shown only for local patients and monitor tab is hidde
 
   const syntheticView = renderAt('/patients/SY-0001')
   expect(await screen.findByRole('heading', { level: 1, name: 'Sunita Sharma, Age 54' })).toBeInTheDocument()
-  expect(screen.getByRole('link', { name: 'Live fasting monitor' })).toBeInTheDocument()
+  expect(await screen.findByRole('link', { name: 'Live fasting monitor' })).toBeInTheDocument()
   expect(screen.queryByRole('link', { name: 'Edit patient' })).not.toBeInTheDocument()
   expect(screen.queryByRole('button', { name: 'Delete patient' })).not.toBeInTheDocument()
   syntheticView.unmount()
@@ -493,6 +493,7 @@ test('edit and delete are shown only for local patients and monitor tab is hidde
   await userEvent.click(within(dialog).getByRole('button', { name: 'Delete patient' }))
   await waitFor(() => expect(calls.some((c) => c.method === 'DELETE' && c.path === '/api/patients/LP-0001')).toBe(true))
   expect(await screen.findByRole('heading', { level: 1, name: 'Patients who plan to fast' })).toBeInTheDocument()
+  expect(screen.getByText('M. K. was deleted from this computer.')).toBeInTheDocument()
 })
 
 test('editing a local patient updates the record and synthetic patients cannot be edited', async () => {
@@ -700,17 +701,21 @@ test('patient list groups local patients first and synthetic patients second, sh
     localHeading.compareDocumentPosition(syntheticHeading) & Node.DOCUMENT_POSITION_FOLLOWING,
   ).toBeTruthy()
 
+  // One sentence above the group explains the caution, and a badge marks each patient it concerns.
+  const highScoreLowChance = fixtures.patients.filter(
+    (p) => p.idf_dar_category === 'high' && p.chance_of_low_during_fast.word === 'Low',
+  )
+  expect(highScoreLowChance.length).toBeGreaterThan(0)
   expect(
-    screen.getAllByText(
-      'The IDF-DAR score is high. Please review this patient even though the estimated chance is low.',
-    ).length,
-  ).toBeGreaterThan(0)
-  const warningCell = screen
-    .getAllByText(
-      'The IDF-DAR score is high. Please review this patient even though the estimated chance is low.',
-    )[0]
-    .closest('td')
-  expect(warningCell).toHaveAttribute('colspan', '7')
+    screen.getByText(
+      /high IDF-DAR score\. Please review (them|this patient) even though the estimated chance is low\./,
+    ),
+  ).toBeInTheDocument()
+  expect(screen.getAllByText('Please review')).toHaveLength(highScoreLowChance.length)
+  const ramesh = screen.getByText('Ramesh Patel, Age 62').closest('tr')!
+  expect(within(ramesh).getByText('Please review')).toBeInTheDocument()
+  const sunita = screen.getByText('Sunita Sharma, Age 54').closest('tr')!
+  expect(within(sunita).queryByText('Please review')).not.toBeInTheDocument()
   expect(screen.getByRole('link', { name: 'Test a fasting plan for M. K.' })).toHaveTextContent(
     'Test a fasting plan',
   )
@@ -727,7 +732,7 @@ test('patient list renders stacked cards with all columns and caption above on p
   vi.stubGlobal(
     'matchMedia',
     vi.fn((query: string) => ({
-      matches: query !== '(min-width: 768px)',
+      matches: query !== '(min-width: 1360px)',
       media: query,
       onchange: null,
       addListener: () => {},
@@ -867,27 +872,54 @@ test('suggests chronic kidney disease when eGFR is below 60 and hypertension whe
 
 test('warns about unsaved changes on in-app navigation when the form is dirty', async () => {
   mockApi()
-  const confirmSpy = vi.spyOn(window, 'confirm')
   renderAt('/patients/new')
   await screen.findByRole('heading', { level: 1, name: 'Add a patient' })
 
   await userEvent.type(screen.getByLabelText('Given name or initials (required)'), 'A.')
 
-  confirmSpy.mockReturnValueOnce(false)
-  await userEvent.click(screen.getByRole('link', { name: 'Cancel' }))
-  expect(confirmSpy).toHaveBeenCalledWith(
-    'You have unsaved changes. Do you want to leave this page and lose them?',
-  )
-  expect(screen.getByRole('heading', { level: 1, name: 'Add a patient' })).toBeInTheDocument()
+  for (const link of ['Cancel', 'Back to the list of patients']) {
+    await userEvent.click(screen.getByRole('link', { name: link }))
+    const question = await screen.findByRole('dialog')
+    expect(question).toHaveTextContent(/unsaved changes/)
+    await userEvent.click(within(question).getByRole('button', { name: 'Stay on this page' }))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1, name: 'Add a patient' })).toBeInTheDocument()
+    expect(screen.getByLabelText('Given name or initials (required)')).toHaveValue('A.')
+  }
 
-  confirmSpy.mockReturnValueOnce(false)
-  await userEvent.click(screen.getByRole('link', { name: 'Back to the list of patients' }))
-  expect(confirmSpy).toHaveBeenCalledTimes(2)
-  expect(screen.getByRole('heading', { level: 1, name: 'Add a patient' })).toBeInTheDocument()
-
-  confirmSpy.mockReturnValueOnce(true)
   await userEvent.click(screen.getByRole('link', { name: 'Home' }))
-  expect(confirmSpy).toHaveBeenCalledTimes(3)
+  await userEvent.click(await screen.findByRole('button', { name: 'Leave without saving' }))
   expect(await screen.findByRole('heading', { level: 1, name: /Test a fasting plan/ })).toBeInTheDocument()
-  confirmSpy.mockRestore()
+})
+
+test('the form shows what each section still needs and reports a value out of range at once', async () => {
+  mockApi()
+  renderAt('/patients/new')
+  await screen.findByRole('heading', { level: 1, name: 'Add a patient' })
+  expect(document.title).toBe('Add a patient | Rozmarra')
+
+  const sections = screen.getByRole('navigation', { name: 'Sections of this form' })
+  const fastSection = within(sections).getByRole('link', { name: /The fast/ })
+  expect(fastSection).toHaveTextContent('2 items are still needed')
+  // A patient without medicines is allowed, so this section starts complete.
+  expect(within(sections).getByRole('link', { name: /Medicines/ })).toHaveTextContent(
+    'This section is complete',
+  )
+
+  const hba1c = screen.getByLabelText('HbA1c (%, required)')
+  await userEvent.click(hba1c)
+  await userEvent.tab()
+  expect(hba1c).not.toHaveAttribute('aria-invalid')
+  await userEvent.type(hba1c, '45')
+  await userEvent.tab()
+  await waitFor(() => expect(hba1c).toHaveAttribute('aria-invalid', 'true'))
+  // The list of all problems appears only after the doctor tries to save.
+  expect(screen.getAllByRole('alert')).toHaveLength(1)
+
+  await userEvent.clear(hba1c)
+  await userEvent.type(hba1c, '7.5')
+  expect(hba1c).not.toHaveAttribute('aria-invalid')
+
+  await userEvent.click(fastSection)
+  expect(document.activeElement).toHaveTextContent(/^The fast/)
 })

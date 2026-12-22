@@ -1,5 +1,16 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ArrowLeft, ChevronDown, LoaderCircle, Plus, ShieldAlert, Trash2 } from 'lucide-react'
+import {
+  ArrowLeft,
+  ChevronDown,
+  Circle,
+  CircleAlert,
+  CircleCheck,
+  LoaderCircle,
+  Plus,
+  ShieldAlert,
+  Trash2,
+  UserX,
+} from 'lucide-react'
 import { type ReactNode, useEffect, useId, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router'
 import { useTranslation } from 'react-i18next'
@@ -13,17 +24,20 @@ import {
 } from '@/api/client'
 import type { PatientFormOptions, PatientInput, PatientMedicineInput } from '@/api/types'
 import { PageHeader } from '@/components/LearnMore'
+import { EmptyNotice } from '@/components/EmptyNotice'
 import { LoadError, Loading } from '@/components/QueryState'
 import { Section } from '@/components/Section'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
-import { Button } from '@/components/ui/button'
+import { Button, buttonVariants } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { WrappingSelect } from '@/components/ui/select'
 import { formatDate, formatNumber, formatTime, toDate } from '@/lib/format'
-import { usePatientName } from '@/lib/hooks'
+import { usePageTitle, usePatientName } from '@/lib/hooks'
+import { showToast } from '@/lib/toast'
 import { GuardedLink, useUnsavedChangesGuard } from '@/lib/unsavedChanges'
+import { cn, NATIVE_SELECT } from '@/lib/utils'
 
 interface MedicineRow {
   key: string
@@ -73,9 +87,6 @@ interface FormValues {
   medicines: MedicineRow[]
 }
 
-const SELECT =
-  'h-9 w-full rounded-md border border-input bg-background px-2 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50'
-
 function isIsoDate(value: string): boolean {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false
   const [y, m, d] = value.split('-').map(Number)
@@ -107,6 +118,34 @@ const OPTIONAL_DETAIL_FIELDS = new Set([
   'creatinine_mg_dl',
   'cyp2c9',
 ])
+
+const FORM_SECTIONS = ['identification', 'fast', 'healthRecord', 'medicines', 'riskFactors'] as const
+type FormSection = (typeof FORM_SECTIONS)[number]
+
+const SECTION_BY_FIELD: Record<string, FormSection> = {
+  given_name: 'identification',
+  family_name: 'identification',
+  sex: 'identification',
+  birth_date: 'identification',
+  city: 'identification',
+  language: 'identification',
+  fast_template_id: 'fast',
+  fast_date: 'fast',
+  heart_disease: 'riskFactors',
+  hypoglycaemia: 'riskFactors',
+  self_monitoring: 'riskFactors',
+  physical_labour: 'riskFactors',
+  previous_fasting: 'riskFactors',
+  acute_complications: 'riskFactors',
+  pregnancy: 'riskFactors',
+}
+
+/** The section that shows a field. The optional details have no entry in the list of sections. */
+function sectionOfField(field: string): FormSection | null {
+  if (OPTIONAL_DETAIL_FIELDS.has(field)) return null
+  if (field.startsWith('medicine_dose_')) return 'medicines'
+  return SECTION_BY_FIELD[field] ?? 'healthRecord'
+}
 
 function defaultFormValues(options: PatientFormOptions): FormValues {
   return {
@@ -454,6 +493,66 @@ function Field({
   )
 }
 
+/** The sections of the form with what each one still needs, beside the form on a wide screen. */
+function SectionNavigation({
+  remaining,
+  showErrors,
+  sectionId,
+}: {
+  remaining: Record<FormSection, number>
+  showErrors: boolean
+  sectionId: (section: FormSection) => string
+}) {
+  const { t } = useTranslation()
+  return (
+    <nav
+      aria-label={t('patientForm.sectionsLabel')}
+      className="sticky top-[calc(var(--header-height)+1.5rem)] max-lg:hidden"
+    >
+      <ol role="list" className="grid gap-1 text-base">
+        {FORM_SECTIONS.map((section) => {
+          const count = remaining[section]
+          const Icon = count === 0 ? CircleCheck : showErrors ? CircleAlert : Circle
+          return (
+            <li key={section}>
+              <a
+                href={`#${sectionId(section)}`}
+                className="flex items-start gap-3 rounded-xl px-3 py-2.5 outline-none hover:bg-primary-soft focus-visible:ring-3 focus-visible:ring-ring"
+                onClick={(event) => {
+                  event.preventDefault()
+                  const target = document.getElementById(sectionId(section))
+                  target?.focus({ preventScroll: true })
+                  target?.scrollIntoView?.({ block: 'start' })
+                }}
+              >
+                <Icon
+                  aria-hidden
+                  className={cn(
+                    'mt-0.5 size-5 shrink-0',
+                    count === 0
+                      ? 'text-emerald-700'
+                      : showErrors
+                        ? 'text-destructive'
+                        : 'text-muted-foreground',
+                  )}
+                />
+                <span className="grid">
+                  <span className="font-medium">{t(`patientForm.sections.${section}`)}</span>
+                  <span className="text-muted-foreground">
+                    {count === 0
+                      ? t('patientForm.sectionComplete')
+                      : t('patientForm.sectionRemaining', { count })}
+                  </span>
+                </span>
+              </a>
+            </li>
+          )
+        })}
+      </ol>
+    </nav>
+  )
+}
+
 function PatientFormEditor({
   mode,
   patientId,
@@ -496,6 +595,7 @@ function PatientFormEditor({
         void queryClient.invalidateQueries({ queryKey: ['default-plan', patientId] })
         void queryClient.invalidateQueries({ queryKey: ['saved-plans', patientId] })
       }
+      showToast(t('patientForm.savedToast'))
       void navigate(`/patients/${result.patient_id}`)
     },
     onError: (err) => {
@@ -619,6 +719,29 @@ function PatientFormEditor({
   }
 
   const fieldId = (name: string) => `${formId}-${name}`
+
+  const openProblems = validateForm(values, options, t, language)
+  const remaining = Object.fromEntries(FORM_SECTIONS.map((section) => [section, 0])) as Record<
+    FormSection,
+    number
+  >
+  for (const field of Object.keys(openProblems)) {
+    const section = sectionOfField(field)
+    if (section) remaining[section] += 1
+  }
+  const problemCount = Object.keys(openProblems).length
+
+  // A value out of range is reported when the doctor leaves the field. An empty field is not,
+  // because the doctor may still come back to it before saving.
+  const onLeaveField = (event: React.FocusEvent<HTMLFormElement>) => {
+    const element = event.target
+    if (!(element instanceof HTMLInputElement) || element.value.trim() === '') return
+    const field = Object.keys(openProblems).find((key) => errorTargetId(key) === element.id)
+    if (!field) return
+    const message = openProblems[field]
+    // The message moves the fields below it, so it waits until a click on them has finished.
+    window.setTimeout(() => setErrors((prev) => ({ ...prev, [field]: message })), 200)
+  }
   const hasErrors = Object.keys(errors).length > 0 || generalErrors.length > 0
   const medicineLabel = (name: string) => {
     const med = options.medicines.find((m) => m.name === name)
@@ -708,8 +831,14 @@ function PatientFormEditor({
 
   const errorEntries = Object.entries(errors)
 
+  const sectionAnchor = (section: FormSection) => ({
+    id: fieldId(`section-${section}`),
+    tabIndex: -1,
+    className: 'scroll-mt-[calc(var(--header-height)+1.5rem)] rounded-2xl outline-none',
+  })
+
   return (
-    <div className="grid gap-8">
+    <div className="grid gap-6">
       <div className="grid gap-3">
         <GuardedLink
           to={mode === 'edit' && patientId ? `/patients/${patientId}` : '/patients'}
@@ -734,7 +863,7 @@ function PatientFormEditor({
           tabIndex={-1}
           aria-labelledby={fieldId('error-summary-title')}
           variant="destructive"
-          className="focus:outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+          className="focus:outline-none focus-visible:ring-3 focus-visible:ring-ring"
         >
           <ShieldAlert aria-hidden />
           <AlertTitle id={fieldId('error-summary-title')} className="text-base">
@@ -768,8 +897,22 @@ function PatientFormEditor({
         </Alert>
       )}
 
-      <form noValidate onSubmit={onSubmit} className="grid gap-6">
-        <Section title={t('patientForm.sections.identification')}>
+      {/* On a wide screen the list of sections fills the first column, beside the seven parts of the
+          form. */}
+      <form
+        noValidate
+        onSubmit={onSubmit}
+        onBlur={onLeaveField}
+        className="grid gap-x-8 gap-y-6 lg:grid-cols-[15rem_minmax(0,1fr)] lg:[&>*]:col-start-2"
+      >
+        <div className="max-lg:hidden lg:row-span-7 lg:row-start-1 lg:!col-start-1">
+          <SectionNavigation
+            remaining={remaining}
+            showErrors={submittedOnce}
+            sectionId={(section) => fieldId(`section-${section}`)}
+          />
+        </div>
+        <Section {...sectionAnchor('identification')} title={t('patientForm.sections.identification')}>
           <div
             role="note"
             className="flex items-start gap-3 rounded-xl border border-amber-300 bg-amber-50 p-4 text-base text-amber-950"
@@ -814,7 +957,7 @@ function PatientFormEditor({
               {(describedBy) => (
                 <select
                   id={fieldId('sex')}
-                  className={SELECT}
+                  className={NATIVE_SELECT}
                   value={values.sex}
                   aria-invalid={Boolean(errors.sex) || undefined}
                   aria-describedby={describedBy}
@@ -853,7 +996,7 @@ function PatientFormEditor({
               {(describedBy) => (
                 <select
                   id={fieldId('city')}
-                  className={SELECT}
+                  className={NATIVE_SELECT}
                   value={values.city}
                   aria-invalid={Boolean(errors.city) || undefined}
                   aria-describedby={describedBy}
@@ -876,7 +1019,7 @@ function PatientFormEditor({
               {(describedBy) => (
                 <select
                   id={fieldId('language')}
-                  className={SELECT}
+                  className={NATIVE_SELECT}
                   value={values.language}
                   aria-invalid={Boolean(errors.language) || undefined}
                   aria-describedby={describedBy}
@@ -893,7 +1036,7 @@ function PatientFormEditor({
           </div>
         </Section>
 
-        <Section title={t('patientForm.sections.fast')}>
+        <Section {...sectionAnchor('fast')} title={t('patientForm.sections.fast')}>
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="sm:col-span-2">
               <Field
@@ -953,8 +1096,8 @@ function PatientFormEditor({
           </div>
         </Section>
 
-        <Section title={t('patientForm.sections.healthRecord')}>
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <Section {...sectionAnchor('healthRecord')} title={t('patientForm.sections.healthRecord')}>
+          <div className="grid gap-4 sm:grid-cols-2">
             <Field
               id={fieldId('diagnosis_date')}
               label={t('patientForm.fields.diagnosisDate')}
@@ -1141,6 +1284,7 @@ function PatientFormEditor({
         </Section>
 
         <Section
+          {...sectionAnchor('medicines')}
           title={t('patientForm.sections.medicines')}
           description={t('patientForm.medicines.description')}
         >
@@ -1178,7 +1322,7 @@ function PatientFormEditor({
                           medSelectRefs.current[row.key] = el
                         }}
                         id={medId}
-                        className={SELECT}
+                        className={NATIVE_SELECT}
                         value={row.name}
                         onChange={(e) => {
                           const chosen = options.medicines.find((m) => m.name === e.target.value)
@@ -1217,7 +1361,7 @@ function PatientFormEditor({
                       </Label>
                       <select
                         id={timeId}
-                        className={SELECT}
+                        className={NATIVE_SELECT}
                         value={row.time}
                         onChange={(e) => updateMedicine(index, { time: e.target.value })}
                       >
@@ -1268,7 +1412,7 @@ function PatientFormEditor({
           </Button>
         </Section>
 
-        <Section title={t('patientForm.sections.riskFactors')}>
+        <Section {...sectionAnchor('riskFactors')} title={t('patientForm.sections.riskFactors')}>
           {(() => {
             const egfrNum = values.egfr.trim() === '' ? NaN : Number(values.egfr)
             const sysNum = values.systolic_bp.trim() === '' ? NaN : Number(values.systolic_bp)
@@ -1327,8 +1471,8 @@ function PatientFormEditor({
                 ['self_monitoring', 'patientForm.fields.selfMonitoring'],
                 ['physical_labour', 'patientForm.fields.physicalLabour'],
                 ['previous_fasting', 'patientForm.fields.previousFasting'],
-                ['acute_complications', 'patientForm.fields.acuteComplications'],
                 ['pregnancy', 'patientForm.fields.pregnancy'],
+                ['acute_complications', 'patientForm.fields.acuteComplications'],
               ] as const
             ).map(([field, labelKey]) => (
               <Field key={field} id={fieldId(field)} label={t(labelKey)} error={errors[field]}>
@@ -1354,9 +1498,9 @@ function PatientFormEditor({
         <details
           open={detailsOpen}
           onToggle={(e) => setDetailsOpen(e.currentTarget.open)}
-          className="group/details rounded-[18px] bg-card p-6 ring-1 ring-black/[0.06]"
+          className="group/details rounded-2xl bg-card p-5 ring-1 ring-border sm:p-6"
         >
-          <summary className="flex cursor-pointer list-none items-center justify-between gap-2 text-2xl leading-tight font-semibold outline-none focus-visible:ring-3 focus-visible:ring-ring/50 [&::-webkit-details-marker]:hidden">
+          <summary className="flex cursor-pointer list-none items-center justify-between gap-2 rounded-md text-xl leading-tight font-semibold outline-none focus-visible:ring-3 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
             <span>{t('patientForm.sections.moreDetails')}</span>
             <ChevronDown
               aria-hidden
@@ -1422,7 +1566,7 @@ function PatientFormEditor({
                 {(describedBy) => (
                   <select
                     id={fieldId('fast_word')}
-                    className={SELECT}
+                    className={NATIVE_SELECT}
                     value={values.fast_word}
                     aria-invalid={Boolean(errors.fast_word) || undefined}
                     aria-describedby={describedBy}
@@ -1553,17 +1697,30 @@ function PatientFormEditor({
           </div>
         </details>
 
-        <div className="flex flex-wrap items-center gap-3">
-          <Button type="submit" disabled={save.isPending} className="h-11 px-6 text-base">
-            {save.isPending && <LoaderCircle aria-hidden className="animate-spin" />}
-            {save.isPending ? t('patientForm.saving') : t('patientForm.save')}
-          </Button>
-          <GuardedLink
-            to={mode === 'edit' && patientId ? `/patients/${patientId}` : '/patients'}
-            className="text-base font-medium text-primary underline-offset-4 hover:underline"
-          >
-            {t('common.cancel')}
-          </GuardedLink>
+        {/* The save button stays on the screen, with what the form still needs beside it. */}
+        <div className="sticky bottom-[calc(var(--tab-bar-height)+0.75rem)] z-20 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-2xl bg-card p-3 text-base shadow-[0_10px_32px_rgba(16,39,43,0.2)] ring-1 ring-border">
+          <p className="flex items-center gap-2 px-1 sm:flex-1" role="status">
+            {problemCount === 0 ? (
+              <CircleCheck aria-hidden className="size-5 shrink-0 text-emerald-700" />
+            ) : (
+              <Circle aria-hidden className="size-5 shrink-0 text-muted-foreground" />
+            )}
+            {problemCount === 0
+              ? t('patientForm.allComplete')
+              : t('patientForm.remaining', { count: problemCount })}
+          </p>
+          <div className="flex gap-2 max-sm:w-full">
+            <GuardedLink
+              to={mode === 'edit' && patientId ? `/patients/${patientId}` : '/patients'}
+              className={cn(buttonVariants({ variant: 'ghost' }), 'h-11 text-base')}
+            >
+              {t('common.cancel')}
+            </GuardedLink>
+            <Button type="submit" disabled={save.isPending} className="h-11 px-6 text-base max-sm:flex-1">
+              {save.isPending && <LoaderCircle aria-hidden className="animate-spin" />}
+              {save.isPending ? t('patientForm.saving') : t('patientForm.save')}
+            </Button>
+          </div>
         </div>
       </form>
     </div>
@@ -1575,6 +1732,7 @@ export function PatientFormPage() {
   const { id } = useParams()
   const mode = id ? 'edit' : 'create'
   const { t } = useTranslation()
+  usePageTitle(t(mode === 'edit' ? 'patientForm.editTitle' : 'patientForm.addTitle'))
   const patientName = usePatientName()
   const options = useQuery({
     queryKey: ['patient-form-options'],
@@ -1604,20 +1762,14 @@ export function PatientFormPage() {
 
   if (mode === 'edit' && (isSynthetic || (record.error instanceof ApiError && record.error.status === 403))) {
     return (
-      <div className="grid max-w-3xl gap-4 rounded-[18px] bg-card p-8 ring-1 ring-black/[0.06]">
-        <h1 className="text-3xl font-semibold">{t('patientForm.editTitle')}</h1>
-        <p className="text-base">{t('patientForm.syntheticForbidden')}</p>
-        <div className="flex flex-wrap gap-4">
-          {id && (
-            <GuardedLink to={`/patients/${id}`} className="text-base font-medium text-primary underline">
-              {t('patientForm.backToPatient')}
-            </GuardedLink>
-          )}
-          <GuardedLink to="/patients" className="text-base font-medium text-primary underline">
-            {t('patient.backToList')}
-          </GuardedLink>
-        </div>
-      </div>
+      <EmptyNotice
+        icon={UserX}
+        headingLevel={1}
+        title={t('patientForm.editTitle')}
+        body={t('patientForm.syntheticForbidden')}
+        linkTo={`/patients/${id}`}
+        linkLabel={t('patientForm.backToPatient')}
+      />
     )
   }
 

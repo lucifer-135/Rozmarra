@@ -70,3 +70,17 @@ export function splitLede(text: string): { visible: string; hidden: string } {
   }
   return { visible: visible.join(' '), hidden: hidden.join(' ') }
 }
+
+/**
+ * The first letters of the first and the last part of a name, for example "SS". A Devanagari letter
+ * keeps its vowel sign, so the letters are read as whole characters and not as code units.
+ */
+export function initials(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean)
+  const chosen = parts.length > 1 ? [parts[0], parts[parts.length - 1]] : parts
+  const segmenter = new Intl.Segmenter('hi', { granularity: 'grapheme' })
+  return chosen
+    .map((part) => [...segmenter.segment(part)][0].segment)
+    .join('')
+    .toLocaleUpperCase()
+}

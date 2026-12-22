@@ -261,17 +261,24 @@ export function differsOnlyInSulfonylureaDose(
   return true
 }
 
+export interface ComparisonSummary {
+  lowest: string
+  high: string
+  tradeOff: string
+}
+
 /**
  * The sentences that sum up the comparison: the lowest predicted glucose of each plan, the
  * chance of high blood sugar after the fast is broken, and a trade-off when one plan lowers the
- * chance of low blood sugar but raises the chance of high blood sugar.
+ * chance of low blood sugar but raises the chance of high blood sugar. A part is empty when it
+ * does not apply.
  */
-export function comparisonSentence(
+export function comparisonSummary(
   comparison: Comparison,
   t: (key: string, options?: Record<string, unknown>) => string,
   language: string,
   chanceText: (chance: Chance) => string,
-): string {
+): ComparisonSummary {
   const lowest = (s: Simulation, key: string) =>
     s.summary.lowest_glucose_time
       ? t(key, {
@@ -295,15 +302,18 @@ export function comparisonSentence(
       lowB < lowA && highB > highA ? 'plan_b' : lowA < lowB && highA > highB ? 'plan_a' : null
     if (plan) tradeOff = t('results.tradeOff', { plan: t(`simulator.tab.${plan}`) })
   }
-  return [
-    lowest(comparison.plan_a, 'results.sentenceA'),
-    lowest(comparison.plan_b, 'results.sentenceB'),
-    high(comparison.plan_a, 'results.highA'),
-    high(comparison.plan_b, 'results.highB'),
+  const joined = (...sentences: string[]) => sentences.filter(Boolean).join(' ')
+  return {
+    lowest: joined(
+      lowest(comparison.plan_a, 'results.sentenceA'),
+      lowest(comparison.plan_b, 'results.sentenceB'),
+    ),
+    high: joined(
+      high(comparison.plan_a, 'results.highA'),
+      high(comparison.plan_b, 'results.highB'),
+    ),
     tradeOff,
-  ]
-    .filter(Boolean)
-    .join(' ')
+  }
 }
 
 /** The common time range and glucose range of the two charts, so that they compare fairly. */

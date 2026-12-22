@@ -49,7 +49,8 @@ const LEVEL_STYLE: Record<'low' | 'moderate' | 'high', string> = {
   high: 'border-amber-600 bg-amber-100 text-amber-950',
 }
 
-const PLAIN = 'inline-flex w-fit items-center gap-1.5 text-base [&>svg]:size-4 [&>svg]:shrink-0'
+const PLAIN =
+  'inline-flex w-fit items-start gap-1.5 text-base [&>svg]:mt-1 [&>svg]:size-4 [&>svg]:shrink-0'
 
 function LevelIcon({ level }: { level: 'low' | 'moderate' | 'high' }) {
   if (level === 'high') return <OctagonAlert aria-hidden />
@@ -87,15 +88,15 @@ export function ChanceBadge({ chance, className }: { chance: Chance; className?:
 }
 
 /** A chance as bold text with an icon, for tables and panels that already have a colour. */
-export function ChanceText({ chance }: { chance: Chance }) {
+export function ChanceText({ chance, className }: { chance: Chance; className?: string }) {
   const { t, i18n } = useTranslation()
   const chanceText = useChanceText()
   const interval = readChanceInterval(chance)
   return (
     <span className="grid gap-0.5">
-      <span className={cn(PLAIN, 'font-semibold tabular-nums')}>
+      <span className={cn(PLAIN, 'font-semibold tabular-nums', className)}>
         <LevelIcon level={LEVEL_OF_WORD[chance.word]} />
-        {chanceText(chance)}
+        <span className="whitespace-nowrap">{chanceText(chance)}</span>
       </span>
       {interval && (
         <span className="text-base font-normal text-muted-foreground tabular-nums">
@@ -192,10 +193,33 @@ export function SourceBadge({ source }: { source: string }) {
   )
 }
 
-export function DehydrationBadge() {
+/** The origin of a patient's data as plain text, for lists in which every row has the same origin. */
+export function SourceText({ source }: { source: string }) {
+  const { t } = useTranslation()
+  const isLocal = source === 'local'
+  return (
+    <span className={cn(PLAIN, isLocal ? 'text-teal-900' : 'text-violet-900')}>
+      {isLocal ? <Laptop aria-hidden /> : <FlaskConical aria-hidden />}
+      {t(isLocal ? 'patients.sourceLocal' : 'notice.synthetic')}
+    </span>
+  )
+}
+
+/** Marks a patient whose standard score is high although the estimated chance is low. */
+export function ReviewBadge() {
   const { t } = useTranslation()
   return (
-    <span className={cn(BASE, 'border-amber-400 bg-amber-50 text-amber-950')}>
+    <span className={cn(BASE, 'border-amber-600 bg-amber-100 text-amber-950')}>
+      <TriangleAlert aria-hidden />
+      {t('patients.reviewBadge')}
+    </span>
+  )
+}
+
+export function DehydrationBadge({ className }: { className?: string }) {
+  const { t } = useTranslation()
+  return (
+    <span className={cn(BASE, 'border-amber-400 bg-amber-50 text-amber-950', className)}>
       <Droplets aria-hidden />
       {t('patients.dehydration')}
     </span>

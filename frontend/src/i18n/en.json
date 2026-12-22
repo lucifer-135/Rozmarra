@@ -11,7 +11,12 @@
     "main": "Main navigation",
     "patients": "Patients who plan to fast",
     "about": "How Rozmarra makes predictions",
-    "home": "Home"
+    "home": "Home",
+    "short": {
+      "home": "Home",
+      "patients": "Patients",
+      "about": "Predictions"
+    }
   },
   "screens": {
     "virtualPatient": "Virtual patient",
@@ -28,7 +33,8 @@
   "service": {
     "checking": "The dashboard is checking the connection to the Rozmarra service.",
     "online": "The Rozmarra service is running. The service version is {{version}}.",
-    "offline": "The dashboard cannot reach the Rozmarra service. Please start the service with the command \"uv run rozmarra serve\" in the backend folder."
+    "offline": "The dashboard cannot reach the Rozmarra service. Please start the service with the command \"uv run rozmarra serve\" in the backend folder.",
+    "offlineTitle": "The service is not connected."
   },
   "common": {
     "loading": "The dashboard is loading the data.",
@@ -38,11 +44,15 @@
     "yes": "Yes",
     "no": "No",
     "cancel": "Cancel",
-    "listSeparator": ", ",
     "learnMore": "Learn more",
     "showLess": "Show less",
     "notRecorded": "Not recorded",
-    "unsavedChangesConfirm": "You have unsaved changes. Do you want to leave this page and lose them?"
+    "close": "Close",
+    "dismiss": "Dismiss this message",
+    "unsavedTitle": "You have unsaved changes.",
+    "unsavedBody": "If you leave this page now, you will lose them.",
+    "unsavedStay": "Stay on this page",
+    "unsavedLeave": "Leave without saving"
   },
   "units": {
     "mg": "mg",
@@ -75,9 +85,6 @@
     "categoryWithPoints_other": "IDF-DAR: {{category}}, {{count}} points",
     "categoryPoints_one": "{{category}}, {{count}} point",
     "categoryPoints_other": "{{category}}, {{count}} points",
-    "item": "Item",
-    "detail": "Detail",
-    "points": "Points",
     "pointsOf": "{{points}} of {{max}}",
     "total": "Total score",
     "bands": "A total of 0 to 3 points means low risk, 3.5 to 6 points means moderate risk, and more than 6 points means high risk.",
@@ -175,7 +182,10 @@
         "16_or_more": "{{hours}} fasting hours (16 hours or more)",
         "fewer_than_16": "{{hours}} fasting hours (fewer than 16 hours)"
       }
-    }
+    },
+    "scoringItems": "Items that add points",
+    "zeroItems_one": "{{count}} item adds no points",
+    "zeroItems_other": "{{count}} items add no points"
   },
   "patients": {
     "title": "Patients who plan to fast",
@@ -191,7 +201,6 @@
     "loading": "The dashboard is loading the list of patients.",
     "caption": "All patients in this list are synthetic. The chance of low blood sugar is for the whole fast.",
     "captionMixed": "This list includes synthetic demonstration patients and patients added on this computer. The chance of low blood sugar is for the whole fast.",
-    "highIdfDarLowChance": "The IDF-DAR score is high. Please review this patient even though the estimated chance is low.",
     "estimatedWithoutGlucose": "The chance was estimated without recorded glucose readings.",
     "columns": {
       "patient": "Patient",
@@ -199,14 +208,32 @@
       "idfDar": "IDF-DAR risk",
       "chance": "Chance of low blood sugar",
       "status": "Plan status",
-      "notes": "Cautions",
-      "open": "Actions"
+      "notes": "Cautions"
     },
     "dehydration": "Dehydration caution",
     "noNotes": "None",
     "testPlan": "Test a fasting plan",
     "forPatient": "for {{name}}",
-    "chanceNote": "The predicted chance comes from a simulation of each patient's usual plan (Plan A) on the virtual patient. It is an estimate from a research prototype, not a diagnosis."
+    "chanceNote": "The predicted chance comes from a simulation of each patient's usual plan (Plan A) on the virtual patient. It is an estimate from a research prototype, not a diagnosis.",
+    "searchLabel": "Search by name, patient number or fast",
+    "filterLabel": "Show patients by plan status",
+    "filterAll": "All",
+    "sortLabel": "Sort by",
+    "sort": {
+      "chance": "Highest chance of low blood sugar",
+      "date": "Earliest fast",
+      "idfDar": "Highest IDF-DAR score",
+      "name": "Name"
+    },
+    "shown": "The list shows {{shown}} of {{total}} patients.",
+    "noMatchTitle": "No patient matches this search.",
+    "noMatchBody": "Please check the spelling, or show all patients again.",
+    "showAll": "Show all patients",
+    "reviewBadge": "Please review",
+    "reviewNote_one": "{{count}} patient in this list has a high IDF-DAR score. Please review this patient even though the estimated chance is low.",
+    "reviewNote_other": "{{count}} patients in this list have a high IDF-DAR score. Please review them even though the estimated chance is low.",
+    "continuePlan": "Continue the plan",
+    "printPlan": "Open the patient plan"
   },
   "patient": {
     "backToList": "Back to the list of patients",
@@ -219,10 +246,10 @@
     "deleteButton": "Delete patient",
     "deleteTitle": "Delete {{name}}?",
     "deleteDescription": "This removes {{name}} and any saved fasting plans from this computer. This action cannot be undone.",
-    "deleteConfirm": "Delete patient"
+    "deleteConfirm": "Delete patient",
+    "deletedToast": "{{name}} was deleted from this computer."
   },
   "virtual": {
-    "intro": "This screen shows what the twin knows about {{name}}, who plans to keep {{fast}} on {{date}}.",
     "quickSummary": {
       "title": "Clinical summary at a glance",
       "medicines": "Current medicines",
@@ -231,7 +258,8 @@
       "homeSupport": "Home support and frailty",
       "supportYes": "Support at home: yes",
       "supportNo": "Support at home: no",
-      "supportNotRecorded": "Support at home: not recorded"
+      "supportNotRecorded": "Support at home: not recorded",
+      "medicinesNote": "The twin uses these doses and times on normal days."
     },
     "record": {
       "title": "Health record summary",
@@ -265,13 +293,15 @@
         "none": "None",
         "stable": "Stable",
         "unstable": "Unstable"
+      },
+      "groups": {
+        "person": "About the patient",
+        "diabetes": "Diabetes and laboratory results",
+        "body": "Body measurements",
+        "conditions": "Other conditions and support"
       }
     },
-    "medicines": {
-      "title": "Usual medicines",
-      "description": "The twin uses these doses and times on normal days.",
-      "doseAt": "{{dose}} at {{time}}"
-    },
+    "medicines": {},
     "gene": {
       "title": "Genetic marker CYP2C9",
       "description": "The CYP2C9 enzyme clears sulfonylureas, such as glimepiride, from the body.",
@@ -303,7 +333,9 @@
       "glucoseSummary": "The chart shows the measured glucose from {{from}} to {{to}}. The average glucose was {{mean}} mg/dL. The glucose was from 70 to 180 mg/dL for {{inRange}}% of the time and below 70 mg/dL for {{below}}% of the time.",
       "heartSummary": "The chart shows the heart rate from {{from}} to {{to}}.",
       "stepsSummary": "The chart shows the steps on each day. The average was {{value}} steps each day.",
-      "sleepSummary": "The chart shows the hours of sleep on each night. The average was {{value}} hours each night."
+      "sleepSummary": "The chart shows the hours of sleep on each night. The average was {{value}} hours each night.",
+      "timeAbove180": "Time above 180 mg/dL",
+      "rangeTitle": "How the time was divided"
     },
     "twin": {
       "title": "Quality of the twin's fit",
@@ -315,7 +347,6 @@
       "heldOutError": "Error over 12 hours on held-out days",
       "heldOutMard": "Mean relative error on held-out days",
       "reference": "These errors come from open data from China and the United States, not from Indian patients.",
-      "parameters": "Twin parameters (technical details)",
       "parameter": "Parameter",
       "value": "Value",
       "spread": "Spread on the log scale",
@@ -327,7 +358,8 @@
         "k_abs_factor": "Meal absorption speed factor",
         "meal_factor": "Meal size factor",
         "gamma_su": "Sulfonylurea effect on insulin release"
-      }
+      },
+      "moreErrors": "Other error measures and twin parameters (technical details)"
     },
     "sources": {
       "title": "Data sources",
@@ -367,7 +399,8 @@
     "stale": "The plans have changed since the last test. Please test them again before you approve a plan.",
     "explainBand": "The shaded band shows the range in which 8 of 10 simulated versions of the twin stay, from the 10th to the 90th percentile.",
     "explainAverage": "The grey dotted line shows an average patient with the same plan. It shows how this patient's own twin differs from an average patient.",
-    "explainChance": "The chances come from a model that combines the twin's simulations with the patient's recent glucose history. They are estimates from a research prototype."
+    "explainChance": "The chances come from a model that combines the twin's simulations with the patient's recent glucose history. They are estimates from a research prototype.",
+    "openPlanB": "Open Plan B to change it"
   },
   "form": {
     "planName": "Name of the plan",
@@ -447,7 +480,11 @@
       "activityEnd": "The activity must end after it starts."
     },
     "timeEcho": "In the 12-hour clock, this is {{time}}.",
-    "dateEcho": "The date is {{date}}."
+    "dateEcho": "The date is {{date}}.",
+    "differsFromPlanA": "Differs from Plan A",
+    "waterNotAllowed": "No food or water during the fast",
+    "carbsValue": "{{carbs}} {{unit}} of carbohydrate",
+    "invalidValue": "Please correct this entry."
   },
   "results": {
     "tableCaption": "The table compares the two plans. The values come from simulations on the virtual patient.",
@@ -483,7 +520,6 @@
     "timeOnDay": "{{time}} on {{day}}",
     "sulfonylureaChangedAlert": "This plan changes a sulfonylurea dose or time. The virtual patient cannot estimate the effect of that change. Please judge it clinically.",
     "fastingDoseCaution": "This plan includes {{medicine}} at {{time}} during the fast, with no meal in the 2 hours before. Please review this dose.",
-    "fastingDoseCautionPlan": "{{plan}}: {{message}}",
     "fastingDoseCautionTitle": "Medicines during the fast without a recent meal",
     "highA": "With Plan A, the chance of high blood sugar after the fast is broken is {{chance}}.",
     "highB": "With Plan B, the chance of high blood sugar after the fast is broken is {{chance}}.",
@@ -492,7 +528,17 @@
     "combinedDescription": "The lines show the median of this patient's twin under each plan. The shaded bands show the likely range, from the 10th to the 90th percentile.",
     "combinedSummary": "The chart compares the simulated glucose of the two plans. With {{planA}}, the predicted lowest glucose is {{lowestA}} mg/dL. With {{planB}}, it is {{lowestB}} mg/dL.",
     "onlyIn": "{{plan}} only: {{label}}",
-    "showDetail": "Show the chart of this plan with the average patient"
+    "showDetail": "Show the chart of this plan with the average patient",
+    "changesTitle": "What Plan B changes",
+    "changesCaption": "The table lists only the parts of the plan that are different in Plan A and Plan B.",
+    "changedItem": "Part of the plan",
+    "notInPlan": "Not in this plan",
+    "waterDuringFast": "Water during the fast",
+    "waterAllowed": "Allowed",
+    "waterNotAllowed": "Not allowed",
+    "cautionsTitle": "Points to review before you approve a plan",
+    "daysTitle": "The fasting day in each plan",
+    "fastingWindow": "{{window}}: {{range}}"
   },
   "approve": {
     "sectionTitle": "Approve a plan",
@@ -515,7 +561,8 @@
     "summaryFast": "Fast: {{fast}}",
     "summaryIdfDar": "IDF-DAR risk: {{risk}}",
     "summaryChanceLow": "Estimated chance of low blood sugar: {{chance}}",
-    "summaryCautions": "Active cautions:"
+    "summaryCautions": "Active cautions:",
+    "doneToast": "{{plan}} is approved. You can open the patient plan now."
   },
   "chart": {
     "targetRangeLegend": "Target range, 70 to 180 mg/dL",
@@ -595,7 +642,8 @@
     "signalSummary": "The chart shows the signal \"{{signal}}\" up to this moment.",
     "unavailableNoGlucose": "This patient has no recorded glucose data. The live fasting monitor is available only for patients with a recorded fasting day.",
     "unavailableResearch": "The live fasting monitor is not included in the research release.",
-    "backToOverview": "Back to the virtual patient"
+    "backToOverview": "Back to the virtual patient",
+    "statusTitle": "Status at this moment"
   },
   "planScreen": {
     "previewCaption": "This is a preview of the plan on A4 paper.",
@@ -612,7 +660,10 @@
     "messageDescription": "This is a concept only. Rozmarra does not send any messages.",
     "notApprovedTitle": "No plan is approved yet.",
     "notApproved": "The doctor must approve a plan on the screen \"Test a fasting plan\" before Rozmarra can print it.",
-    "goToSimulator": "Go to the screen \"Test a fasting plan\""
+    "goToSimulator": "Go to the screen \"Test a fasting plan\"",
+    "copyMessage": "Copy the message",
+    "messageCopied": "The message was copied.",
+    "copyFailed": "The message could not be copied. Please select the text and copy it."
   },
   "about": {
     "intro": "This screen explains in plain language how Rozmarra makes its estimates, which data it uses, how the team tested it, how it compares with simpler methods and what its limits are.",
@@ -750,6 +801,11 @@
       "judge": "Rozmarra never judges the decision to fast.",
       "ai": "Rozmarra does not use AI to write medical advice. Every sentence in the patient plan comes from fixed templates.",
       "prototype": "Rozmarra is a research prototype and not a certified medical device. Demonstration patients are synthetic, and no doctor or pharmacist has reviewed its clinical content."
+    },
+    "worklist": {
+      "title": "Patients who may need attention first",
+      "description": "These patients have the highest estimated chance of low blood sugar during the fast. Please choose a patient to go to the next step.",
+      "chance": "Chance of low blood sugar"
     }
   },
   "patientForm": {
@@ -881,7 +937,15 @@
       "previousFastingRequired": "Please select the patient's previous fasting experience.",
       "acuteComplicationsRequired": "Please select the patient's recent acute complications.",
       "pregnancyRequired": "Please select the patient's pregnancy status."
-    }
+    },
+    "sectionsLabel": "Sections of this form",
+    "remaining_one": "{{count}} required item still needs a valid answer.",
+    "remaining_other": "{{count}} required items still need a valid answer.",
+    "allComplete": "All required items are complete.",
+    "sectionRemaining_one": "{{count}} item is still needed",
+    "sectionRemaining_other": "{{count}} items are still needed",
+    "sectionComplete": "This section is complete",
+    "savedToast": "The patient was saved on this computer."
   },
   "enums": {
     "sex": {
@@ -945,5 +1009,13 @@
       "within_targets": "Pregnant, with glucose within targets",
       "not_within_targets": "Pregnant, with glucose not within targets"
     }
+  },
+  "search": {
+    "open": "Find a patient",
+    "shortcut": "Ctrl K",
+    "title": "Find a patient",
+    "description": "Type a name, a patient number or a fast. Use the arrow keys and Enter to open the patient.",
+    "placeholder": "For example, Karva Chauth",
+    "empty": "No patient matches \"{{text}}\"."
   }
 }

@@ -13,7 +13,7 @@ export function LearnMore({ children, className }: { children: ReactNode; classN
   const { t } = useTranslation()
   return (
     <details className={cn('group/more', className)}>
-      <summary className="inline-flex min-h-6 w-fit cursor-pointer list-none items-center gap-1 rounded-full py-1 text-base font-medium text-primary outline-none focus-visible:ring-3 focus-visible:ring-ring/50 [&::-webkit-details-marker]:hidden">
+      <summary className="inline-flex min-h-6 w-fit cursor-pointer list-none items-center gap-1 rounded-md py-1 text-base font-medium text-primary outline-none focus-visible:ring-3 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
         <span className="group-open/more:hidden">{t('common.learnMore')}</span>
         <span className="hidden group-open/more:inline">{t('common.showLess')}</span>
         <ChevronDown
@@ -26,6 +26,22 @@ export function LearnMore({ children, className }: { children: ReactNode; classN
   )
 }
 
+/** A folded part of a card, for example technical details that few doctors need every day. */
+export function Disclosure({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <details className="group/fold rounded-xl bg-parchment">
+      <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 rounded-xl px-4 py-2.5 font-medium outline-none hover:bg-primary-soft focus-visible:ring-3 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
+        {label}
+        <ChevronDown
+          aria-hidden
+          className="size-5 shrink-0 text-muted-foreground transition-transform duration-200 ease-out-strong group-open/fold:rotate-180"
+        />
+      </summary>
+      <div className="px-4 pt-1 pb-4">{children}</div>
+    </details>
+  )
+}
+
 /**
  * The first sentence and any safety or limit sentences stay visible, and the remaining text
  * folds into "Learn more".
@@ -34,7 +50,7 @@ export function Lede({ text, className }: { text: string; className?: string }) 
   const { visible, hidden } = splitLede(text)
   return (
     <div className={cn('grid gap-2', className)}>
-      <p className="text-lg text-muted-foreground">{visible}</p>
+      <p className="text-base text-muted-foreground">{visible}</p>
       {hidden && (
         <LearnMore>
           <p>{hidden}</p>
@@ -48,8 +64,8 @@ export function Lede({ text, className }: { text: string; className?: string }) 
 export function PageHeader({ title, lede, level = 1 }: { title: string; lede?: string; level?: 1 | 2 }) {
   const Heading = level === 1 ? 'h1' : 'h2'
   return (
-    <header className="grid gap-3">
-      <Heading className="text-4xl leading-[1.08] font-semibold tracking-[-0.022em] md:text-5xl">
+    <header className="grid gap-2">
+      <Heading className="text-[1.75rem] leading-tight font-semibold tracking-[-0.02em] md:text-4xl">
         {title}
       </Heading>
       {lede && <Lede text={lede} className="max-w-[62ch]" />}

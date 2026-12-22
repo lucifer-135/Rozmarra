@@ -74,6 +74,7 @@
     --color-on-frame: var(--on-frame);
     --color-on-frame-muted: var(--on-frame-muted);
     --color-fast-soft: var(--fast-soft);
+    --color-primary-soft: var(--primary-soft);
     --radius-sm: calc(var(--radius) * 0.6);
     --radius-md: calc(var(--radius) * 0.8);
     --radius-lg: var(--radius);
@@ -84,16 +85,16 @@
 }
 
 :root {
-    /* A product-page palette: white and an off-white parchment for light surfaces, one
-       near-black ink for all text, and a near-black tile for the dark bands. Teal is the only
-       accent, and it marks every action. */
+    /* White cards sit on a pale teal panel, and all text is a deep teal ink, so every neutral
+       belongs to the same family as the frame. Teal is the only accent, and it marks every
+       action. */
     --background: #ffffff;
-    --parchment: #f5f5f7;
-    --foreground: #1d1d1f;
+    --parchment: #f2f6f6;
+    --foreground: #10272b;
     --card: #ffffff;
-    --card-foreground: #1d1d1f;
-    --tile: #1d1d1f;
-    --on-tile-muted: #a1a1a6;
+    --card-foreground: #10272b;
+    --tile: #0e3d43;
+    --on-tile-muted: #b8d3d3;
     /* A lighter teal for links and actions on the dark tiles, where the main teal is too dark. */
     --primary-on-tile: #7fd1d6;
     /* A deep teal frame around every page, so the page is not one flat grey. The two text
@@ -103,25 +104,29 @@
     --frame-end: #2b2a72;
     --on-frame: #d9ecec;
     --on-frame-muted: #b8d3d3;
-    --popover: oklch(1 0 0);
-    --popover-foreground: oklch(0.145 0 0);
+    --popover: #ffffff;
+    --popover-foreground: #10272b;
     /* A calm teal for the main actions. White text on it has a contrast ratio above 4.5 to 1. */
     --primary: oklch(0.46 0.085 205);
     --primary-foreground: oklch(0.985 0 0);
-    --secondary: oklch(0.97 0 0);
-    --secondary-foreground: oklch(0.205 0 0);
-    --muted: oklch(0.97 0 0);
-    /* Secondary text in grey #6e6e73 keeps a contrast ratio above 4.5 to 1 on white and on
-       parchment. */
-    --muted-foreground: #6e6e73;
-    --accent: oklch(0.97 0 0);
-    --accent-foreground: oklch(0.205 0 0);
+    /* A pale teal behind selected and highlighted items. */
+    --primary-soft: #e2f0f1;
+    --secondary: #e9f0f0;
+    --secondary-foreground: #10272b;
+    --muted: #e9f0f0;
+    /* Secondary text keeps a contrast ratio above 5 to 1 on white, on the panel and on muted
+       surfaces. */
+    --muted-foreground: #4f6165;
+    --accent: #e9f0f0;
+    --accent-foreground: #10272b;
     /* Dark red for errors and destructive actions, keeping at least 4.5:1 contrast on white,
        parchment and light red backgrounds. */
     --destructive: #b42318;
-    --border: #e0e0e2;
-    --input: #76767a;
-    --ring: oklch(0.708 0 0);
+    --border: #d5dfe0;
+    /* The outline of a field has a contrast ratio above 3 to 1, so that its shape is visible. */
+    --input: #6f8286;
+    /* The keyboard focus ring has a contrast ratio above 3 to 1 on every light surface. */
+    --ring: #1a8792;
     --chart-1: oklch(0.87 0 0);
     --chart-2: oklch(0.556 0 0);
     --chart-3: oklch(0.439 0 0);
@@ -179,7 +184,7 @@
 
 @layer base {
   * {
-    @apply border-border outline-ring/50;
+    @apply border-border outline-ring;
     }
   body {
     @apply bg-background text-foreground;
@@ -193,9 +198,23 @@
     scrollbar-gutter: stable;
     -webkit-font-smoothing: antialiased;
     }
+  :root {
+    /* The heights of the fixed bars, so that sticky elements and links to a section never end up
+       behind them. The bottom bar with the main links is shown on phones only. */
+    --header-height: 0px;
+    --tab-bar-height: calc(3.75rem + env(safe-area-inset-bottom));
+  }
+  html {
+    scroll-padding-top: 5rem;
+    scroll-padding-bottom: 6rem;
+  }
   @media (min-width: 768px) {
+    :root {
+      --header-height: 3.75rem;
+      --tab-bar-height: 0px;
+    }
     html {
-      scroll-padding-top: 5rem;
+      scroll-padding-top: 9rem;
     }
   }
   /* Headings break into lines of similar length, and paragraphs avoid a last line with a
@@ -207,6 +226,11 @@
     }
   p, li {
     text-wrap: pretty;
+    }
+  /* A grid without its own columns may shrink below the width of its widest item. Otherwise one
+     wide table would push the whole screen past its right edge. */
+  .grid {
+    grid-template-columns: minmax(0, 1fr);
     }
 }
 
@@ -222,6 +246,9 @@
 @keyframes fade-in-sharpen {
   from { opacity: 0; filter: blur(2px); }
 }
+@keyframes pulse {
+  to { opacity: 0.5; }
+}
 @keyframes draw-stroke {
   to { stroke-dashoffset: 0; }
 }
@@ -230,17 +257,35 @@
   /* Faint lines that look like glucose traces sit on a teal to indigo gradient. The page
      content sits on a light panel above the frame, so the lines never run behind text. */
   .glucose-frame {
+    isolation: isolate;
     background-color: var(--frame);
+  }
+  /* The picture is a layer that stays still behind the page. A fixed background attachment would
+     do the same, but it makes scrolling uneven on phones. */
+  .glucose-frame::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: -1;
     background-image:
       url('./assets/glucose-lines.svg'),
       linear-gradient(135deg, var(--frame) 0%, #13505a 40%, var(--frame-end) 100%);
     background-size: cover;
     background-position: center;
-    background-attachment: fixed;
   }
   /* The home page picture draws its glucose line once, from left to right. */
   .motion-reveal {
     animation: reveal-left-to-right 900ms var(--ease-in-out-strong) both;
+    }
+  /* A loading message waits a moment before it appears. */
+  .motion-fade-in-delayed {
+    animation: fade-in 200ms var(--ease-out-strong) 250ms both;
+    }
+  /* A grey block in the place of content that is still loading. */
+  .placeholder-block {
+    border-radius: 1rem;
+    background: var(--secondary);
+    animation: pulse 1.6s var(--ease-in-out-strong) infinite alternate;
     }
   /* The alert and the forecast label of the home page picture appear after the line. */
   .motion-fade-in-late {
@@ -286,6 +331,9 @@
     }
   .motion-reveal {
     animation: fade-in 200ms var(--ease-out-strong) both;
+    }
+  .placeholder-block {
+    animation: none;
     }
   .motion-enter-drop,
   .motion-enter-pop {
@@ -334,7 +382,7 @@
   animation-duration: 150ms;
   animation-timing-function: var(--ease-out-strong);
 }
-/* The black pill of the active patient tab slides to the tab that the doctor chose. */
+/* The teal pill of the active patient tab slides to the tab that the doctor chose. */
 .patient-tab-pill {
   view-transition-name: patient-tab-pill;
 }
@@ -353,5 +401,40 @@
   }
   details::details-content {
     transition-property: opacity, content-visibility;
+  }
+}
+
+/* A printed screen shows the content only: no frame, no navigation and no controls, and every
+   folded section is open. The patient plan has its own printed page. */
+@media print {
+  html {
+    scrollbar-gutter: auto;
+  }
+  .glucose-frame,
+  .glucose-frame::before {
+    background: none;
+  }
+  .no-print {
+    display: none !important;
+  }
+  footer * {
+    color: var(--foreground) !important;
+  }
+  main {
+    width: 100% !important;
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border-radius: 0 !important;
+    background: none !important;
+    box-shadow: none !important;
+  }
+  [data-slot='card'] {
+    break-inside: avoid;
+  }
+  details::details-content {
+    block-size: auto;
+    opacity: 1;
+    content-visibility: visible;
   }
 }

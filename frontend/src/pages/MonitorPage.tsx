@@ -1,5 +1,6 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import {
+  Activity,
   ChevronLeft,
   ChevronRight,
   ChevronsLeft,
@@ -13,7 +14,7 @@ import {
   TriangleAlert,
 } from 'lucide-react'
 import { useEffect, useId, useState } from 'react'
-import { Link, useParams, useSearchParams } from 'react-router'
+import { useParams, useSearchParams } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { fetchPatients, fetchReplay, fetchReplayAt, fetchTimeseries } from '@/api/client'
 import type { Chance, ReplayMoment, ReplayOverview } from '@/api/types'
@@ -22,6 +23,7 @@ import { type GlucoseLine, GlucoseChart } from '@/charts/GlucoseChart'
 import { SignalChart } from '@/charts/SignalChart'
 import { COLOURS } from '@/charts/theme'
 import { ChanceText } from '@/components/badges'
+import { EmptyNotice } from '@/components/EmptyNotice'
 import { LoadError, Loading, QueryState } from '@/components/QueryState'
 import { Lede } from '@/components/LearnMore'
 import { Section } from '@/components/Section'
@@ -29,12 +31,18 @@ import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Label } from '@/components/ui/label'
 import { addMinutes, formatDate, formatNumber, formatTime, toDate } from '@/lib/format'
-import { useDebouncedValue, useIsResearchMode } from '@/lib/hooks'
+import { useDebouncedValue, useIsResearchMode, useMediaQuery } from '@/lib/hooks'
 import { cn } from '@/lib/utils'
 
 const STEP_MINUTES = 5
 const HOURS_BEFORE = 6
 const HOURS_AFTER = 2
+const STEPS = [
+  { minutes: -30, label: 'monitor.back30', Icon: ChevronsLeft },
+  { minutes: -STEP_MINUTES, label: 'monitor.back5', Icon: ChevronLeft },
+  { minutes: STEP_MINUTES, label: 'monitor.forward5', Icon: ChevronRight },
+  { minutes: 30, label: 'monitor.forward30', Icon: ChevronsRight },
+] as const
 
 function useMomentText() {
   const { t, i18n } = useTranslation()
@@ -63,10 +71,10 @@ function AlertPanel({
   const language = i18n.language
   if (!moment.enough_data) {
     return (
-      <div className="flex items-start gap-3 rounded-xl border border-slate-400 bg-slate-50 p-4">
+      <div className="flex items-start gap-3 rounded-2xl bg-slate-50 p-4 ring-2 ring-slate-400">
         <SignalLow aria-hidden className="mt-0.5 size-6 shrink-0" />
         <div className="grid gap-1 text-base">
-          <p className="text-lg font-semibold">{t('monitor.noPredictionTitle')}</p>
+          <p className="text-lg leading-snug font-semibold">{t('monitor.noPredictionTitle')}</p>
           <p>{t('monitor.notEnoughData')}</p>
         </div>
       </div>
@@ -86,10 +94,10 @@ function AlertPanel({
           })
   const reasons = moment.reasons ?? []
   const style = moment.alert
-    ? 'border-red-400 bg-red-50 text-red-950'
+    ? 'bg-red-50 text-red-950 ring-red-500'
     : moment.above_alert_threshold
-      ? 'border-amber-400 bg-amber-50 text-amber-950'
-      : 'border-slate-300 bg-white'
+      ? 'bg-amber-50 text-amber-950 ring-amber-500'
+      : 'bg-card ring-border'
   const title = moment.alert
     ? t('monitor.alertTitle', { level: formatNumber(threshold * 100, language, 1) })
     : moment.above_alert_threshold
@@ -101,31 +109,32 @@ function AlertPanel({
     // state can change at every step of the slider.
     <div
       className={cn(
-        'flex items-start gap-3 rounded-xl border-2 p-4 transition-[background-color,border-color,color] duration-200',
+        'grid gap-4 rounded-2xl p-4 text-base ring-2 transition-[background-color,box-shadow,color] duration-200 sm:p-5',
         style,
       )}
     >
-      <Icon aria-hidden className="mt-0.5 size-6 shrink-0" />
-      <div className="grid gap-2 text-base">
-        <p className="text-lg font-semibold">{title}</p>
-        {moment.above_alert_threshold && !moment.alert && firstAlert && (
-          <p>{t('monitor.stillAboveDetail', { time: formatTime(firstAlert, language) })}</p>
-        )}
-        <p className="flex flex-wrap items-center gap-2">
-          {t('monitor.estimatedChance')} <ChanceText chance={chance} />
-        </p>
-        <p>{lowest}</p>
-        {reasons.length > 0 && (
-          <div>
-            <p className="font-medium">{t('monitor.mainReasons')}</p>
-            <ul className="list-disc pl-6">
-              {reasons.map((r) => (
-                <li key={r.feature}>{language === 'hi' ? r.hi : r.en}</li>
-              ))}
-            </ul>
-          </div>
-        )}
+      <div className="flex items-start gap-3">
+        <Icon aria-hidden className="mt-0.5 size-6 shrink-0" />
+        <p className="text-lg leading-snug font-semibold">{title}</p>
       </div>
+      {moment.above_alert_threshold && !moment.alert && firstAlert && (
+        <p>{t('monitor.stillAboveDetail', { time: formatTime(firstAlert, language) })}</p>
+      )}
+      <div className="grid gap-1 border-t border-current/20 pt-3">
+        <p>{t('monitor.estimatedChance')}</p>
+        <ChanceText chance={chance} className="text-3xl [&>svg]:mt-2 [&>svg]:size-6" />
+      </div>
+      <p className="border-t border-current/20 pt-3">{lowest}</p>
+      {reasons.length > 0 && (
+        <div className="border-t border-current/20 pt-3">
+          <p className="font-medium">{t('monitor.mainReasons')}</p>
+          <ul className="mt-1 list-disc space-y-1 pl-5">
+            {reasons.map((r) => (
+              <li key={r.feature}>{language === 'hi' ? r.hi : r.en}</li>
+            ))}
+          </ul>
+        </div>
+      )}
     </div>
   )
 }
@@ -141,6 +150,8 @@ function Monitor({ patientId, overview }: { patientId: string; overview: ReplayO
   const language = i18n.language
   const momentText = useMomentText()
   const sliderId = useId()
+  // On a wide screen the list of alerts stays in view beside the charts.
+  const isWide = useMediaQuery('(min-width: 1024px)', true)
   const [searchParams] = useSearchParams()
   const [index, setIndex] = useState(() => startIndex(overview.times, searchParams.get('at')))
   const [playing, setPlaying] = useState(false)
@@ -223,174 +234,209 @@ function Monitor({ patientId, overview }: { patientId: string; overview: ReplayO
     })
   }
 
+  const alertLog = (
+    <>
+      <h3 className="text-lg font-semibold">{t('monitor.alertsSoFar')}</h3>
+      {alertsSoFar.length === 0 ? (
+        <p className="text-base text-muted-foreground">{t('monitor.noAlertsYet')}</p>
+      ) : (
+        <ul className="flex flex-wrap gap-2">
+          {alertsSoFar.map((a) => (
+            <li key={a.time} className="motion-enter-pop">
+              <Button variant="outline" className="text-base" onClick={() => goTo(a.time)}>
+                <OctagonAlert aria-hidden className="text-red-700" />
+                {t('monitor.alertAt', {
+                  time: formatTime(a.time, language),
+                  percent: a.chance.percent,
+                })}
+              </Button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </>
+  )
+
   const refreshing = cn(
     'transition-opacity duration-150',
     moment.isFetching && !playing && 'opacity-70 delay-200',
   )
 
   return (
-    <div className="grid gap-5">
-      <Lede text={t('monitor.intro')} className="max-w-[70ch]" />
-      <p className="max-w-[70ch] text-base text-muted-foreground">{t('monitor.alertPerformance')}</p>
-
+    <div className="grid gap-6">
+      <div className="grid gap-2">
+        <Lede text={t('monitor.intro')} className="max-w-[70ch]" />
+        <p className="max-w-[80ch] text-base text-muted-foreground">
+          {t('monitor.alertPerformance')}
+        </p>
+      </div>
 
       {moment.isError && <LoadError error={moment.error} onRetry={() => void moment.refetch()} />}
       {!data && moment.isPending && <Loading text={t('monitor.loading')} />}
-      {/* The alert comes before the time controls, so that on a short screen, such as a
-          projector, the doctor sees the alert and its reasons without scrolling. */}
-      {data && (
-        <div aria-live="polite" className={refreshing}>
-          <AlertPanel
-            moment={data}
-            firstAlert={alertsSoFar.at(-1)?.time}
-            threshold={overview.alert_threshold}
-          />
-        </div>
-      )}
 
-      <section className="grid gap-3 rounded-xl border bg-card p-4" aria-label={t('monitor.controls')}>
-        <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <label htmlFor={sliderId} className="text-lg font-semibold">
-            {t('monitor.sliderLabel')}
-          </label>
-          <p className="text-lg font-semibold tabular-nums" aria-live="polite">
-            {momentText(overview.times[index])}
-          </p>
-        </div>
-        <input
-          id={sliderId}
-          type="range"
-          min={0}
-          max={last}
-          step={1}
-          value={index}
-          aria-valuetext={momentText(overview.times[index])}
-          onChange={(e) => {
-            setPlaying(false)
-            setIndex(Number(e.target.value))
-          }}
-          className="h-8 w-full accent-[var(--primary)]"
-        />
-        <div className="flex flex-wrap justify-between gap-2 text-base text-muted-foreground">
-          <span>{t('monitor.fastStart', { time: momentText(overview.fast_start) })}</span>
-          <span>{t('monitor.fastEnd', { time: momentText(overview.fast_end) })}</span>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <Button variant="outline" className="text-base" onClick={() => jump(-30)}>
-            <ChevronsLeft aria-hidden />
-            {t('monitor.back30')}
-          </Button>
-          <Button variant="outline" className="text-base" onClick={() => jump(-STEP_MINUTES)}>
-            <ChevronLeft aria-hidden />
-            {t('monitor.back5')}
-          </Button>
-          <Button className="text-base" onClick={() => setPlaying((p) => !p)} aria-pressed={playing}>
-            {playing ? <Pause aria-hidden /> : <Play aria-hidden />}
-            {playing ? t('monitor.pause') : t('monitor.play')}
-          </Button>
-          <Button variant="outline" className="text-base" onClick={() => jump(STEP_MINUTES)}>
-            {t('monitor.forward5')}
-            <ChevronRight aria-hidden />
-          </Button>
-          <Button variant="outline" className="text-base" onClick={() => jump(30)}>
-            {t('monitor.forward30')}
-            <ChevronsRight aria-hidden />
-          </Button>
-          <Button
-            variant="outline"
-            className="text-base"
-            disabled={!nextAlert}
-            onClick={() => nextAlert && goTo(nextAlert.time)}
+      {/* The status comes first in the page, so that a phone or a projector shows the alert and its
+          reasons before the controls. On a wide screen it stays beside the charts. */}
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
+        {data && (
+          <aside
+            aria-label={t('monitor.statusTitle')}
+            className="grid gap-5 lg:sticky lg:top-[calc(var(--header-height)+6rem)] lg:order-2"
           >
-            <SkipForward aria-hidden />
-            {t('monitor.nextAlert')}
-          </Button>
-        </div>
-      </section>
-
-      {data && (
-        <div className={cn('grid gap-5', refreshing)}>
-          <Section
-            title={t('monitor.glucoseTitle')}
-            description={t('monitor.glucoseDescription')}
-            action={
-              <div className="flex items-center gap-2">
-                <Checkbox
-                  id={`${sliderId}-after`}
-                  checked={showAfter}
-                  onCheckedChange={(checked) => setShowAfter(checked === true)}
-                />
-                <Label htmlFor={`${sliderId}-after`} className="text-base font-normal">
-                  {t('monitor.showAfter')}
-                </Label>
-              </div>
-            }
-          >
-            <GlucoseChart
-              height={340}
-              start={start}
-              end={end}
-              lines={lines}
-              windows={[
-                {
-                  start: overview.fast_start,
-                  end: overview.fast_end,
-                  label: t('monitor.fastWindow'),
-                },
-              ]}
-              moments={[{ time: now, label: t('monitor.now') }]}
-              summary={
-                data.enough_data
-                  ? data.predicted_lowest_mg_dl != null
-                    ? t('monitor.glucoseSummary', {
-                        time: formatTime(now, language),
-                        percent: data.chance_of_low_next_60_min?.percent ?? 0,
-                        value: formatNumber(data.predicted_lowest_mg_dl, language),
-                      })
-                    : t('monitor.glucoseSummaryNoLowest', {
-                        time: formatTime(now, language),
-                        percent: data.chance_of_low_next_60_min?.percent ?? 0,
-                      })
-                  : t('monitor.notEnoughData')
-              }
-            />
-          </Section>
-
-          <Section title={t('monitor.timelineTitle')} description={t('monitor.timelineDescription')}>
-            <ChanceChart
-              times={overview.times}
-              chances={overview.chances.map((c, i) =>
-                i <= settled && overview.enough_data[i] ? c : null,
-              )}
-              threshold={overview.alert_threshold}
-              alerts={alertsSoFar.map((a) => a.time)}
-              now={now}
-              start={overview.fast_start}
-              end={overview.fast_end}
-              summary={t('monitor.timelineSummary', { count: alertsSoFar.length })}
-            />
-            <div>
-              <h3 className="text-lg font-semibold">{t('monitor.alertsSoFar')}</h3>
-              {alertsSoFar.length === 0 ? (
-                <p className="text-muted-foreground">{t('monitor.noAlertsYet')}</p>
-              ) : (
-                <ul className="mt-1 flex flex-wrap gap-2">
-                  {alertsSoFar.map((a) => (
-                    <li key={a.time} className="motion-enter-pop">
-                      <Button variant="outline" className="text-base" onClick={() => goTo(a.time)}>
-                        <OctagonAlert aria-hidden className="text-red-700" />
-                        {t('monitor.alertAt', {
-                          time: formatTime(a.time, language),
-                          percent: a.chance.percent,
-                        })}
-                      </Button>
-                    </li>
-                  ))}
-                </ul>
-              )}
+            <div aria-live="polite" className={refreshing}>
+              <AlertPanel
+                moment={data}
+                firstAlert={alertsSoFar.at(-1)?.time}
+                threshold={overview.alert_threshold}
+              />
             </div>
-          </Section>
+            {isWide && <div className="grid gap-2">{alertLog}</div>}
+          </aside>
+        )}
 
+        <div className="grid gap-6">
+          <section
+            className="grid gap-4 rounded-2xl bg-card p-4 ring-1 ring-border sm:p-5"
+            aria-label={t('monitor.controls')}
+          >
+            <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+              <label htmlFor={sliderId} className="text-base font-medium text-muted-foreground">
+                {t('monitor.sliderLabel')}
+              </label>
+              <p className="text-xl font-semibold tabular-nums" aria-live="polite">
+                {momentText(overview.times[index])}
+              </p>
+            </div>
+            <div className="grid">
+              {/* Each mark is an alert that the replay has already reached. */}
+              <div aria-hidden className="relative mx-2 h-4">
+                {alertsSoFar.map((a) => (
+                  <span
+                    key={a.time}
+                    className="absolute bottom-0 -translate-x-1/2 border-x-[6px] border-t-[10px] border-x-transparent border-t-red-700"
+                    style={{ left: `${(overview.times.indexOf(a.time) / Math.max(1, last)) * 100}%` }}
+                  />
+                ))}
+              </div>
+              <input
+                id={sliderId}
+                type="range"
+                min={0}
+                max={last}
+                step={1}
+                value={index}
+                aria-valuetext={momentText(overview.times[index])}
+                onChange={(e) => {
+                  setPlaying(false)
+                  setIndex(Number(e.target.value))
+                }}
+                className="h-8 w-full cursor-pointer rounded-md accent-[var(--primary)] outline-none focus-visible:ring-3 focus-visible:ring-ring"
+              />
+              <div className="flex flex-wrap justify-between gap-x-4 text-base text-muted-foreground">
+                <span>{t('monitor.fastStart', { time: momentText(overview.fast_start) })}</span>
+                <span>{t('monitor.fastEnd', { time: momentText(overview.fast_end) })}</span>
+              </div>
+            </div>
+            <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
+              <Button
+                className="col-span-2 text-base"
+                onClick={() => setPlaying((p) => !p)}
+                aria-pressed={playing}
+              >
+                {playing ? <Pause aria-hidden /> : <Play aria-hidden />}
+                {playing ? t('monitor.pause') : t('monitor.play')}
+              </Button>
+              <Button
+                variant="outline"
+                className="col-span-2 text-base"
+                disabled={!nextAlert}
+                onClick={() => nextAlert && goTo(nextAlert.time)}
+              >
+                <SkipForward aria-hidden />
+                {t('monitor.nextAlert')}
+              </Button>
+              {STEPS.map(({ minutes, label, Icon }) => (
+                <Button
+                  key={label}
+                  variant="outline"
+                  className="h-auto min-h-10 px-2.5 text-base whitespace-normal max-md:min-h-11"
+                  onClick={() => jump(minutes)}
+                >
+                  {minutes < 0 && <Icon aria-hidden />}
+                  {t(label)}
+                  {minutes > 0 && <Icon aria-hidden />}
+                </Button>
+              ))}
+            </div>
+          </section>
+
+          {data && (
+            <div className={cn('grid gap-6', refreshing)}>
+              <Section
+                title={t('monitor.glucoseTitle')}
+                description={t('monitor.glucoseDescription')}
+              >
+                <div className="flex items-center gap-2">
+                  <Checkbox
+                    id={`${sliderId}-after`}
+                    checked={showAfter}
+                    onCheckedChange={(checked) => setShowAfter(checked === true)}
+                  />
+                  <Label htmlFor={`${sliderId}-after`} className="text-base font-normal">
+                    {t('monitor.showAfter')}
+                  </Label>
+                </div>
+                <GlucoseChart
+                  height={340}
+                  start={start}
+                  end={end}
+                  lines={lines}
+                  windows={[
+                    {
+                      start: overview.fast_start,
+                      end: overview.fast_end,
+                      label: t('monitor.fastWindow'),
+                    },
+                  ]}
+                  moments={[{ time: now, label: t('monitor.now') }]}
+                  summary={
+                    data.enough_data
+                      ? data.predicted_lowest_mg_dl != null
+                        ? t('monitor.glucoseSummary', {
+                            time: formatTime(now, language),
+                            percent: data.chance_of_low_next_60_min?.percent ?? 0,
+                            value: formatNumber(data.predicted_lowest_mg_dl, language),
+                          })
+                        : t('monitor.glucoseSummaryNoLowest', {
+                            time: formatTime(now, language),
+                            percent: data.chance_of_low_next_60_min?.percent ?? 0,
+                          })
+                      : t('monitor.notEnoughData')
+                  }
+                />
+              </Section>
+
+              <Section title={t('monitor.timelineTitle')} description={t('monitor.timelineDescription')}>
+                <ChanceChart
+                  times={overview.times}
+                  chances={overview.chances.map((c, i) =>
+                    i <= settled && overview.enough_data[i] ? c : null,
+                  )}
+                  threshold={overview.alert_threshold}
+                  alerts={alertsSoFar.map((a) => a.time)}
+                  now={now}
+                  start={overview.fast_start}
+                  end={overview.fast_end}
+                  summary={t('monitor.timelineSummary', { count: alertsSoFar.length })}
+                />
+                {!isWide && <div className="grid gap-2">{alertLog}</div>}
+              </Section>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {data && (
+        <div className={refreshing}>
           <Section title={t('monitor.signalsTitle')} description={t('monitor.signalsDescription')}>
             <div className="grid gap-6 lg:grid-cols-3">
               {(
@@ -438,16 +484,15 @@ export function MonitorPage() {
   })
   if (isResearchMode) {
     return (
-      <div className="grid max-w-3xl gap-3 rounded-[18px] bg-card p-8 ring-1 ring-black/[0.06]">
+      <>
         <h2 className="sr-only">{t('screens.monitor')}</h2>
-        <p className="text-base">{t('monitor.unavailableResearch')}</p>
-        <Link
-          to={`/patients/${id}`}
-          className="w-fit text-base font-medium text-primary underline-offset-4 hover:underline"
-        >
-          {t('monitor.backToOverview')}
-        </Link>
-      </div>
+        <EmptyNotice
+          icon={Activity}
+          body={t('monitor.unavailableResearch')}
+          linkTo={`/patients/${id}`}
+          linkLabel={t('monitor.backToOverview')}
+        />
+      </>
     )
   }
   if (patients.isError) {
@@ -460,16 +505,15 @@ export function MonitorPage() {
   }
   if (patients.isSuccess && !hasRecordedGlucose) {
     return (
-      <div className="grid max-w-3xl gap-3 rounded-[18px] bg-card p-8 ring-1 ring-black/[0.06]">
+      <>
         <h2 className="sr-only">{t('screens.monitor')}</h2>
-        <p className="text-base">{t('monitor.unavailableNoGlucose')}</p>
-        <Link
-          to={`/patients/${id}`}
-          className="w-fit text-base font-medium text-primary underline-offset-4 hover:underline"
-        >
-          {t('monitor.backToOverview')}
-        </Link>
-      </div>
+        <EmptyNotice
+          icon={Activity}
+          body={t('monitor.unavailableNoGlucose')}
+          linkTo={`/patients/${id}`}
+          linkLabel={t('monitor.backToOverview')}
+        />
+      </>
     )
   }
   return (

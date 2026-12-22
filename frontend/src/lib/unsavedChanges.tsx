@@ -1,9 +1,36 @@
-import { type ComponentProps, type MouseEvent, useEffect, useId } from 'react'
-import { useTranslation } from 'react-i18next'
+import { type ComponentProps, type MouseEvent, useEffect, useId, useSyncExternalStore } from 'react'
 import { flushSync } from 'react-dom'
-import { Link, NavLink, useNavigate } from 'react-router'
+import { Link, NavLink, type NavigateOptions, type To, useNavigate } from 'react-router'
 
 const dirtySources = new Set<string>()
+
+// The change of screen that waits for the doctor's answer. UnsavedChangesDialog shows the question.
+let waitingToLeave: (() => void) | null = null
+const listeners = new Set<() => void>()
+
+function setWaitingToLeave(leave: (() => void) | null) {
+  waitingToLeave = leave
+  listeners.forEach((notify) => notify())
+}
+
+/** The question about unsaved changes, for the one dialog in the layout that asks it. */
+export function useLeaveQuestion() {
+  const leave = useSyncExternalStore(
+    (notify) => {
+      listeners.add(notify)
+      return () => listeners.delete(notify)
+    },
+    () => waitingToLeave,
+  )
+  return {
+    isAsking: leave !== null,
+    stay: () => setWaitingToLeave(null),
+    leave: () => {
+      setWaitingToLeave(null)
+      leave?.()
+    },
+  }
+}
 
 /** Records whether the current screen has unsaved changes so in-app links can warn first. */
 export function useUnsavedChangesGuard(isDirty: boolean) {
@@ -28,17 +55,31 @@ function isPlainClick(event: MouseEvent<HTMLAnchorElement>, target?: string): bo
   return !target || target === '_self'
 }
 
-function shouldPrompt(event: MouseEvent<HTMLAnchorElement>, target?: string): boolean {
-  return isPlainClick(event, target) && dirtySources.size > 0
-}
-
 type LinkProps = ComponentProps<typeof Link>
 
 /**
- * Returns a click handler that asks before leaving unsaved changes and, when asked, changes the
- * screen inside a browser view transition. React Router starts view transitions only with its data
- * router, and this app uses BrowserRouter, so the links start the transition themselves.
+ * Returns a function that changes the screen. It asks first when the current screen has unsaved
+ * changes, and it changes the screen inside a browser view transition when asked. React Router
+ * starts view transitions only with its data router, and this app uses BrowserRouter, so the
+ * transition starts here.
  */
+export function useGuardedNavigate() {
+  const navigate = useNavigate()
+  return (to: To, { viewTransition, ...options }: NavigateOptions = {}) => {
+    const go = () => {
+      if (viewTransition && 'startViewTransition' in document) {
+        document.startViewTransition(() => {
+          flushSync(() => navigate(to, options))
+        })
+      } else {
+        void navigate(to, options)
+      }
+    }
+    if (dirtySources.size > 0) setWaitingToLeave(go)
+    else go()
+  }
+}
+
 function useGuardedClick({
   onClick,
   target,
@@ -47,21 +88,13 @@ function useGuardedClick({
   state,
   viewTransition,
 }: Pick<LinkProps, 'onClick' | 'target' | 'to' | 'replace' | 'state' | 'viewTransition'>) {
-  const { t } = useTranslation()
-  const navigate = useNavigate()
+  const guardedNavigate = useGuardedNavigate()
   return (event: MouseEvent<HTMLAnchorElement>) => {
     onClick?.(event)
-    if (shouldPrompt(event, target) && !window.confirm(t('common.unsavedChangesConfirm'))) {
-      event.preventDefault()
-      return
-    }
-    // Browsers without view transitions, and clicks that open a new tab, keep the normal link.
-    if (viewTransition && isPlainClick(event, target) && 'startViewTransition' in document) {
-      event.preventDefault()
-      document.startViewTransition(() => {
-        flushSync(() => navigate(to, { replace, state }))
-      })
-    }
+    // A click that opens a new tab leaves the current screen as it is, so the browser handles it.
+    if (!isPlainClick(event, target)) return
+    event.preventDefault()
+    guardedNavigate(to, { replace, state, viewTransition })
   }
 }
 

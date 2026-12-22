@@ -91,3 +91,15 @@ test('gives each workflow step link destination-specific text and labels the fig
   const figure = screen.getByRole('figure')
   expect(figure).toHaveTextContent('mg/dL')
 })
+
+test('lists the patients with the highest chance first, each with the next step of the plan', async () => {
+  renderHome('full')
+
+  const rows = await screen.findAllByRole('link', { name: /, Age \d+/ })
+  expect(rows).toHaveLength(4)
+  expect(rows[0]).toHaveTextContent(/Ramesh Patel, Age 62.*Navratri on 15 October 2026.*Synthetic data.*7% \(Low\).*Test a fasting plan/)
+  expect(rows[0]).toHaveAttribute('href', '/patients/SY-0002/simulator')
+  // An approved plan leads to the printable plan instead of the simulator.
+  expect(rows[1]).toHaveTextContent(/Sunita Sharma, Age 54.*Approved.*Open the patient plan/)
+  expect(rows[1]).toHaveAttribute('href', '/patients/SY-0001/plan')
+})

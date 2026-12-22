@@ -9,10 +9,17 @@ import { Button } from '@/components/ui/button'
 export function Loading({ text }: { text?: string }) {
   const { t } = useTranslation()
   return (
-    <p role="status" className="flex items-center gap-2 py-6 text-base text-muted-foreground">
-      <LoaderCircle aria-hidden className="size-5 animate-spin" />
-      {text ?? t('common.loading')}
-    </p>
+    // The message appears only when loading takes a moment, so a fast answer does not flash it.
+    <div className="motion-fade-in-delayed grid gap-4 py-2">
+      <p role="status" className="flex items-center gap-2 text-base text-muted-foreground">
+        <LoaderCircle aria-hidden className="size-5 animate-spin" />
+        {text ?? t('common.loading')}
+      </p>
+      <div aria-hidden className="grid gap-3">
+        <div className="placeholder-block h-24" />
+        <div className="placeholder-block h-24" />
+      </div>
+    </div>
   )
 }
 

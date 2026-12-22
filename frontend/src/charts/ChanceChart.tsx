@@ -106,8 +106,10 @@ export function ChanceChart({
                 label: {
                   ...AXIS_TEXT,
                   color: COLOURS.ink,
-                  position: 'insideEndTop',
-                  distance: 6,
+                  // The label stands upright above the plot, where no line passes.
+                  position: 'end',
+                  rotate: 0,
+                  distance: 4,
                   align: nowRatio < 0.15 ? 'left' : nowRatio > 0.85 ? 'right' : 'center',
                   backgroundColor: 'rgba(255, 255, 255, 0.88)',
                   padding: [2, 4],

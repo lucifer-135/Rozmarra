@@ -479,9 +479,41 @@ test('moves focus to results heading when simulation finishes and moves focus cl
   await waitFor(() =>
     expect(screen.getByRole('button', { name: 'Remove medicine 1, Metformin' })).toBeInTheDocument(),
   )
-  await waitFor(() =>
-    expect(
-      within(screen.getByRole('tabpanel')).getAllByLabelText('Medicine')[0],
-    ).toHaveFocus(),
-  )
+  // The next row takes the focus, so that a keyboard user stays in the list of medicines.
+  const nextRow = screen
+    .getByRole('button', { name: 'Remove medicine 1, Metformin' })
+    .closest('details')!
+  await waitFor(() => expect(nextRow.querySelector('summary')).toHaveFocus())
+  expect(nextRow.querySelector('summary')).toHaveTextContent('Metformin')
+})
+
+test('opens a row that has an error, opens an added row, and marks what differs from Plan A', async () => {
+  mockApi()
+  renderSimulator()
+  await screen.findByText(/With Plan A, the predicted lowest glucose is/)
+  expect(screen.queryByText('What Plan B changes')).not.toBeInTheDocument()
+
+  await userEvent.click(screen.getByRole('button', { name: 'Open Plan B to change it' }))
+  const panel = screen.getByRole('tabpanel', { name: /Plan B/ })
+  expect(within(panel).queryByText('Differs from Plan A')).not.toBeInTheDocument()
+
+  const carbohydrate = within(panel).getByLabelText('Carbohydrate, Sargi before sunrise')
+  const mealRow = carbohydrate.closest('details')!
+  expect(mealRow.open).toBe(false)
+  await userEvent.clear(carbohydrate)
+  expect(mealRow.open).toBe(true)
+  await userEvent.type(carbohydrate, '45')
+  expect(within(panel).getAllByText('Differs from Plan A')).toHaveLength(1)
+
+  await userEvent.click(within(panel).getByRole('button', { name: 'Add a medicine' }))
+  const added = within(panel).getAllByLabelText('Medicine').at(-1)!
+  expect(added.closest('details')!.open).toBe(true)
+  expect(added).toHaveFocus()
+
+  await userEvent.click(within(panel).getByRole('button', { name: /Remove medicine 5/ }))
+  await userEvent.click(screen.getByRole('button', { name: 'Test and compare both plans' }))
+  const changes = await screen.findByRole('table', { name: 'What Plan B changes' })
+  const row = within(changes).getByRole('row', { name: /Sargi before sunrise/ })
+  expect(row).toHaveTextContent('60 g of carbohydrate, 4:30 am')
+  expect(row).toHaveTextContent('45 g of carbohydrate, 4:30 am')
 })

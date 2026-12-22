@@ -16,7 +16,7 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { formatFixed, formatNumber } from '@/lib/format'
-import { useMediaQuery } from '@/lib/hooks'
+import { useMediaQuery, usePageTitle } from '@/lib/hooks'
 
 function Card({ card }: { card: ModelCard }) {
   const { t, i18n } = useTranslation()
@@ -81,12 +81,20 @@ function Card({ card }: { card: ModelCard }) {
   return (
     <div className="grid gap-6">
       <Section title={t('about.layers.title')}>
-        <ol className="grid list-decimal gap-2 pl-6">
-          <li>{t('about.layers.score')}</li>
-          <li>{t('about.layers.twin')}</li>
-          <li>{t('about.layers.model')}</li>
+        <ol role="list" className="grid gap-x-8 gap-y-5 lg:grid-cols-3">
+          {(['score', 'twin', 'model'] as const).map((layer, index) => (
+            <li key={layer} className="flex items-start gap-3 border-t pt-4">
+              <span
+                aria-hidden
+                className="grid size-8 shrink-0 place-items-center rounded-full bg-primary-soft font-semibold text-primary"
+              >
+                {index + 1}
+              </span>
+              <p className="pt-0.5">{t(`about.layers.${layer}`)}</p>
+            </li>
+          ))}
         </ol>
-        <p>{t('about.layers.doctor')}</p>
+        <p className="rounded-xl bg-parchment px-4 py-3 font-medium">{t('about.layers.doctor')}</p>
       </Section>
 
       <Section title={t('about.data.title')} description={t('about.data.description')}>
@@ -196,7 +204,7 @@ function Card({ card }: { card: ModelCard }) {
       </Section>
 
       <Section title={t('about.limits.title')}>
-        <ul className="grid list-disc gap-2 pl-6">
+        <ul className="grid list-disc gap-x-12 gap-y-2 pl-6 lg:grid-cols-2">
           {card.limitations.map((limit) => (
             <li key={limit.id}>{t(`about.limits.items.${limit.id}`, { defaultValue: limit.text })}</li>
           ))}
@@ -213,6 +221,7 @@ function Card({ card }: { card: ModelCard }) {
 /** Screen 6: how Rozmarra makes predictions, which is the model card in plain language. */
 export function AboutPage() {
   const { t } = useTranslation()
+  usePageTitle(t('screens.about'))
   const card = useQuery({ queryKey: ['model-card'], queryFn: fetchModelCard, staleTime: Infinity })
   return (
     <div className="grid gap-8">

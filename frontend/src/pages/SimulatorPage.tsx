@@ -1,9 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
+  ArrowRight,
   CircleAlert,
   CircleCheck,
   Copy,
   FlaskConical,
+  Info,
   LoaderCircle,
   RotateCcw,
   TriangleAlert,
@@ -26,7 +28,7 @@ import { LearnMore, Lede } from '@/components/LearnMore'
 import { LoadError, Loading } from '@/components/QueryState'
 import { ApproveDialog } from '@/components/simulator/ApproveDialog'
 import {
-  comparisonSentence,
+  comparisonSummary,
   differsOnlyInSulfonylureaDose,
   formatEventTime,
   hasSulfonylureaChange,
@@ -41,14 +43,14 @@ import { PlanForm } from '@/components/simulator/PlanForm'
 import {
   BothPlansChart,
   ComparisonTable,
-  DehydrationCaution,
-  FastingDoseCautions,
-  PlanChart,
+  PlanCautions,
+  PlanChanges,
+  PlanDay,
   PlanKeyLine,
+  RESULT_CARD,
 } from '@/components/simulator/PlanResults'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
-import { Button } from '@/components/ui/button'
-import { Card, CardContent } from '@/components/ui/card'
+import { Button, buttonVariants } from '@/components/ui/button'
 import {
   Dialog,
   DialogContent,
@@ -63,7 +65,8 @@ import { WrappingSelect } from '@/components/ui/select'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { doctorNameWithTitle, formatDate } from '@/lib/format'
 import { useChanceText, useIsResearchMode, usePlanOptions, useTemplates } from '@/lib/hooks'
-import { useUnsavedChangesGuard } from '@/lib/unsavedChanges'
+import { showToast } from '@/lib/toast'
+import { GuardedLink, useUnsavedChangesGuard } from '@/lib/unsavedChanges'
 import { cn } from '@/lib/utils'
 
 type Plans = Record<PlanKey, FastingPlan>
@@ -122,6 +125,7 @@ function Workspace({
     null,
   )
   const resultsHeadingRef = useRef<HTMLHeadingElement>(null)
+  const planTabsRef = useRef<HTMLDivElement>(null)
   const lastSaveRequested = useRef(false)
 
   const compare = useMutation({
@@ -278,6 +282,7 @@ function Workspace({
         return updated
       })
       setJustApproved(key)
+      showToast(t('approve.doneToast', { plan: t(`simulator.tab.${key}`) }))
       refreshLists()
     } finally {
       setApproving(null)
@@ -288,21 +293,30 @@ function Workspace({
     const plan = plans[key]
     if (plan.status === 'approved' && plan.approved_by) {
       return (
-        <p
-          className={cn(
-            'inline-flex items-center gap-1.5 text-base font-medium text-emerald-800',
-            justApproved === key && 'motion-sharpen-slow',
-          )}
-        >
-          <CircleCheck
-            aria-hidden
-            className={cn('size-4', justApproved === key && 'motion-draw-icon')}
-          />
-          {t('approve.approvedText', {
-            name: doctorNameWithTitle(plan.approved_by, language),
-            date: plan.approved_on ? formatDate(plan.approved_on, language) : '',
-          })}
-        </p>
+        <div className="grid justify-items-start gap-3">
+          <p
+            className={cn(
+              'inline-flex items-start gap-1.5 text-base font-medium text-emerald-800',
+              justApproved === key && 'motion-sharpen-slow',
+            )}
+          >
+            <CircleCheck
+              aria-hidden
+              className={cn('mt-1 size-4 shrink-0', justApproved === key && 'motion-draw-icon')}
+            />
+            {t('approve.approvedText', {
+              name: doctorNameWithTitle(plan.approved_by, language),
+              date: plan.approved_on ? formatDate(plan.approved_on, language) : '',
+            })}
+          </p>
+          <GuardedLink
+            to={`/patients/${patientId}/plan`}
+            className={cn(buttonVariants({ variant: 'outline' }), 'text-base')}
+          >
+            {t('patients.printPlan')}
+            <ArrowRight aria-hidden />
+          </GuardedLink>
+        </div>
       )
     }
     if (isResearchMode) return null
@@ -373,108 +387,83 @@ function Workspace({
   const showApprovalSection =
     !isResearchMode || KEYS.some((key) => plans[key].status === 'approved')
 
+  const openPlanB = () => {
+    setActive('plan_b')
+    planTabsRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'center' })
+    planTabsRef.current?.querySelector<HTMLElement>('[role="tab"]:last-of-type')?.focus()
+  }
+
+  const summary = result ? comparisonSummary(result, t, language, chanceText) : null
+  const isReady = resultsReady && !stale && !compare.isPending && !compare.isError
+
   // Two columns start at 1024 px, so that a 1280 px projector at 110% zoom still shows the
   // results beside the form instead of far below it.
   return (
-    <div className="grid items-start gap-6 lg:grid-cols-[minmax(22rem,28rem)_1fr]">
-      <Card className="gap-4 py-4">
-        <CardContent className="grid gap-4 px-4">
-          <h2 className="text-lg font-semibold">{t('simulator.formTitle')}</h2>
-          <Lede text={t('simulator.formIntro')} className="[&_p:first-child]:text-base" />
-          <Button
-            className="h-11 text-base"
-            disabled={compare.isPending || errorPlans.length > 0 || sulfonylureaOnly}
-            onClick={() => run(true)}
-          >
-            {compare.isPending ? (
-              <LoaderCircle aria-hidden className="animate-spin" />
-            ) : (
-              <FlaskConical aria-hidden />
-            )}
-            {t('simulator.run')}
-          </Button>
-          {errorMessage && (
-            <p role="alert" className="text-base text-destructive">
-              {errorMessage}
+    <div className="grid items-start gap-6 lg:grid-cols-[minmax(22rem,26rem)_minmax(0,1fr)]">
+      <section
+        aria-label={t('simulator.fastTitle')}
+        className="grid gap-x-6 gap-y-3 rounded-2xl bg-card p-4 text-base ring-1 ring-border sm:p-5 md:grid-cols-2 lg:col-span-full"
+      >
+        <div className="grid content-start gap-1">
+          <Label htmlFor={`${fastId}-template`} className="text-base">
+            {t('form.template')}
+          </Label>
+          <WrappingSelect
+            id={`${fastId}-template`}
+            value={plans.plan_a.template_id}
+            disabled={template.isPending}
+            onValueChange={(templateId) => {
+              if (templateId !== plans.plan_a.template_id) {
+                setPendingTemplate({ templateId, date: plans.plan_a.date })
+              }
+            }}
+            options={templates.map((item) => ({
+              value: item.id,
+              label: templateName(item),
+            }))}
+          />
+        </div>
+        <div className="grid content-start gap-1">
+          <Label htmlFor={`${fastId}-date`} className="text-base">
+            {t('form.date')}
+          </Label>
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+            <Input
+              id={`${fastId}-date`}
+              type="date"
+              className="w-48 text-base md:text-base"
+              value={plans.plan_a.date}
+              disabled={template.isPending}
+              onChange={(e) => {
+                const nextDate = e.target.value
+                if (nextDate && nextDate !== plans.plan_a.date) {
+                  setPendingTemplate({ templateId: plans.plan_a.template_id, date: nextDate })
+                }
+              }}
+            />
+            <p className="text-muted-foreground">
+              {t('form.dateEcho', { date: formatDate(plans.plan_a.date, language) })}
             </p>
-          )}
-          {!errorMessage && sulfonylureaOnly && (
-            <p role="alert" className="text-base text-destructive">
-              {t('form.sulfonylureaNote')}
-            </p>
-          )}
-          {/* The button is disabled while the test runs, so the reason is stated beside it. */}
-          {compare.isPending && (
-            <p className="text-base text-muted-foreground">{t('simulator.running')}</p>
-          )}
-          {compare.isError && (
-            <Alert variant="destructive">
-              <CircleAlert aria-hidden />
-              <AlertDescription className="text-base">
-                {t('simulator.compareErrorInline', {
-                  message:
-                    compare.error instanceof Error ? compare.error.message : t('common.errorBody'),
-                })}
-              </AlertDescription>
-            </Alert>
-          )}
-          {resultsReady && !stale && !compare.isPending && !compare.isError && (
-            <p role="status" className="text-base font-medium text-emerald-800">
-              {t('simulator.resultsReady')}
-            </p>
-          )}
-          <section aria-label={t('simulator.fastTitle')} className="grid gap-3 border-t pt-4">
-            <div className="grid gap-1">
-              <Label htmlFor={`${fastId}-template`} className="text-base">
-                {t('form.template')}
-              </Label>
-              <WrappingSelect
-                id={`${fastId}-template`}
-                value={plans.plan_a.template_id}
-                disabled={template.isPending}
-                onValueChange={(templateId) => {
-                  if (templateId !== plans.plan_a.template_id) {
-                    setPendingTemplate({ templateId, date: plans.plan_a.date })
-                  }
-                }}
-                options={templates.map((item) => ({
-                  value: item.id,
-                  label: templateName(item),
-                }))}
-              />
-            </div>
-            <div className="grid gap-1">
-              <Label htmlFor={`${fastId}-date`} className="text-base">
-                {t('form.date')}
-              </Label>
-              <Input
-                id={`${fastId}-date`}
-                type="date"
-                className="text-base md:text-base"
-                value={plans.plan_a.date}
-                disabled={template.isPending}
-                onChange={(e) => {
-                  const nextDate = e.target.value
-                  if (nextDate && nextDate !== plans.plan_a.date) {
-                    setPendingTemplate({ templateId: plans.plan_a.template_id, date: nextDate })
-                  }
-                }}
-              />
-              <p className="text-base text-muted-foreground">
-                {t('form.dateEcho', { date: formatDate(plans.plan_a.date, language) })}
-              </p>
-            </div>
-            <p className="text-base text-muted-foreground">{t('form.templateNote')}</p>
-            {template.isError && (
-              <p role="alert" className="text-base text-destructive">
-                {template.error.message}
-              </p>
-            )}
-          </section>
+          </div>
+        </div>
+        <p className="text-muted-foreground md:col-span-2">{t('form.templateNote')}</p>
+        {template.isError && (
+          <p role="alert" className="text-destructive md:col-span-2">
+            {template.error.message}
+          </p>
+        )}
+      </section>
+
+      <div className="grid gap-4">
+        <section className="grid gap-5 rounded-2xl bg-card p-4 ring-1 ring-border">
+          <div className="grid gap-1">
+            <h2 className="text-xl font-semibold">{t('simulator.formTitle')}</h2>
+            <Lede text={t('simulator.formIntro')} />
+          </div>
           <Tabs value={active} onValueChange={(v) => setActive(v as PlanKey)}>
-            <TabsList className="h-11 w-full">
+            <TabsList ref={planTabsRef} className="w-full">
               {KEYS.map((key) => (
-                <TabsTrigger key={key} value={key} className="h-9 text-base">
+                <TabsTrigger key={key} value={key} className="text-base">
                   <PlanKeyLine plan={key} />
                   {t(`simulator.tab.${key}`)}
                   {problemsByPlan[key].length > 0 && (
@@ -490,8 +479,18 @@ function Workspace({
               ))}
             </TabsList>
             {KEYS.map((key) => (
-              <TabsContent key={key} value={key} className="mt-3 grid gap-3">
-                <div className="flex flex-wrap gap-2">
+              <TabsContent
+                key={key}
+                value={key}
+                className="mt-4 grid gap-6 rounded-xl focus-visible:ring-3 focus-visible:ring-ring focus-visible:ring-offset-4"
+              >
+                <PlanForm
+                  plan={plans[key]}
+                  onChange={(plan) => update(key, plan)}
+                  options={options}
+                  comparedWith={key === 'plan_b' ? plans.plan_a : undefined}
+                />
+                <div className="flex flex-wrap gap-2 border-t pt-4">
                   <Button
                     variant="outline"
                     className="text-base"
@@ -518,16 +517,56 @@ function Workspace({
                     </Button>
                   )}
                 </div>
-                <PlanForm
-                  plan={plans[key]}
-                  onChange={(plan) => update(key, plan)}
-                  options={options}
-                />
               </TabsContent>
             ))}
           </Tabs>
-        </CardContent>
-      </Card>
+        </section>
+
+        {/* The test button stays on the screen while the doctor edits a long plan. On phones it
+            lies above the navigation bar. */}
+        <div className="sticky bottom-[calc(var(--tab-bar-height)+0.75rem)] z-20 grid gap-2 rounded-2xl bg-card p-3 text-base shadow-[0_10px_32px_rgba(16,39,43,0.2)] ring-1 ring-border">
+          <Button
+            size="lg"
+            className="w-full text-base"
+            disabled={compare.isPending || errorPlans.length > 0 || sulfonylureaOnly}
+            onClick={() => run(true)}
+          >
+            {compare.isPending ? (
+              <LoaderCircle aria-hidden className="animate-spin" />
+            ) : (
+              <FlaskConical aria-hidden />
+            )}
+            {t('simulator.run')}
+          </Button>
+          {errorMessage && (
+            <p role="alert" className="text-destructive">
+              {errorMessage}
+            </p>
+          )}
+          {!errorMessage && sulfonylureaOnly && (
+            <p role="alert" className="text-destructive">
+              {t('form.sulfonylureaNote')}
+            </p>
+          )}
+          {/* The button is disabled while the test runs, so the reason is stated beside it. */}
+          {compare.isPending && (
+            <p className="text-muted-foreground">{t('simulator.running')}</p>
+          )}
+          {compare.isError && (
+            <p role="alert" className="text-destructive">
+              {t('simulator.compareErrorInline', {
+                message:
+                  compare.error instanceof Error ? compare.error.message : t('common.errorBody'),
+              })}
+            </p>
+          )}
+          {isReady && (
+            <p role="status" className="font-medium text-emerald-800">
+              {t('simulator.resultsReady')}
+            </p>
+          )}
+        </div>
+      </div>
 
       <Dialog
         open={pendingTemplate !== null}
@@ -565,11 +604,11 @@ function Workspace({
       </Dialog>
 
       <div className="grid min-w-0 gap-5" aria-live="polite" aria-busy={compare.isPending}>
-        <h2 ref={resultsHeadingRef} tabIndex={-1} className="text-lg font-semibold outline-none">
+        <h2 ref={resultsHeadingRef} tabIndex={-1} className="text-xl font-semibold outline-none">
           {t('simulator.resultsTitle')}
         </h2>
         {compare.isPending && <Loading text={t('simulator.running')} />}
-        {resultsReady && !stale && !compare.isPending && !compare.isError && (
+        {isReady && (
           <p role="status" className="text-base font-medium text-emerald-800">
             {t('simulator.resultsReady')}
           </p>
@@ -612,18 +651,22 @@ function Workspace({
           </Alert>
         )}
         {planBIdentical && !compare.isPending && (
-          <p
-            role="status"
-            className="flex items-start gap-2 rounded-lg border border-amber-400 bg-amber-50 p-3 text-base text-amber-950"
-          >
-            <TriangleAlert aria-hidden className="mt-0.5 size-5 shrink-0" />
-            {t('simulator.planBIdentical')}
-          </p>
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-primary-soft p-4 text-base">
+            <p role="status" className="flex min-w-60 flex-1 items-start gap-2">
+              <Info aria-hidden className="mt-0.5 size-5 shrink-0 text-primary" />
+              {t('simulator.planBIdentical')}
+            </p>
+            {active !== 'plan_b' && (
+              <Button variant="outline" className="text-base" onClick={openPlanB}>
+                {t('simulator.openPlanB')}
+              </Button>
+            )}
+          </div>
         )}
         {stale && !compare.isPending && (
           <p
             role="status"
-            className="motion-enter-drop flex items-start gap-2 rounded-lg border border-amber-400 bg-amber-50 p-3 text-base text-amber-950"
+            className="motion-enter-drop flex items-start gap-2 rounded-2xl bg-amber-50 p-4 text-base ring-1 ring-amber-400 text-amber-950"
           >
             <TriangleAlert aria-hidden className="mt-0.5 size-5 shrink-0" />
             {t('simulator.stale')}
@@ -636,33 +679,57 @@ function Workspace({
               compare.isPending && 'opacity-50 delay-200',
             )}
           >
-            {sulfonylureaChangedInResult && (
-              <Alert role="note" className="border-amber-400 bg-amber-50 text-amber-950">
-                <TriangleAlert aria-hidden />
-                <AlertDescription className="text-base text-amber-950">
-                  {t('results.sulfonylureaChangedAlert')}
-                </AlertDescription>
-              </Alert>
-            )}
             {/* A new key after each test replays the short focus animation on the new values. */}
-            <Card key={compare.submittedAt} className="motion-sharpen gap-3 py-4">
-              <CardContent className="grid gap-3 px-4">
-                <p className="text-lg font-medium">
-                  {comparisonSentence(result, t, language, chanceText)}
-                </p>
-                <ComparisonTable comparison={result} />
-              </CardContent>
-            </Card>
-            <FastingDoseCautions comparison={result} options={options} />
-            <DehydrationCaution comparison={result} />
+            <section key={compare.submittedAt} className={cn(RESULT_CARD, 'motion-sharpen')}>
+              {summary && (
+                <div className="grid gap-2">
+                  <p className="text-xl leading-snug font-semibold">{summary.lowest}</p>
+                  {summary.high && <p className="text-base">{summary.high}</p>}
+                  {summary.tradeOff && (
+                    <p className="border-l-4 border-primary pl-3 text-base font-medium">
+                      {summary.tradeOff}
+                    </p>
+                  )}
+                </div>
+              )}
+              <ComparisonTable comparison={result} />
+            </section>
+            <PlanCautions
+              comparison={result}
+              options={options}
+              sulfonylureaChanged={sulfonylureaChangedInResult}
+            />
+            <PlanChanges comparison={result} options={options} />
             <BothPlansChart
               comparison={result}
               yMax={scale.yMax}
               start={scale.start}
               end={scale.end}
             />
+            <div className="grid gap-2 text-base text-muted-foreground">
+              <p>{t('simulator.explainBand')}</p>
+              <LearnMore>
+                <p>{t('simulator.explainAverage')}</p>
+                <p>{t('simulator.explainChance')}</p>
+                {result.plan_a.plan.fast_type !== 'ramadan' && <p>{t('idfDar.otherFasts')}</p>}
+              </LearnMore>
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* The two days and the approval use the full width, because they are read side by side. */}
+      {result && scale && (
+        <div
+          className={cn(
+            'grid min-w-0 gap-6 transition-opacity duration-150 lg:col-span-full',
+            compare.isPending && 'opacity-50 delay-200',
+          )}
+        >
+          <div className="grid gap-4 lg:grid-cols-2">
+            <h2 className="col-span-full text-xl font-semibold">{t('results.daysTitle')}</h2>
             {KEYS.map((key) => (
-              <PlanChart
+              <PlanDay
                 key={key}
                 planKey={key}
                 simulation={result[key]}
@@ -672,50 +739,45 @@ function Workspace({
                 options={options}
               />
             ))}
-            <div className="grid gap-2 text-base text-muted-foreground">
-              <p>{t('simulator.explainBand')}</p>
-              <LearnMore>
-                <p>{t('simulator.explainAverage')}</p>
-                <p>{t('simulator.explainChance')}</p>
-                {result.plan_a.plan.fast_type !== 'ramadan' && <p>{t('idfDar.otherFasts')}</p>}
-              </LearnMore>
-            </div>
-            {showApprovalSection && (
-              <section
-                aria-label={t('approve.sectionTitle')}
-                className="grid gap-3 rounded-xl border bg-card p-4"
-              >
-                <h3 className="text-lg font-semibold">{t('approve.sectionTitle')}</h3>
-                {stale && !isResearchMode && (
-                  <p className="text-base text-amber-950">{t('approve.staleDisabled')}</p>
-                )}
-                {sulfonylureaChangedInPlans && (
-                  <Alert role="note" className="border-amber-400 bg-amber-50 text-amber-950">
-                    <TriangleAlert aria-hidden />
-                    <AlertDescription className="text-base text-amber-950">
-                      {t('results.sulfonylureaChangedAlert')}
-                    </AlertDescription>
-                  </Alert>
-                )}
-                <div className="grid gap-3 sm:grid-cols-2">
-                  {KEYS.map((key) => (
-                    <div
-                      key={key}
-                      className="flex flex-col items-start justify-between gap-2 rounded-lg border bg-background p-3"
-                    >
-                      <p className="flex items-center gap-2 font-semibold">
-                        <PlanKeyLine plan={key} />
-                        {plans[key].plan_name}
-                      </p>
-                      {approvalStatus(key)}
-                    </div>
-                  ))}
-                </div>
-              </section>
-            )}
           </div>
-        )}
-      </div>
+          {showApprovalSection && (
+            <section
+              aria-label={t('approve.sectionTitle')}
+              className={RESULT_CARD}
+            >
+              <h2 className="text-xl font-semibold">{t('approve.sectionTitle')}</h2>
+              {stale && !isResearchMode && (
+                <p className="text-base text-amber-950">{t('approve.staleDisabled')}</p>
+              )}
+              {sulfonylureaChangedInPlans && (
+                <Alert role="note" className="border-amber-400 bg-amber-50 text-amber-950">
+                  <TriangleAlert aria-hidden />
+                  <AlertDescription className="text-base text-amber-950">
+                    {t('results.sulfonylureaChangedAlert')}
+                  </AlertDescription>
+                </Alert>
+              )}
+              <div className="grid gap-4 sm:grid-cols-2">
+                {KEYS.map((key) => (
+                  <div
+                    key={key}
+                    className={cn(
+                      'flex flex-col items-start justify-between gap-4 rounded-xl bg-parchment p-4',
+                      plans[key].status === 'approved' && 'bg-emerald-50 ring-1 ring-emerald-400',
+                    )}
+                  >
+                    <p className="flex items-center gap-2 text-base font-semibold">
+                      <PlanKeyLine plan={key} />
+                      {plans[key].plan_name}
+                    </p>
+                    {approvalStatus(key)}
+                  </div>
+                ))}
+              </div>
+            </section>
+          )}
+        </div>
+      )}
     </div>
   )
 }

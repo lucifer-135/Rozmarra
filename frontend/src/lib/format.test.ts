@@ -11,6 +11,7 @@ import {
   daysBetween,
   doctorNameWithTitle,
   formatDate,
+  formatRelativeDay,
   formatTime,
   joinDateTime,
   splitDateTime,
@@ -101,4 +102,26 @@ test('writes a plan event time as a list label or inside a sentence', async () =
     '8:00 pm on the day before the fast',
   )
   expect(formatEventTime(time, '2026-10-15', false, 'en', t, 'sentence')).toBe('8:00 am')
+})
+
+test('a fast date is also described relative to today', () => {
+  const today = new Date(2026, 9, 26, 22, 30)
+  expect(formatRelativeDay('2026-10-26', 'en', today)).toBe('today')
+  expect(formatRelativeDay('2026-10-27', 'en', today)).toBe('tomorrow')
+  expect(formatRelativeDay('2026-10-28', 'en', today)).toBe('in 2 days')
+  expect(formatRelativeDay('2026-10-15', 'en', today)).toBe('11 days ago')
+})
+
+test('a Hindi relative date never uses the word that means both yesterday and tomorrow', () => {
+  const today = new Date(2026, 9, 26)
+  expect(formatRelativeDay('2026-10-26', 'hi', today)).toBe('आज')
+  expect(formatRelativeDay('2026-10-27', 'hi', today)).toBe('1 दिन में')
+  expect(formatRelativeDay('2026-10-25', 'hi', today)).toBe('1 दिन पहले')
+  expect(formatRelativeDay('2026-10-28', 'hi', today)).toBe('2 दिन में')
+})
+
+test('a fast date that is far from today is described in months', () => {
+  const today = new Date(2026, 9, 26)
+  expect(formatRelativeDay('2027-02-20', 'en', today)).toBe('in 4 months')
+  expect(formatRelativeDay('2026-08-20', 'en', today)).toBe('2 months ago')
 })

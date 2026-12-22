@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
-import { Dna, Info, TriangleAlert } from 'lucide-react'
-import { useParams } from 'react-router'
+import { ArrowRight, Dna, Info, TriangleAlert } from 'lucide-react'
+import type { ReactNode } from 'react'
+import { Link, useParams } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { fetchHistory, fetchIdfDar, fetchPatient, fetchTimeseries, fetchTwin } from '@/api/client'
 import type { History, IdfDar, IdfDarItem, PatientDetail, Twin } from '@/api/types'
@@ -9,9 +10,10 @@ import { GlucoseChart } from '@/charts/GlucoseChart'
 import { SignalChart } from '@/charts/SignalChart'
 import { COLOURS } from '@/charts/theme'
 import { IdfDarBadge } from '@/components/badges'
-import { LearnMore } from '@/components/LearnMore'
+import { buttonVariants } from '@/components/ui/button'
+import { Disclosure, LearnMore } from '@/components/LearnMore'
 import { QueryState } from '@/components/QueryState'
-import { Facts, Section, StatTile } from '@/components/Section'
+import { Section, StatTile } from '@/components/Section'
 import {
   Table,
   TableBody,
@@ -21,7 +23,8 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { formatDate, formatNumber, formatTime } from '@/lib/format'
-import { useFastName, useMediaQuery, useMedicineName, usePatientName } from '@/lib/hooks'
+import { useMediaQuery, useMedicineName, usePatientName } from '@/lib/hooks'
+import { cn } from '@/lib/utils'
 
 type PatientWithHomeSupport = PatientDetail & { support_at_home?: boolean | null }
 
@@ -57,6 +60,49 @@ function formatBloodPressure(raw: string, language: string, unit: string): strin
   return `${formatNumber(Number(match[1]), language)}/${formatNumber(Number(match[2]), language)} ${unit}`
 }
 
+/** The usual medicines as a day in time order, so that doses taken together appear together. */
+function MedicineDay({ patient }: { patient: PatientDetail }) {
+  const { t, i18n } = useTranslation()
+  const medicineName = useMedicineName()
+  const dose = useDose()
+  const byTime = new Map<string, string[]>()
+  for (const medicine of patient.medicines) {
+    for (const slot of medicine.schedule) {
+      const text = `${medicineName(medicine.name)} ${dose(slot.dose, slot.unit)}`
+      byTime.set(slot.time, [...(byTime.get(slot.time) ?? []), text])
+    }
+  }
+  if (byTime.size === 0) return <p>{t('virtual.quickSummary.noMedicines')}</p>
+  return (
+    <ol className="grid">
+      {[...byTime].sort(([first], [second]) => first.localeCompare(second)).map(([time, doses]) => (
+        <li
+          key={time}
+          className="grid grid-cols-[6rem_minmax(0,1fr)] gap-x-3 border-t py-2.5 first:border-t-0 first:pt-0"
+        >
+          <span className="tabular-nums text-muted-foreground">
+            {formatTime(`2000-01-01T${time}`, i18n.language)}
+          </span>
+          <span className="grid gap-1 font-medium">
+            {doses.map((text) => (
+              <span key={text}>{text}</span>
+            ))}
+          </span>
+        </li>
+      ))}
+    </ol>
+  )
+}
+
+function KeyFact({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className="grid content-start gap-0.5">
+      <dt className="text-muted-foreground">{label}</dt>
+      <dd className="text-lg leading-snug font-semibold">{children}</dd>
+    </div>
+  )
+}
+
 function QuickSummarySection({
   patient,
   score,
@@ -66,26 +112,8 @@ function QuickSummarySection({
 }) {
   const { t, i18n } = useTranslation()
   const language = i18n.language
-  const medicineName = useMedicineName()
-  const dose = useDose()
+  const patientName = usePatientName()
   const n = (v: number, digits = 0) => formatNumber(v, language, digits)
-
-  const medicinesText =
-    patient.medicines.length > 0
-      ? patient.medicines
-          .map((m) => {
-            const scheduleText = m.schedule
-              .map((s) =>
-                t('virtual.medicines.doseAt', {
-                  dose: dose(s.dose, s.unit),
-                  time: formatTime(`2000-01-01T${s.time}`, language),
-                }),
-              )
-              .join(t('common.listSeparator'))
-            return scheduleText ? `${medicineName(m.name)} (${scheduleText})` : medicineName(m.name)
-          })
-          .join(t('common.listSeparator'))
-      : t('virtual.quickSummary.noMedicines')
 
   const hypoglycaemiaItem = score?.items.find((item) => item.key === 'hypoglycaemia')
   const frailtyItem = score?.items.find((item) => item.key === 'frailty')
@@ -99,26 +127,75 @@ function QuickSummarySection({
   const hasFrailtyNote =
     frailtyItem?.code === 'frailty.over_70_without_support' ||
     frailtyItem?.code === 'frailty.impaired_cognition_or_frailty'
-  const supportText = hasFrailtyNote
-    ? `${supportStatus}; ${idfDarDetail(frailtyItem, t, language)}`
-    : supportStatus
-
-  const items: [string, string][] = [
-    [t('virtual.quickSummary.medicines'), medicinesText],
-    [t('virtual.record.egfr'), `${n(patient.egfr)} mL/min/1.73 m²`],
-  ]
-  if (hypoglycaemiaItem) {
-    items.push([
-      t('virtual.quickSummary.hypoglycaemia'),
-      idfDarDetail(hypoglycaemiaItem, t, language),
-    ])
-  }
-  items.push([t('virtual.quickSummary.homeSupport'), supportText])
 
   return (
-    <Section title={t('virtual.quickSummary.title')}>
-      <Facts items={items} />
+    <Section
+      title={t('virtual.quickSummary.title')}
+      action={
+        <Link
+          to={`/patients/${patient.patient_id}/simulator`}
+          viewTransition
+          className={cn(buttonVariants(), 'no-print text-base max-sm:w-full')}
+        >
+          <span>
+            {t('patients.testPlan')}{' '}
+            <span className="sr-only">
+              {t('patients.forPatient', { name: patientName(patient) })}
+            </span>
+          </span>
+          <ArrowRight aria-hidden />
+        </Link>
+      }
+    >
+      {patient.planned_fast.note && (
+        <p className="text-muted-foreground">{patient.planned_fast.note}</p>
+      )}
+      <div className="grid gap-x-10 gap-y-6 lg:grid-cols-2">
+        <dl className="grid content-start gap-x-6 gap-y-5 sm:grid-cols-2">
+          <KeyFact label={t('virtual.record.hba1c')}>{n(patient.hba1c_percent, 1)}%</KeyFact>
+          <KeyFact label={t('virtual.record.egfr')}>{n(patient.egfr)} mL/min/1.73 m²</KeyFact>
+          {hypoglycaemiaItem && (
+            <KeyFact label={t('virtual.quickSummary.hypoglycaemia')}>
+              {idfDarDetail(hypoglycaemiaItem, t, language)}
+            </KeyFact>
+          )}
+          <KeyFact label={t('virtual.quickSummary.homeSupport')}>
+            {supportStatus}
+            {hasFrailtyNote && (
+              <span className="block text-base font-medium">
+                {idfDarDetail(frailtyItem, t, language)}
+              </span>
+            )}
+          </KeyFact>
+        </dl>
+        <div className="grid content-start gap-3 max-lg:border-t max-lg:pt-5 lg:border-l lg:pl-10">
+          <div>
+            <h3 className="font-semibold">{t('virtual.quickSummary.medicines')}</h3>
+            <p className="text-muted-foreground">{t('virtual.quickSummary.medicinesNote')}</p>
+          </div>
+          <MedicineDay patient={patient} />
+        </div>
+      </div>
     </Section>
+  )
+}
+
+function RecordGroup({ title, items }: { title: string; items: [string, ReactNode][] }) {
+  return (
+    <div className="grid content-start gap-3">
+      <h3 className="text-lg font-semibold">{title}</h3>
+      <dl className="grid">
+        {items.map(([label, value]) => (
+          <div
+            key={label}
+            className="grid grid-cols-2 gap-x-4 border-t py-2 first:border-t-0 first:pt-0"
+          >
+            <dt className="text-muted-foreground">{label}</dt>
+            <dd className="font-medium break-words">{value}</dd>
+          </div>
+        ))}
+      </dl>
+    </div>
   )
 }
 
@@ -141,91 +218,78 @@ function RecordSection({ patient, score }: { patient: PatientDetail; score?: Idf
           : t('virtual.record.description')
       }
     >
-      <Facts
-        items={[
-          [t('virtual.record.sex'), t(`virtual.record.sexValue.${patient.sex}`)],
-          [t('virtual.record.city'), patient.city],
-          [
-            t('virtual.record.occupation'),
-            patient.occupation && patient.occupation !== 'Not recorded'
-              ? patient.occupation
-              : t('common.notRecorded'),
-          ],
-          [
-            t('virtual.record.fastWord'),
-            <span key="fast-word" lang={language === 'hi' ? 'hi' : 'en'}>
-              {fastWord}
-            </span>,
-          ],
-          [
-            t('virtual.record.yearsWithDiabetes'),
-            t('virtual.record.years', { count: patient.years_with_diabetes }),
-          ],
-          [t('virtual.record.hba1c'), `${n(patient.hba1c_percent, 1)}%`],
-          [t('virtual.record.fastingGlucose'), `${n(patient.fasting_glucose_mg_dl)} mg/dL`],
-          [t('virtual.record.egfr'), `${n(patient.egfr)} mL/min/1.73 m²`],
-          [t('virtual.record.creatinine'), `${n(patient.creatinine_mg_dl, 2)} mg/dL`],
-          [
-            t('virtual.record.body'),
-            t('virtual.record.bodyValue', {
-              weight: n(patient.weight_kg),
-              height: n(patient.height_cm),
-              bmi: n(patient.bmi, 1),
-            }),
-          ],
-          [
-            t('virtual.record.bloodPressure'),
-            formatBloodPressure(patient.blood_pressure, language, t('units.mmHg')),
-          ],
-          [
-            t('virtual.record.restingHeartRate'),
-            t('virtual.record.beatsPerMinute', { value: n(patient.resting_heart_rate) }),
-          ],
-          [t('virtual.record.hypertension'), yesNo(patient.conditions.hypertension)],
-          [t('virtual.record.kidneyDisease'), yesNo(patient.conditions.chronic_kidney_disease)],
-          [
-            t('virtual.record.heartDisease'),
-            t(`virtual.record.heartDiseaseValue.${patient.conditions.heart_disease}`, {
-              defaultValue: patient.conditions.heart_disease,
-            }),
-          ],
-          [
-            t('virtual.record.supportAtHome'),
-            supportAtHome === true
-              ? t('common.yes')
-              : supportAtHome === false
-                ? t('common.no')
+      <div className="grid gap-x-10 gap-y-7 lg:grid-cols-2">
+        <RecordGroup
+          title={t('virtual.record.groups.person')}
+          items={[
+            [t('virtual.record.sex'), t(`virtual.record.sexValue.${patient.sex}`)],
+            [t('virtual.record.city'), patient.city],
+            [
+              t('virtual.record.occupation'),
+              patient.occupation && patient.occupation !== 'Not recorded'
+                ? patient.occupation
                 : t('common.notRecorded'),
-          ],
-        ]}
-      />
-    </Section>
-  )
-}
-
-function MedicinesSection({ patient }: { patient: PatientDetail }) {
-  const { t, i18n } = useTranslation()
-  const medicineName = useMedicineName()
-  const dose = useDose()
-  return (
-    <Section title={t('virtual.medicines.title')} description={t('virtual.medicines.description')}>
-      <ul className="grid gap-3">
-        {patient.medicines.map((m) => (
-          <li key={m.name}>
-            <p className="font-medium">{medicineName(m.name)}</p>
-            <p className="text-muted-foreground">
-              {m.schedule
-                .map((s) =>
-                  t('virtual.medicines.doseAt', {
-                    dose: dose(s.dose, s.unit),
-                    time: formatTime(`2000-01-01T${s.time}`, i18n.language),
-                  }),
-                )
-                .join(t('common.listSeparator'))}
-            </p>
-          </li>
-        ))}
-      </ul>
+            ],
+            [
+              t('virtual.record.fastWord'),
+              <span key="fast-word" lang={language === 'hi' ? 'hi' : 'en'}>
+                {fastWord}
+              </span>,
+            ],
+          ]}
+        />
+        <RecordGroup
+          title={t('virtual.record.groups.diabetes')}
+          items={[
+            [
+              t('virtual.record.yearsWithDiabetes'),
+              t('virtual.record.years', { count: patient.years_with_diabetes }),
+            ],
+            [t('virtual.record.hba1c'), `${n(patient.hba1c_percent, 1)}%`],
+            [t('virtual.record.fastingGlucose'), `${n(patient.fasting_glucose_mg_dl)} mg/dL`],
+            [t('virtual.record.egfr'), `${n(patient.egfr)} mL/min/1.73 m²`],
+            [t('virtual.record.creatinine'), `${n(patient.creatinine_mg_dl, 2)} mg/dL`],
+          ]}
+        />
+        <RecordGroup
+          title={t('virtual.record.groups.body')}
+          items={[
+            [
+              t('virtual.record.body'),
+              t('virtual.record.bodyValue', {
+                weight: n(patient.weight_kg),
+                height: n(patient.height_cm),
+                bmi: n(patient.bmi, 1),
+              }),
+            ],
+            [
+              t('virtual.record.bloodPressure'),
+              formatBloodPressure(patient.blood_pressure, language, t('units.mmHg')),
+            ],
+            [
+              t('virtual.record.restingHeartRate'),
+              t('virtual.record.beatsPerMinute', { value: n(patient.resting_heart_rate) }),
+            ],
+          ]}
+        />
+        <RecordGroup
+          title={t('virtual.record.groups.conditions')}
+          items={[
+            [t('virtual.record.hypertension'), yesNo(patient.conditions.hypertension)],
+            [t('virtual.record.kidneyDisease'), yesNo(patient.conditions.chronic_kidney_disease)],
+            [
+              t('virtual.record.heartDisease'),
+              t(`virtual.record.heartDiseaseValue.${patient.conditions.heart_disease}`, {
+                defaultValue: patient.conditions.heart_disease,
+              }),
+            ],
+            [
+              t('virtual.record.supportAtHome'),
+              supportAtHome === null ? t('common.notRecorded') : yesNo(supportAtHome),
+            ],
+          ]}
+        />
+      </div>
     </Section>
   )
 }
@@ -256,77 +320,120 @@ function GeneSection({ patient }: { patient: PatientDetail }) {
   )
 }
 
+// The bands of the IDF-DAR score: up to 3 points, up to 6 points, and more than 6 points. The
+// scale ends at 12 points, so that the three bands stay readable. A higher total sits at the end.
+const SCALE_END = 12
+const SCALE_BANDS = [
+  { category: 'low', width: 3, className: 'bg-slate-200' },
+  { category: 'moderate', width: 3, className: 'bg-amber-200' },
+  { category: 'high', width: 6, className: 'bg-amber-400' },
+] as const
+
+function RiskScale({ total }: { total: number }) {
+  const { t } = useTranslation()
+  const position = (Math.min(total, SCALE_END) / SCALE_END) * 100
+  return (
+    <div aria-hidden className="grid gap-1.5 pt-2">
+      <div className="relative">
+        <div className="flex gap-0.5">
+          {SCALE_BANDS.map((band) => (
+            <span
+              key={band.category}
+              className={cn('h-3 first:rounded-l-full last:rounded-r-full', band.className)}
+              style={{ flexGrow: band.width, flexBasis: 0 }}
+            />
+          ))}
+        </div>
+        <span
+          className="absolute top-1/2 h-6 w-2 -translate-1/2 rounded-full bg-foreground ring-2 ring-card"
+          style={{ left: `clamp(0.25rem, ${position}%, calc(100% - 0.25rem))` }}
+        />
+      </div>
+      <div className="flex gap-2 text-muted-foreground sm:gap-0.5">
+        {SCALE_BANDS.map((band) => (
+          <span key={band.category} className="min-w-0" style={{ flexGrow: band.width, flexBasis: 0 }}>
+            {t(`idfDar.category.${band.category}`)}
+          </span>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+function IdfDarItemRow({ item }: { item: IdfDarItem }) {
+  const { t, i18n } = useTranslation()
+  const n = (v: number) => formatNumber(v, i18n.language, 1)
+  const share = item.points && item.max_points ? (item.points / item.max_points) * 100 : 0
+  return (
+    <li className="grid content-start gap-1.5 border-t py-3">
+      <div className="flex items-start justify-between gap-4">
+        <div className="min-w-0">
+          <p className="font-medium">
+            {t(`idfDar.items.${item.key}`, { defaultValue: item.label })}
+          </p>
+          <p className="text-muted-foreground">{idfDarDetail(item, t, i18n.language)}</p>
+        </div>
+        <p className="shrink-0 font-medium tabular-nums">
+          {item.points == null
+            ? '-'
+            : t('idfDar.pointsOf', { points: n(item.points), max: n(item.max_points) })}
+        </p>
+      </div>
+      {share > 0 && (
+        <span aria-hidden className="block h-1.5 overflow-hidden rounded-full bg-secondary">
+          <span className="block h-full rounded-full bg-primary" style={{ width: `${share}%` }} />
+        </span>
+      )}
+    </li>
+  )
+}
+
 function IdfDarSection({ score }: { score: IdfDar }) {
   const { t, i18n } = useTranslation()
-  const isMdUp = useMediaQuery('(min-width: 768px)')
   const n = (v: number) => formatNumber(v, i18n.language, 1)
+  // An item without an answer has no points yet, so it stays visible with the items that count.
+  const zeroItems = score.items.filter((item) => item.points === 0)
+  const scoringItems = score.items
+    .filter((item) => item.points !== 0)
+    .sort((first, second) => (second.points ?? 0) - (first.points ?? 0))
   return (
     <Section
       title={t('idfDar.title')}
       description={t('idfDar.description')}
       action={<IdfDarBadge category={score.category} total={score.total} />}
     >
-      {isMdUp ? (
-        <Table className="text-base">
-          <TableHeader>
-            <TableRow>
-              <TableHead className="text-base whitespace-normal">{t('idfDar.item')}</TableHead>
-              <TableHead className="text-base whitespace-normal">{t('idfDar.detail')}</TableHead>
-              <TableHead className="text-right text-base whitespace-normal">
-                {t('idfDar.points')}
-              </TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {score.items.map((item) => (
-              <TableRow key={item.key}>
-                <TableCell className="font-medium whitespace-normal">
-                  {t(`idfDar.items.${item.key}`, { defaultValue: item.label })}
-                </TableCell>
-                <TableCell className="whitespace-normal text-muted-foreground">
-                  {idfDarDetail(item, t, i18n.language)}
-                </TableCell>
-                <TableCell className="text-right whitespace-normal tabular-nums">
-                  {item.points == null
-                    ? '-'
-                    : t('idfDar.pointsOf', { points: n(item.points), max: n(item.max_points) })}
-                </TableCell>
-              </TableRow>
-            ))}
-            <TableRow className="font-semibold">
-              <TableCell colSpan={2} className="whitespace-normal">
-                {t('idfDar.total')}
-              </TableCell>
-              <TableCell className="text-right tabular-nums">{n(score.total)}</TableCell>
-            </TableRow>
-          </TableBody>
-        </Table>
-      ) : (
-        <div className="grid gap-3">
-          <ul className="grid gap-2.5">
-            {score.items.map((item) => (
-              <li key={item.key} className="rounded-xl border bg-parchment/40 p-3 text-base">
-                <dl className="grid gap-1.5">
-                  <div className="flex flex-wrap items-baseline justify-between gap-2">
-                    <dt className="font-medium">
-                      {t(`idfDar.items.${item.key}`, { defaultValue: item.label })}
-                    </dt>
-                    <dd className="font-medium tabular-nums">
-                      {item.points == null
-                        ? '-'
-                        : t('idfDar.pointsOf', { points: n(item.points), max: n(item.max_points) })}
-                    </dd>
-                  </div>
-                  <dd className="text-muted-foreground">{idfDarDetail(item, t, i18n.language)}</dd>
-                </dl>
-              </li>
+      <div className="grid gap-1">
+        <p className="flex items-baseline justify-between gap-2 text-lg font-semibold">
+          <span>{t('idfDar.total')}</span>
+          <span className="text-2xl tabular-nums">{n(score.total)}</span>
+        </p>
+        <RiskScale total={score.total} />
+      </div>
+      {score.missing.length > 0 && (
+        <p>
+          {t('idfDar.missing', {
+            range: t('results.fromTo', { from: n(score.range[0]), to: n(score.range[1]) }),
+          })}
+        </p>
+      )}
+      {scoringItems.length > 0 && (
+        <div>
+          <h3 className="mb-2 text-lg font-semibold">{t('idfDar.scoringItems')}</h3>
+          <ul className="grid gap-x-10 lg:grid-cols-2">
+            {scoringItems.map((item) => (
+              <IdfDarItemRow key={item.key} item={item} />
             ))}
           </ul>
-          <div className="flex items-baseline justify-between gap-2 rounded-xl border bg-parchment px-3 py-2.5 text-base font-semibold">
-            <span>{t('idfDar.total')}</span>
-            <span className="tabular-nums">{n(score.total)}</span>
-          </div>
         </div>
+      )}
+      {zeroItems.length > 0 && (
+        <Disclosure label={t('idfDar.zeroItems', { count: zeroItems.length })}>
+          <ul className="grid gap-x-10 lg:grid-cols-2">
+            {zeroItems.map((item) => (
+              <IdfDarItemRow key={item.key} item={item} />
+            ))}
+          </ul>
+        </Disclosure>
       )}
       <LearnMore>
         <p>{t('idfDar.bands')}</p>
@@ -337,10 +444,48 @@ function IdfDarSection({ score }: { score: IdfDar }) {
           </p>
         )}
       </LearnMore>
-      {score.missing.length > 0 && (
-        <p>{t('idfDar.missing', { range: `${n(score.range[0])} to ${n(score.range[1])}` })}</p>
-      )}
     </Section>
+  )
+}
+
+/** How the measured time was divided between low, target and high glucose, as one bar. */
+function TimeInRangeBar({ summary }: { summary: History['summary'] }) {
+  const { t, i18n } = useTranslation()
+  const below = summary.time_below_70_percent
+  const inRange = summary.time_in_range_percent
+  if (below == null || inRange == null) return null
+  const parts = [
+    { key: 'timeBelow70', value: below, digits: 1, className: 'bg-[#a14a00]' },
+    { key: 'timeInRange', value: inRange, digits: 0, className: 'bg-[#2e8b57]' },
+    {
+      key: 'timeAbove180',
+      value: Math.max(0, 100 - inRange - below),
+      digits: 0,
+      className: 'bg-[#c79a2b]',
+    },
+  ]
+  return (
+    <div className="grid gap-3">
+      <h3 className="text-lg font-semibold">{t('virtual.history.rangeTitle')}</h3>
+      <div aria-hidden className="flex h-4 gap-0.5 overflow-hidden rounded-full">
+        {parts
+          .filter((part) => part.value > 0)
+          .map((part) => (
+            <span key={part.key} className={part.className} style={{ width: `${part.value}%` }} />
+          ))}
+      </div>
+      <dl className="flex flex-wrap gap-x-8 gap-y-2">
+        {parts.map((part) => (
+          <div key={part.key} className="flex items-center gap-2">
+            <span aria-hidden className={cn('size-3 shrink-0 rounded-full', part.className)} />
+            <dt className="text-muted-foreground">{t(`virtual.history.${part.key}`)}</dt>
+            <dd className="font-semibold tabular-nums">
+              {formatNumber(part.value, i18n.language, part.digits)}%
+            </dd>
+          </div>
+        ))}
+      </dl>
+    </div>
   )
 }
 
@@ -368,15 +513,10 @@ function HistorySection({ patientId, history }: { patientId: string; history: Hi
       title={t('virtual.history.title', { days: s.days })}
       description={t('virtual.history.description', range)}
     >
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
+      <div className="grid gap-3 sm:grid-cols-3">
         <StatTile
           label={t('virtual.history.meanGlucose')}
           value={`${n(s.mean_glucose_mg_dl)} mg/dL`}
-        />
-        <StatTile label={t('virtual.history.timeInRange')} value={`${n(s.time_in_range_percent)}%`} />
-        <StatTile
-          label={t('virtual.history.timeBelow70')}
-          value={`${n(s.time_below_70_percent, 1)}%`}
         />
         <StatTile
           label={t('virtual.history.meanSteps')}
@@ -387,6 +527,7 @@ function HistorySection({ patientId, history }: { patientId: string; history: Hi
           value={t('virtual.history.hoursValue', { value: n(s.mean_sleep_hours, 1) })}
         />
       </div>
+      <TimeInRangeBar summary={s} />
       <QueryState query={series} loadingText={t('virtual.history.loadingSignals')}>
         {(data) => {
           const glucose = data.signals.glucose_cgm
@@ -499,23 +640,23 @@ function TwinSection({ twin, hasRecordedGlucose }: { twin: Twin; hasRecordedGluc
         </p>
       )}
       {q.two_hour_forecast_rmse_mg_dl != null && (
-        <p className="text-lg font-medium">
+        <p className="font-medium">
           {t('virtual.twin.fitSentence', { value: n(q.two_hour_forecast_rmse_mg_dl) })}
         </p>
       )}
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <StatTile
-          label={t('virtual.twin.twoHourError')}
-          value={`${n(q.two_hour_forecast_rmse_mg_dl)} mg/dL`}
-        />
-        <StatTile label={t('virtual.twin.heldOutError')} value={`${n(q.held_out_rmse_mg_dl)} mg/dL`} />
-        <StatTile label={t('virtual.twin.heldOutMard')} value={`${n(q.held_out_mard_percent)}%`} />
-      </div>
-      <LearnMore>
-        <p>{t('virtual.twin.reference')}</p>
-      </LearnMore>
-      <details className="rounded-[14px] bg-parchment p-4">
-        <summary className="cursor-pointer font-medium">{t('virtual.twin.parameters')}</summary>
+      <p className="text-muted-foreground">{t('virtual.twin.reference')}</p>
+      <Disclosure label={t('virtual.twin.moreErrors')}>
+        <div className="grid gap-3 sm:grid-cols-3">
+          <StatTile
+            label={t('virtual.twin.twoHourError')}
+            value={`${n(q.two_hour_forecast_rmse_mg_dl)} mg/dL`}
+          />
+          <StatTile
+            label={t('virtual.twin.heldOutError')}
+            value={`${n(q.held_out_rmse_mg_dl)} mg/dL`}
+          />
+          <StatTile label={t('virtual.twin.heldOutMard')} value={`${n(q.held_out_mard_percent)}%`} />
+        </div>
         {isMdUp ? (
           <Table className="mt-3 text-base">
             <TableHeader>
@@ -569,7 +710,7 @@ function TwinSection({ twin, hasRecordedGlucose }: { twin: Twin; hasRecordedGluc
           </ul>
         )}
         <p className="mt-3 text-muted-foreground">{t('virtual.twin.spreadNote')}</p>
-      </details>
+      </Disclosure>
     </Section>
   )
 }
@@ -592,9 +733,7 @@ function SourcesSection({ donor, isLocal }: { donor: string; isLocal: boolean })
 /** Screen 2: what the twin knows about the patient. */
 export function VirtualPatientPage() {
   const { id = '' } = useParams()
-  const { t, i18n } = useTranslation()
-  const fastName = useFastName()
-  const patientName = usePatientName()
+  const { t } = useTranslation()
   const patient = useQuery({ queryKey: ['patient', id], queryFn: () => fetchPatient(id) })
   const hasRecordedGlucose = patient.data
     ? (patient.data.has_recorded_glucose ?? patient.data.source === 'synthetic')
@@ -611,27 +750,9 @@ export function VirtualPatientPage() {
     <div className="grid gap-6">
       <h2 className="sr-only">{t('screens.virtualPatient')}</h2>
       <QueryState query={patient}>
-        {(p) => (
-          <>
-            <p className="max-w-[70ch] text-lg text-muted-foreground">
-              {t('virtual.intro', {
-                name: patientName(p),
-                fast: fastName(p.planned_fast.template_id),
-                date: formatDate(p.planned_fast.date, i18n.language),
-              })}
-              {p.planned_fast.note && ` ${p.planned_fast.note}`}
-            </p>
-            <QuickSummarySection patient={p} score={score.data} />
-            <div className="grid gap-6 lg:grid-cols-2">
-              <RecordSection patient={p} score={score.data} />
-              <div className="grid content-start gap-6">
-                <MedicinesSection patient={p} />
-                <GeneSection patient={p} />
-              </div>
-            </div>
-          </>
-        )}
+        {(p) => <QuickSummarySection patient={p} score={score.data} />}
       </QueryState>
+      <QueryState query={score}>{(s) => <IdfDarSection score={s} />}</QueryState>
       {patient.data && !hasRecordedGlucose ? (
         <Section title={t('virtual.history.noRecordedTitle')}>
           <p>{t('virtual.history.noRecordedBody')}</p>
@@ -643,20 +764,19 @@ export function VirtualPatientPage() {
           </QueryState>
         )
       )}
-      <div className="grid gap-6 lg:grid-cols-2">
-        <QueryState query={score}>{(s) => <IdfDarSection score={s} />}</QueryState>
+      {patient.data && <RecordSection patient={patient.data} score={score.data} />}
+      <div className="grid items-start gap-6 lg:grid-cols-2">
+        <QueryState query={twin}>
+          {(tw) => <TwinSection twin={tw} hasRecordedGlucose={hasRecordedGlucose} />}
+        </QueryState>
         <div className="grid content-start gap-6">
-          <QueryState query={twin}>
-            {(tw) => (
-              <>
-                <TwinSection twin={tw} hasRecordedGlucose={hasRecordedGlucose} />
-                <SourcesSection
-                  donor={tw.donor.patient_id ?? '-'}
-                  isLocal={patient.data?.source === 'local'}
-                />
-              </>
-            )}
-          </QueryState>
+          {patient.data && <GeneSection patient={patient.data} />}
+          {twin.data && (
+            <SourcesSection
+              donor={twin.data.donor.patient_id ?? '-'}
+              isLocal={patient.data?.source === 'local'}
+            />
+          )}
         </div>
       </div>
     </div>

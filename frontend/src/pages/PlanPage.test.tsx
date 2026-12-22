@@ -3,6 +3,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router'
 import i18n from '@/i18n'
+import { Toaster } from '@/components/Toaster'
 import { PlanPage } from '@/pages/PlanPage'
 import fixtures from '@/test/fixtures.json'
 
@@ -57,6 +58,7 @@ function renderPlanPage() {
         <Routes>
           <Route path="/patients/:id/plan" element={<PlanPage />} />
         </Routes>
+        <Toaster />
       </MemoryRouter>
     </QueryClientProvider>,
   )
@@ -183,4 +185,14 @@ test('the plan frame grows with the plan so that nothing is cut off', async () =
   Object.defineProperty(body, 'scrollHeight', { value: 1400, configurable: true })
   act(() => resized?.())
   expect(iframe.style.height).toBe('1432px')
+})
+
+test('the doctor can copy the short message, and a message confirms it', async () => {
+  mockPlanApi()
+  const user = userEvent.setup()
+  renderPlanPage()
+
+  await user.click(await screen.findByRole('button', { name: 'Copy the message' }))
+  expect(await navigator.clipboard.readText()).toBe('Short SMS text')
+  expect(await screen.findByText('The message was copied.')).toBeInTheDocument()
 })

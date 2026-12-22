@@ -36,6 +36,22 @@ export function formatShortDate(value: string | number | Date, language: string)
   )
 }
 
+// A fast that is further away than this is described in months, because "in 117 days" is hard to
+// picture.
+const DAYS_BEFORE_MONTHS = 45
+
+/** How far a date is from today, for example "tomorrow", "in 5 days" or "2 months ago". */
+export function formatRelativeDay(date: string, language: string, today = new Date()): string {
+  const days = daysBetween(dateText(today), date.split('T')[0])
+  // The Hindi word "कल" means both yesterday and tomorrow, and "परसों" is just as unclear, so Hindi
+  // dates always say the number of days.
+  const numeric = days === 0 || language !== 'hi' ? 'auto' : 'always'
+  const relative = new Intl.RelativeTimeFormat(locale(language), { numeric })
+  return Math.abs(days) <= DAYS_BEFORE_MONTHS
+    ? relative.format(days, 'day')
+    : relative.format(Math.round(days / 30.44), 'month')
+}
+
 export function formatTime(value: string | number | Date, language: string): string {
   return new Intl.DateTimeFormat(locale(language), {
     hour: 'numeric',
