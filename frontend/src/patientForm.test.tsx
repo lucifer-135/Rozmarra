@@ -555,7 +555,7 @@ test('opening the monitor directly without recorded glucose shows a short senten
   expect(await screen.findByText(/no recorded glucose/i)).toBeInTheDocument()
 })
 
-test('research mode shows the banner and hides the monitor tab, approval button and text message', async () => {
+test('research mode hides the monitor tab, approval button and text message', async () => {
   const approvedPlan = {
     ...fixtures.plan,
     status: 'approved',
@@ -571,11 +571,6 @@ test('research mode shows the banner and hides the monitor tab, approval button 
   })
 
   const simView = renderAt('/patients/SY-0001/simulator')
-  expect(
-    await screen.findByText(
-      'This is the research release. The monitor, plan approval and the text message to the patient are not included.',
-    ),
-  ).toBeInTheDocument()
   expect(await screen.findByText(/With Plan A, the predicted lowest glucose is/)).toBeInTheDocument()
   expect(screen.queryByRole('link', { name: 'Live fasting monitor' })).not.toBeInTheDocument()
   expect(screen.queryByRole('button', { name: /Approve this plan/ })).not.toBeInTheDocument()

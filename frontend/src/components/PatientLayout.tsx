@@ -27,8 +27,8 @@ const TABS = [
 // The screens of a patient sit in one row of pills, like a segmented control.
 const tabClass = ({ isActive }: { isActive: boolean }) =>
   cn(
-    'rounded-full px-4 py-2 text-base font-medium outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring/50',
-    isActive ? 'bg-foreground text-background' : 'text-foreground/80 hover:text-foreground',
+    'relative isolate rounded-full px-4 py-2 text-base font-medium outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring/50',
+    isActive ? 'text-background' : 'text-foreground/80 hover:text-foreground',
   )
 
 /** The heading of every patient screen, with the tabs that lead to the other screens. */
@@ -49,7 +49,7 @@ export function PatientLayout() {
             <div className="grid gap-4">
               <h1 className="text-[1.75rem] leading-tight font-semibold">{t('patient.notFoundTitle')}</h1>
               <p className="text-base">{t('patient.notFound')}</p>
-              <GuardedLink to="/patients" className="text-base text-primary underline">
+              <GuardedLink to="/patients" viewTransition className="text-base text-primary underline">
                 {t('patient.backToList')}
               </GuardedLink>
             </div>
@@ -111,9 +111,22 @@ export function PatientLayout() {
                   key={tab.key}
                   to={tab.path ? `/patients/${id}/${tab.path}` : `/patients/${id}`}
                   end
+                  viewTransition
                   className={tabClass}
                 >
-                  {t(`screens.${tab.key}`)}
+                  {({ isActive }) => (
+                    <>
+                      {/* The black pill is its own element, so the view transition can slide it
+                          from the old tab to the new one while the labels stay in place. */}
+                      {isActive && (
+                        <span
+                          aria-hidden
+                          className="patient-tab-pill absolute inset-0 -z-10 rounded-full bg-foreground"
+                        />
+                      )}
+                      {t(`screens.${tab.key}`)}
+                    </>
+                  )}
                 </GuardedNavLink>
               ))}
             </nav>

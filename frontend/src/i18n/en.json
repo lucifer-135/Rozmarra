@@ -23,9 +23,7 @@
   "notice": {
     "clinical": "Rozmarra supports clinical decisions. It does not replace the judgement of a doctor.",
     "prototype": "Rozmarra is a research prototype. It is not a certified medical device.",
-    "synthetic": "Synthetic data",
-    "researchBanner": "This is the research release. The monitor, plan approval and the text message to the patient are not included.",
-    "demoBanner": "This is the full demonstration build. The monitor, plan approval and the text message are shown for demonstration only. No doctor or pharmacist has reviewed the clinical content."
+    "synthetic": "Synthetic data"
   },
   "service": {
     "checking": "The dashboard is checking the connection to the Rozmarra service.",
@@ -600,6 +598,7 @@
     "backToOverview": "Back to the virtual patient"
   },
   "planScreen": {
+    "previewCaption": "This is a preview of the plan on A4 paper.",
     "title": "Patient fasting plan",
     "intro": "This screen shows the printable plan that the patient and family can follow. Every sentence comes from fixed templates that a person has reviewed. Rozmarra does not use AI to write medical advice.",
     "approvedPlan": "{{plan}}. Approved by {{name}} on {{date}}.",

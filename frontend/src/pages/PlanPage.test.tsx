@@ -145,3 +145,42 @@ test('shows an error message with retry if the document does not finish loading 
   ).toBeInTheDocument()
   expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument()
 })
+
+test('shows the plan as an A4 print preview', async () => {
+  mockPlanApi()
+  renderPlanPage()
+
+  await screen.findByTitle('Patient fasting plan in English')
+  expect(screen.getByText('This is a preview of the plan on A4 paper.')).toBeInTheDocument()
+})
+
+test('the plan frame grows with the plan so that nothing is cut off', async () => {
+  let resized: (() => void) | undefined
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      constructor(callback: () => void) {
+        resized = callback
+      }
+      observe() {}
+      disconnect() {}
+    },
+  )
+  mockPlanApi()
+  renderPlanPage()
+
+  const iframe = (await screen.findByTitle('Patient fasting plan in English')) as HTMLIFrameElement
+  const frameDocument = iframe.contentDocument!
+  frameDocument.open()
+  frameDocument.write('<body><p>Plan</p></body>')
+  frameDocument.close()
+  const body = frameDocument.body
+  Object.defineProperty(body, 'scrollHeight', { value: 900, configurable: true })
+  fireEvent.load(iframe)
+  expect(iframe.style.height).toBe('932px')
+
+  // Late fonts or a narrower screen make the plan taller after it has loaded.
+  Object.defineProperty(body, 'scrollHeight', { value: 1400, configurable: true })
+  act(() => resized?.())
+  expect(iframe.style.height).toBe('1432px')
+})

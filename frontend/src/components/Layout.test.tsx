@@ -47,29 +47,21 @@ afterEach(async () => {
   await i18n.changeLanguage('en')
 })
 
-test('shows the demonstration banner in full mode and the research banner in research mode', async () => {
+test('shows no release banner in either mode, because the footer and the screens already say what is included', async () => {
   renderWithLayout('/', {
     '/api/health': () => new Response(JSON.stringify({ status: 'ok', version: '0.1.0' })),
     '/api/config': () => new Response(JSON.stringify({ mode: 'full', version: '0.1.0' })),
   })
-
-  expect(
-    await screen.findByText(
-      'This is the full demonstration build. The monitor, plan approval and the text message are shown for demonstration only. No doctor or pharmacist has reviewed the clinical content.',
-    ),
-  ).toBeInTheDocument()
+  expect(await screen.findByText('The Rozmarra service is running. The service version is 0.1.0.')).toBeInTheDocument()
+  expect(screen.queryByText(/This is the full demonstration build/)).not.toBeInTheDocument()
 
   cleanup()
   renderWithLayout('/', {
     '/api/health': () => new Response(JSON.stringify({ status: 'ok', version: '0.1.0' })),
     '/api/config': () => new Response(JSON.stringify({ mode: 'research', version: '0.1.0' })),
   })
-
-  expect(
-    await screen.findByText(
-      'This is the research release. The monitor, plan approval and the text message to the patient are not included.',
-    ),
-  ).toBeInTheDocument()
+  expect(await screen.findByText('The Rozmarra service is running. The service version is 0.1.0.')).toBeInTheDocument()
+  expect(screen.queryByText(/This is the research release/)).not.toBeInTheDocument()
 })
 
 test('treats loading config as research mode so hidden features never flash', async () => {
@@ -80,12 +72,6 @@ test('treats loading config as research mode so hidden features never flash', as
   })
 
   expect(await screen.findByText('Sunita Sharma, Age 54')).toBeInTheDocument()
-  expect(
-    screen.getByText(
-      'This is the research release. The monitor, plan approval and the text message to the patient are not included.',
-    ),
-  ).toBeInTheDocument()
-  expect(screen.queryByText(/This is the full demonstration build/)).not.toBeInTheDocument()
   expect(screen.queryByRole('link', { name: 'Live fasting monitor' })).not.toBeInTheDocument()
 })
 
@@ -97,11 +83,6 @@ test('treats failed config as research mode so hidden features stay hidden', asy
   })
 
   expect(await screen.findByText('Sunita Sharma, Age 54')).toBeInTheDocument()
-  expect(
-    screen.getByText(
-      'This is the research release. The monitor, plan approval and the text message to the patient are not included.',
-    ),
-  ).toBeInTheDocument()
   expect(screen.queryByRole('link', { name: 'Live fasting monitor' })).not.toBeInTheDocument()
 })
 
@@ -117,6 +98,20 @@ test('keeps every top navigation link visible by wrapping instead of horizontal 
   expect(within(nav).getByRole('link', { name: 'Home' })).toBeVisible()
   expect(within(nav).getByRole('link', { name: 'Patients who plan to fast' })).toBeVisible()
   expect(within(nav).getByRole('link', { name: 'How Rozmarra makes predictions' })).toBeVisible()
+})
+
+test('only the active patient tab carries the pill that slides between tabs', async () => {
+  renderWithLayout('/patients/SY-0001', {
+    '/api/health': () => new Response(JSON.stringify({ status: 'ok', version: '0.1.0' })),
+    '/api/config': () => new Response(JSON.stringify({ mode: 'full', version: '0.1.0' })),
+    '/api/patients': () => new Response(JSON.stringify(fixtures.patients)),
+  })
+
+  const nav = await screen.findByRole('navigation', { name: 'Screens for this patient' })
+  const activeTab = within(nav).getByRole('link', { name: 'Virtual patient' })
+  expect(activeTab).toHaveAttribute('aria-current', 'page')
+  expect(activeTab.querySelector('.patient-tab-pill')).not.toBeNull()
+  expect(nav.querySelectorAll('.patient-tab-pill')).toHaveLength(1)
 })
 
 test('does not use a full capsule on wrapped patient tabs and raises inactive tab contrast', async () => {

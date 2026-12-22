@@ -70,6 +70,9 @@
     --color-tile: var(--tile);
     --color-on-tile-muted: var(--on-tile-muted);
     --color-primary-on-tile: var(--primary-on-tile);
+    --color-frame: var(--frame);
+    --color-on-frame: var(--on-frame);
+    --color-on-frame-muted: var(--on-frame-muted);
     --color-fast-soft: var(--fast-soft);
     --radius-sm: calc(var(--radius) * 0.6);
     --radius-md: calc(var(--radius) * 0.8);
@@ -93,6 +96,13 @@
     --on-tile-muted: #a1a1a6;
     /* A lighter teal for links and actions on the dark tiles, where the main teal is too dark. */
     --primary-on-tile: #7fd1d6;
+    /* A deep teal frame around every page, so the page is not one flat grey. The two text
+       colours on it have contrast ratios of about 10 to 1 and 7 to 1. */
+    --frame: #0e3d43;
+    /* The frame fades from the teal to a deep form of the indigo that marks the fasting window. */
+    --frame-end: #2b2a72;
+    --on-frame: #d9ecec;
+    --on-frame-muted: #b8d3d3;
     --popover: oklch(1 0 0);
     --popover-foreground: oklch(0.145 0 0);
     /* A calm teal for the main actions. White text on it has a contrast ratio above 4.5 to 1. */
@@ -217,6 +227,17 @@
 }
 
 @layer components {
+  /* Faint lines that look like glucose traces sit on a teal to indigo gradient. The page
+     content sits on a light panel above the frame, so the lines never run behind text. */
+  .glucose-frame {
+    background-color: var(--frame);
+    background-image:
+      url('./assets/glucose-lines.svg'),
+      linear-gradient(135deg, var(--frame) 0%, #13505a 40%, var(--frame-end) 100%);
+    background-size: cover;
+    background-position: center;
+    background-attachment: fixed;
+  }
   /* The home page picture draws its glucose line once, from left to right. */
   .motion-reveal {
     animation: reveal-left-to-right 900ms var(--ease-in-out-strong) both;
@@ -274,4 +295,63 @@
     animation: none;
     stroke-dashoffset: 0;
     }
+}
+
+@layer base {
+  /* Expandable sections such as "Learn more" open and close smoothly instead of snapping. Browsers
+     without ::details-content skip these rules and open the section at once. */
+  :root {
+    interpolate-size: allow-keywords;
+  }
+  details::details-content {
+    block-size: 0;
+    opacity: 0;
+    overflow: clip;
+    /* Keeps the focus ring of a link at the edge of the section visible. */
+    overflow-clip-margin: 4px;
+    transition:
+      block-size 200ms var(--ease-out-strong),
+      opacity 200ms var(--ease-out-strong),
+      content-visibility 200ms allow-discrete;
+  }
+  details[open]::details-content {
+    block-size: auto;
+    opacity: 1;
+  }
+  /* A text link dims while it is pressed, so the doctor sees that the click registered. Links
+     styled as buttons already shrink when pressed, so they are left out. */
+  a:not(.group\/button) {
+    transition: opacity 100ms var(--ease-out-strong);
+  }
+  a:not(.group\/button):active {
+    opacity: 0.7;
+  }
+}
+
+/* A change of screen cross-fades, and the header stays still because it has its own name. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 150ms;
+  animation-timing-function: var(--ease-out-strong);
+}
+/* The black pill of the active patient tab slides to the tab that the doctor chose. */
+.patient-tab-pill {
+  view-transition-name: patient-tab-pill;
+}
+::view-transition-group(patient-tab-pill) {
+  animation-duration: 200ms;
+  animation-timing-function: var(--ease-out-strong);
+}
+
+/* With reduced motion, the pill moves at once and sections open without growing. The
+   cross-fade remains, because it helps the doctor see that the screen changed. */
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(patient-tab-pill),
+  ::view-transition-old(patient-tab-pill),
+  ::view-transition-new(patient-tab-pill) {
+    animation: none;
+  }
+  details::details-content {
+    transition-property: opacity, content-visibility;
+  }
 }

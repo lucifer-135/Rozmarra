@@ -21,6 +21,7 @@ export function PlanPage() {
   const { t, i18n } = useTranslation()
   const isResearchMode = useIsResearchMode()
   const frame = useRef<HTMLIFrameElement>(null)
+  const planResizeWatcher = useRef<ResizeObserver | null>(null)
   const languageLabelId = useId()
   const [height, setHeight] = useState(1100)
   const [loadedSrc, setLoadedSrc] = useState<string | null>(null)
@@ -49,6 +50,8 @@ export function PlanPage() {
     queryFn: () => fetchPlanMessage(id, approved![0], language),
     enabled: approved !== undefined && !isResearchMode && !(chosen === null && patient.isPending),
   })
+
+  useEffect(() => () => planResizeWatcher.current?.disconnect(), [])
 
   useEffect(() => {
     if (!src) return
@@ -176,37 +179,51 @@ export function PlanPage() {
           </AlertDescription>
         </Alert>
       ) : (
-        <div className="overflow-hidden rounded-xl border bg-white shadow-xs">
-          {loadedSrc !== src && (
-            <div className="border-b bg-parchment px-4">
-              <Loading text={t('planScreen.loadingPlan', { language: labels[language] })} />
-            </div>
-          )}
-          <iframe
-            key={`${src}-${attempt}`}
-            ref={frame}
-            src={src}
-            title={t('planScreen.frameTitle', { language: labels[language] })}
-            className={cn(
-              'block w-full transition-opacity duration-150 ease-out-strong',
-              loadedSrc !== src && 'opacity-50',
+        // The grey tray and the A4-wide white sheet show the doctor exactly what will print.
+        <div className="rounded-xl bg-[#e4e4e8] px-2 pt-3 pb-4 sm:px-6 sm:pt-4 sm:pb-8 dark:bg-neutral-800">
+          <p className="mb-2 text-center text-sm text-foreground/75 sm:mb-3">
+            {t('planScreen.previewCaption')}
+          </p>
+          <div className="mx-auto max-w-[794px] overflow-hidden rounded-xs bg-white shadow-[0_1px_3px_rgba(0,0,0,0.14),0_10px_30px_rgba(0,0,0,0.08)] sm:p-6">
+            {loadedSrc !== src && (
+              <div className="border-b bg-parchment px-4">
+                <Loading text={t('planScreen.loadingPlan', { language: labels[language] })} />
+              </div>
             )}
-            style={{ height }}
-            onLoad={() => {
-              const doc = frame.current?.contentDocument
-              if (
-                doc?.contentType === 'application/json' ||
-                /^\s*\{"detail"\s*:/.test(doc?.body?.textContent ?? '')
-              ) {
-                setErrorSrc(src)
-                return
-              }
-              const body = doc?.body
-              if (body) setHeight(body.scrollHeight + 32)
-              setLoadedSrc(src)
-            }}
-            onError={() => setErrorSrc(src)}
-          />
+            <iframe
+              key={`${src}-${attempt}`}
+              ref={frame}
+              src={src}
+              title={t('planScreen.frameTitle', { language: labels[language] })}
+              className={cn(
+                'block w-full transition-opacity duration-150 ease-out-strong',
+                loadedSrc !== src && 'opacity-50',
+              )}
+              style={{ height }}
+              onLoad={() => {
+                const doc = frame.current?.contentDocument
+                if (
+                  doc?.contentType === 'application/json' ||
+                  /^\s*\{"detail"\s*:/.test(doc?.body?.textContent ?? '')
+                ) {
+                  setErrorSrc(src)
+                  return
+                }
+                const body = doc?.body
+                if (body) {
+                  const fitFrameToPlan = () => setHeight(body.scrollHeight + 32)
+                  fitFrameToPlan()
+                  // The plan grows after it loads when its fonts arrive or the screen becomes
+                  // narrower, so the frame follows it instead of cutting the plan off.
+                  planResizeWatcher.current?.disconnect()
+                  planResizeWatcher.current = new ResizeObserver(fitFrameToPlan)
+                  planResizeWatcher.current.observe(body)
+                }
+                setLoadedSrc(src)
+              }}
+              onError={() => setErrorSrc(src)}
+            />
+          </div>
         </div>
       )}
 
