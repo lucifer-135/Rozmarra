@@ -5,134 +5,179 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Rozmarra: a guided demo run</title>
 <meta name="description" content="A research demo of the Rozmarra prototype with synthetic patients. Rozmarra is a digital twin for adults with Type 2 Diabetes who keep religious fasts, tested on past records and synthetic data. It is not for the care of any person.">
-<meta name="theme-color" content="#0E2A33">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230E2A33'/%3E%3Ccircle cx='16' cy='16' r='7' fill='none' stroke='%23D9770F' stroke-width='3'/%3E%3C/svg%3E">
-<link rel="preload" href="fonts/Fraunces_72pt-Bold.woff2" as="font" type="font/woff2" crossorigin>
+<meta name="theme-color" content="#0e3d43">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230e3d43'/%3E%3Cpath transform='translate(4 4)' d='M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2' fill='none' stroke='%237fd1d6' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="preload" href="fonts/noto-sans-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
 <style>
-@font-face { font-family: "Fraunces"; font-weight: 700; font-display: swap; src: url("fonts/Fraunces_72pt-Bold.woff2") format("woff2"); }
-@font-face { font-family: "Plus Jakarta Sans"; font-weight: 400; font-display: swap; src: url("fonts/PlusJakartaSans-Regular.woff2") format("woff2"); }
-@font-face { font-family: "Plus Jakarta Sans"; font-weight: 600; font-display: swap; src: url("fonts/PlusJakartaSans-SemiBold.woff2") format("woff2"); }
-@font-face { font-family: "Plus Jakarta Sans"; font-weight: 700; font-display: swap; src: url("fonts/PlusJakartaSans-Bold.woff2") format("woff2"); }
+@font-face { font-family: "Noto Sans"; font-weight: 400; font-display: swap; src: url("fonts/noto-sans-latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family: "Noto Sans"; font-weight: 600; font-display: swap; src: url("fonts/noto-sans-latin-600-normal.woff2") format("woff2"); }
 @font-face { font-family: "Noto Sans Devanagari"; font-weight: 400; font-display: swap; src: url("fonts/noto-sans-devanagari-devanagari-400-normal.woff2") format("woff2"); unicode-range: U+0900-097F, U+1CD0-1CF9, U+200C-200D, U+20A8, U+20B9, U+25CC, U+A830-A839, U+A8E0-A8FF; }
 @font-face { font-family: "Noto Sans Devanagari"; font-weight: 600; font-display: swap; src: url("fonts/noto-sans-devanagari-devanagari-600-normal.woff2") format("woff2"); unicode-range: U+0900-097F, U+1CD0-1CF9, U+200C-200D, U+20A8, U+20B9, U+25CC, U+A830-A839, U+A8E0-A8FF; }
+/* These colours are the same as in frontend/src/index.css and frontend/src/charts/theme.ts. */
 :root {
-  --bg: #F6F4EF; --card: #FFFFFF; --ink: #1A1D1E; --muted: #5F686B; --line: #E2DED3;
-  --teal: #0F6B73; --deep: #0E2A33; --amber: #C2690B; --amber-soft: #FBEFE1; --a: #8A9396;
-  --serif: "Fraunces", Georgia, serif;
-  --sans: "Plus Jakarta Sans", "Noto Sans Devanagari", "Nirmala UI", system-ui, sans-serif;
+  --frame: #0e3d43; --frame-end: #2b2a72; --on-frame: #d9ecec; --on-frame-accent: #7fd1d6;
+  --panel: #f2f6f6; --card: #ffffff; --ink: #10272b; --muted: #4f6165; --line: #d5dfe0;
+  --teal: #00646d; --teal-soft: #e2f0f1; --fast: #3730a3; --fast-soft: #eeedfb;
+  --plan-a: #246bc2; --plan-b: #c84b18; --low: #a14a00; --alert: #b42318;
   color-scheme: light;
 }
 * { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; }
-body { margin: 0; background: var(--bg); color: var(--ink); font: 400 16px/1.55 var(--sans); }
-.research-notice { margin: 0; padding: 10px 16px; background: var(--amber-soft); color: #8A4A06; font-weight: 700; font-size: 14px; text-align: center; border-bottom: 1px solid var(--line); }
-main { max-width: 600px; margin: 0 auto; padding: 0 16px 48px; }
-header.hero { background: var(--deep); color: #F4F3EE; padding: 28px 16px 26px; }
-header.hero .wrap { max-width: 600px; margin: 0 auto; }
-.kicker { font: 700 12px/1.4 var(--sans); letter-spacing: .12em; text-transform: uppercase; color: #E58A2A; margin: 0 0 8px; }
-h1 { font: 700 40px/1.05 var(--serif); margin: 0 0 10px; }
-.hero p { margin: 0 0 10px; color: #DCE5E4; }
-.synthetic { display: inline-block; margin-top: 6px; font-size: 13px; color: #A9BDBF; border: 1px solid #2E5560; border-radius: 999px; padding: 4px 12px; }
-nav.steps { position: sticky; top: 0; z-index: 2; background: rgba(246,244,239,.94); backdrop-filter: blur(6px); border-bottom: 1px solid var(--line); }
-nav.steps ol { display: flex; gap: 6px; overflow-x: auto; list-style: none; margin: 0 auto; padding: 10px 16px; max-width: 600px; scrollbar-width: none; }
-nav.steps a { display: block; white-space: nowrap; font-size: 13px; font-weight: 600; color: var(--teal); text-decoration: none; padding: 6px 12px; border-radius: 999px; background: #E6EFEE; }
-section { padding-top: 34px; scroll-margin-top: 56px; }
-.step { font: 700 12px/1.4 var(--sans); letter-spacing: .12em; text-transform: uppercase; color: var(--amber); margin: 0 0 6px; }
-h2 { font: 700 27px/1.15 var(--serif); margin: 0 0 10px; }
-h3 { font-size: 16px; margin: 18px 0 6px; }
-p { margin: 0 0 12px; }
-.muted { color: var(--muted); }
-.small { font-size: 13px; }
-.card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px; margin: 14px 0; }
-ul.patients { list-style: none; padding: 0; margin: 14px 0; }
-.patient { display: flex; justify-content: space-between; gap: 12px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; margin-bottom: 8px; }
-.patient.top { border: 2px solid var(--amber); }
-.patient .right { text-align: right; display: flex; flex-direction: column; align-items: flex-end; flex: none; }
-.patient .right .small { white-space: nowrap; }
-.chance { font: 700 22px/1.1 var(--serif); }
-.status { font-size: 12px; font-weight: 600; color: var(--teal); margin-top: 2px; }
-.compare { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 14px 0; }
-.compare > div { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 12px; }
-.compare .tag { font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
-.compare .a .tag { color: #6B7477; } .compare .b .tag { color: var(--teal); }
-.compare .num { font: 700 30px/1.1 var(--serif); margin: 4px 0 0; white-space: nowrap; }
-.compare .num small { font: 600 14px/1 var(--sans); color: var(--muted); }
-.compare .b .num { color: var(--teal); }
-.legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 13px; margin: 4px 0 6px; }
-.legend span::before { content: ""; display: inline-block; width: 16px; height: 3px; border-radius: 2px; margin-right: 6px; vertical-align: middle; background: currentColor; }
-.legend .la { color: #6B7477; } .legend .lb { color: var(--teal); } .legend .lg { color: var(--ink); } .legend .lf { color: var(--teal); }
-.legend .lr { color: #B4232A; } .legend .lr.shown { display: inline; } .legend .lr::before { width: 7px; height: 7px; border-radius: 50%; }
-.legend .lf::before { background: repeating-linear-gradient(90deg, currentColor 0 4px, transparent 4px 7px); }
-svg { display: block; width: 100%; height: auto; font-family: var(--sans); }
-svg .grid { stroke: #ECE8DE; stroke-width: 1; }
-svg .axis { fill: #6B7477; font-size: 11px; }
-svg .low { stroke: var(--amber); stroke-width: 1.5; stroke-dasharray: 5 4; }
-svg .low-label { fill: var(--amber); font-size: 11px; font-weight: 600; }
-svg .band-a { fill: #8A9396; opacity: .16; } svg .band-b { fill: #0F6B73; opacity: .16; } svg .band-f { fill: #0F6B73; opacity: .14; }
-svg .line-a { fill: none; stroke: #8A9396; stroke-width: 2; stroke-linejoin: round; }
-svg .line-b { fill: none; stroke: #0F6B73; stroke-width: 2.5; stroke-linejoin: round; }
-svg .line-g { fill: none; stroke: #1A1D1E; stroke-width: 2; stroke-linejoin: round; }
-svg .line-f { fill: none; stroke: #0F6B73; stroke-width: 2; stroke-dasharray: 4 3; }
-svg .dot-a { fill: #8A9396; stroke: #fff; stroke-width: 2; } svg .dot-b { fill: #0F6B73; stroke: #fff; stroke-width: 2; }
-svg .val-a { fill: #5F686B; font-size: 12px; font-weight: 700; } svg .val-b { fill: #0F6B73; font-size: 12px; font-weight: 700; }
-svg .alert-line { stroke: var(--amber); stroke-width: 2; }
-svg .alert-label { fill: var(--amber); font-size: 11px; font-weight: 700; }
-svg .after { opacity: 0; transition: opacity .4s ease; }
-svg .after.shown { opacity: 1; }
-svg .dot-after { fill: #B4232A; } svg .dot-low { fill: #B4232A; stroke: #fff; stroke-width: 2; }
-svg .low-callout { fill: #B4232A; font-size: 11.5px; font-weight: 700; }
-.alert { border: 2px solid var(--amber); background: var(--amber-soft); border-radius: 14px; padding: 14px 16px; margin: 14px 0; }
-.alert .title { font-weight: 700; color: #8A4A06; margin: 0 0 6px; }
-.alert ol { margin: 6px 0 0; padding-left: 20px; }
-.alert li { margin: 4px 0; }
-.toggle { display: flex; gap: 8px; flex-wrap: wrap; margin: 10px 0; }
-button { font: 600 14px/1 var(--sans); color: var(--teal); background: #fff; border: 1.5px solid var(--teal); border-radius: 999px; padding: 10px 16px; min-height: 44px; cursor: pointer; }
-button[aria-pressed="true"] { background: var(--teal); color: #fff; }
-.reveal { display: none; } .reveal.shown { display: block; }
-.outcome { border-left: 4px solid #B4232A; padding: 6px 0 6px 12px; margin: 12px 0; }
-ul.changes { padding-left: 20px; margin: 8px 0; }
-ul.changes li { margin: 6px 0; }
-.arrow { color: var(--muted); font-size: 13px; }
-.trade { display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; align-items: baseline; }
-.trade .num { font: 700 22px/1.2 var(--serif); white-space: nowrap; }
-.trade .good { color: var(--teal); } .trade .watch { color: var(--amber); }
-.caution { font-size: 14px; background: #F1F4F4; border-radius: 10px; padding: 10px 12px; margin: 12px 0; }
-.plan { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 16px; margin: 12px 0; font-size: 15px; }
-.plan h1 { font: 700 20px/1.3 var(--sans); margin: 0 0 4px; }
-.plan h2 { font: 700 16px/1.3 var(--sans); margin: 16px 0 4px; border-bottom: 1px solid #E2DED3; padding-bottom: 3px; }
-.plan .patient { display: block; border: 0; padding: 0; margin: 0 0 10px; font-weight: 600; background: none; }
-.plan .rule { border: 3px solid #B42318; border-radius: 8px; padding: 10px 12px; margin: 12px 0; font-weight: 700; background: #FFF5F4; }
-.plan .rule-title { display: block; font-size: 12px; letter-spacing: .05em; text-transform: uppercase; color: #B42318; }
-.plan .fast { border-left: 5px solid #3730A3; background: #EEEDFB; border-radius: 0 8px 8px 0; padding: 2px 12px 6px; margin: 16px 0 6px; }
-.plan .fast h2 { color: #3730A3; border-bottom-color: #C7C4EF; }
-.plan .approval { margin-top: 16px; padding: 8px 12px; border: 1px solid #0B6B3A; border-radius: 8px; font-weight: 600; }
-.plan .note { color: #52514E; font-size: 13px; margin-top: 12px; }
-.plan ul { padding-left: 20px; }
-.plan .time { font-weight: 600; white-space: nowrap; }
-ul.facts { list-style: none; padding: 0; margin: 12px 0; }
-ul.facts li { padding: 10px 0; border-top: 1px solid var(--line); }
-ul.evidence { list-style: none; padding: 0; margin: 12px 0; display: grid; gap: 10px; }
-ul.evidence li { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; display: flex; flex-direction: column; }
-ul.evidence .big { font: 700 26px/1.1 var(--serif); color: var(--teal); }
-footer { background: var(--deep); color: #DCE5E4; padding: 26px 16px 34px; font-size: 14px; }
-footer .wrap { max-width: 600px; margin: 0 auto; }
-footer a { color: #7FD1D6; }
+html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
+body { margin: 0; isolation: isolate; background: var(--frame); color: var(--ink); font: 400 17px/1.55 "Noto Sans", "Noto Sans Devanagari", "Nirmala UI", system-ui, sans-serif; }
+/* The picture is a layer that stays still behind the page, because a fixed background scrolls unevenly on phones. */
+body::before { content: ""; position: fixed; inset: 0; z-index: -1; background: url("glucose-lines.svg") center / cover, linear-gradient(135deg, var(--frame) 0%, #13505a 40%, var(--frame-end) 100%); }
+.wrap { max-width: 1080px; margin: 0 auto; padding: 0 20px; }
+strong, h1, h2, h3, th { font-weight: 600; }
+p { margin: 0 0 14px; max-width: 65ch; }
 a { color: var(--teal); }
-:focus-visible { outline: 3px solid var(--amber); outline-offset: 2px; }
-@media (prefers-reduced-motion: reduce) { svg .after { transition: none; } html { scroll-behavior: auto; } }
-@media (min-width: 640px) { h1 { font-size: 52px; } h2 { font-size: 32px; } }
+.muted { color: var(--muted); }
+.small { font-size: 16px; }
+:focus-visible { outline: 3px solid #1a8792; outline-offset: 3px; border-radius: 6px; }
+.skip { position: absolute; left: 12px; top: -80px; z-index: 5; background: #fff; padding: 12px 18px; border-radius: 10px; }
+.skip:focus { top: 12px; }
+
+.hero { color: var(--on-frame); padding: 20px 0 32px; }
+.brand { display: flex; align-items: center; gap: 8px; margin: 0; color: #fff; font-size: 20px; font-weight: 600; }
+.brand svg { width: 26px; height: 26px; flex: none; }
+.hero h1 { margin: 40px 0 16px; max-width: 14ch; color: #fff; font-size: 40px; line-height: 1.12; letter-spacing: -.02em; text-wrap: balance; }
+.notice { display: flex; gap: 10px; margin: 24px 0 0; padding: 14px 16px; border: 1px solid rgba(217, 236, 236, .35); border-radius: 12px; background: rgba(14, 61, 67, .6); color: #fff; font-weight: 600; }
+.notice svg { width: 22px; height: 22px; flex: none; margin-top: 2px; color: var(--on-frame-accent); }
+.start { display: inline-flex; align-items: center; min-height: 48px; margin-top: 8px; padding: 0 22px; border-radius: 10px; background: #fff; color: var(--frame); font-weight: 600; text-decoration: none; transition: background-color .15s ease; }
+.start:hover { background: var(--on-frame); }
+.hero :focus-visible, nav :focus-visible, footer :focus-visible { outline-color: var(--on-frame-accent); }
+
+nav { position: sticky; top: 0; z-index: 2; background: rgba(14, 61, 67, .96); border-block: 1px solid rgba(255, 255, 255, .1); }
+nav ol { display: flex; gap: 4px; max-width: 1080px; margin: 0 auto; padding: 8px 16px; overflow-x: auto; list-style: none; scrollbar-width: none; }
+nav a { display: flex; align-items: center; min-height: 44px; padding: 0 14px; border-radius: 9px; color: var(--on-frame); font-size: 16px; white-space: nowrap; text-decoration: none; transition: background-color .15s ease; }
+nav a:hover { background: rgba(255, 255, 255, .1); }
+nav a[aria-current] { background: #fff; color: var(--frame); font-weight: 600; }
+
+main { max-width: 1080px; margin: 12px 8px 20px; padding: 0 16px; border-radius: 20px; background: var(--panel); box-shadow: 0 20px 60px rgba(0, 0, 0, .25); }
+section { padding: 40px 0; scroll-margin-top: 62px; }
+section + section { border-top: 1px solid var(--line); }
+.step { display: flex; align-items: center; gap: 10px; margin: 0 0 12px; color: var(--teal); font-weight: 600; }
+.step b { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--teal); color: #fff; font-weight: 600; }
+h2 { margin: 0 0 14px; font-size: 28px; line-height: 1.2; letter-spacing: -.012em; text-wrap: balance; }
+section > div { min-width: 0; }
+.card { padding: 16px; border: 1px solid var(--line); border-radius: 14px; background: var(--card); }
+.stack { display: grid; gap: 14px; margin-top: 20px; }
+.stack > * { margin: 0; min-width: 0; }
+
+.people { display: grid; margin: 20px 0 0; padding: 0; list-style: none; border: 1px solid var(--line); border-radius: 14px; background: var(--card); }
+.person { display: grid; grid-template-columns: 44px 1fr auto; gap: 2px 12px; align-items: center; padding: 16px; }
+.person + .person { border-top: 1px solid var(--line); }
+.avatar { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--teal-soft); color: var(--teal); font-size: 16px; font-weight: 600; }
+.person .name { display: block; font-size: 18px; font-weight: 600; }
+.person .chance { text-align: right; }
+.person .chance b { display: block; font-size: 24px; line-height: 1.2; font-weight: 600; }
+.status { grid-column: 2 / -1; color: var(--muted); font-size: 16px; }
+
+.legend { display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 0 0 8px; padding: 0; list-style: none; font-size: 16px; }
+.legend li { display: flex; align-items: center; gap: 8px; }
+.legend li::before { content: ""; width: 18px; height: 3px; border-radius: 2px; background: var(--key); }
+.legend .key-a { --key: var(--plan-a); } .legend .key-b { --key: var(--plan-b); }
+.legend .key-forecast::before { background: repeating-linear-gradient(90deg, var(--plan-a) 0 5px, transparent 5px 8px); }
+.legend .key-after::before { width: 9px; height: 9px; border-radius: 50%; background: var(--plan-a); }
+.legend .key-target::before { height: 14px; background: #e4f4e4; border: 1px solid #b5d8b5; }
+.chart { display: block; width: 100%; height: auto; font-family: inherit; }
+.chart .target { fill: rgba(12, 163, 12, .08); }
+.chart .grid { stroke: #e1e8e8; }
+.chart text { font-size: 15px; }
+.chart .axis { fill: #52514e; }
+.chart .low { stroke: var(--low); stroke-width: 1.5; stroke-dasharray: 5 4; }
+.chart .low-label { fill: var(--low); font-weight: 600; }
+.chart .band-a, .chart .band-f { fill: var(--plan-a); opacity: .14; } .chart .band-b { fill: var(--plan-b); opacity: .13; }
+.chart polyline { fill: none; stroke-width: 2.4; stroke-linejoin: round; }
+.chart .line-a, .chart .line-g, .chart .line-f { stroke: var(--plan-a); } .chart .line-b { stroke: var(--plan-b); }
+.chart .line-f { stroke-dasharray: 5 4; }
+.chart .dot-a, .chart .dot-b, .chart .dot-low { stroke: #fff; stroke-width: 2; }
+.chart .dot-a, .chart .dot-after { fill: var(--plan-a); } .chart .dot-b { fill: var(--plan-b); } .chart .dot-low { fill: var(--low); }
+.chart .val-a { fill: var(--plan-a); font-weight: 600; } .chart .val-b { fill: var(--plan-b); font-weight: 600; }
+.chart .alert-line { stroke: var(--alert); stroke-width: 2; }
+.chart .alert-label { fill: var(--alert); font-weight: 600; }
+.chart .low-callout { fill: var(--low); font-weight: 600; }
+.chart .after { opacity: 0; transition: opacity .3s ease; } .chart .after.shown { opacity: 1; }
+
+.compare { width: 100%; border-collapse: collapse; }
+.compare th, .compare td { padding: 12px 8px; text-align: left; vertical-align: top; }
+.compare thead th { padding-top: 0; }
+.compare thead th:nth-child(2) { color: var(--plan-a); } .compare thead th:nth-child(3) { color: var(--plan-b); }
+.compare tbody tr { border-top: 1px solid var(--line); }
+.compare tbody th { width: 38%; padding-left: 0; color: var(--muted); font-size: 16px; font-weight: 400; }
+.compare td b { display: block; font-size: 22px; line-height: 1.25; font-weight: 600; }
+.compare td span { color: var(--muted); font-size: 16px; }
+.bar { display: block; height: 6px; margin-top: 6px; border-radius: 3px; background: #e4ebeb; overflow: hidden; }
+.bar i { display: block; height: 100%; border-radius: 3px; background: var(--plan-a); }
+td:nth-child(3) .bar i { background: var(--plan-b); }
+.changes { margin: 0 0 14px; padding: 0; list-style: none; }
+.changes li { margin-top: 8px; padding: 12px 16px; border-radius: 10px; background: var(--teal-soft); }
+
+.alert { padding: 18px; border: 2px solid var(--alert); border-radius: 14px; background: #fff5f4; }
+.alert .title { margin: 0 0 12px; color: var(--alert); font-size: 18px; font-weight: 600; }
+.alert .title b { display: block; font-size: 32px; line-height: 1.15; }
+.alert ol { margin: 14px 0 0; padding-left: 22px; } .alert li { margin: 6px 0; }
+.switch { display: inline-flex; gap: 4px; padding: 4px; border-radius: 12px; background: #dfe8e8; }
+button { min-height: 44px; padding: 0 18px; border: 0; border-radius: 9px; background: transparent; color: var(--ink); font-family: inherit; font-size: 16px; font-weight: 600; line-height: 1.2; cursor: pointer; transition: background-color .15s ease, transform .15s ease; }
+.switch button[aria-pressed="true"] { background: #fff; box-shadow: 0 1px 3px rgba(16, 39, 43, .2); }
+.switch button[aria-pressed="false"]:hover { background: rgba(255, 255, 255, .5); }
+.main-button { width: 100%; min-height: 50px; background: var(--teal); color: #fff; } .main-button:hover { background: #005059; }
+button:active { transform: scale(.98); }
+.reveal { display: none !important; } .reveal.shown { display: block !important; } li.reveal.shown { display: flex !important; }
+.outcome { padding: 14px 16px; border-radius: 12px; background: #fdf1e3; color: #6b3200; }
+.caution { padding: 14px 16px; border: 1px solid #f0cf7a; border-radius: 12px; background: #fffaeb; }
+
+.tray { padding: 16px 8px; border-radius: 16px; background: #d9dfe0; }
+.plan { max-width: 794px; margin: 0 auto; padding: 22px 18px; background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, .14), 0 10px 30px rgba(0, 0, 0, .08); }
+.plan h1 { margin: 0 0 4px; font-size: 23px; line-height: 1.3; }
+.plan h2 { margin: 22px 0 8px; padding-bottom: 4px; border-bottom: 1px solid var(--line); font-size: 18px; letter-spacing: 0; }
+.plan section { padding: 0; } .plan .patient { font-weight: 600; }
+.plan .rule { margin: 14px 0; padding: 12px 14px; border: 2px solid var(--alert); border-radius: 8px; background: #fff5f4; font-weight: 600; }
+.plan .rule-title { display: block; color: var(--alert); }
+.plan .fast { margin: 16px 0; padding: 12px 14px 2px; border: 0; border-left: 5px solid var(--fast); background: var(--fast-soft); }
+.plan .fast h2 { margin-top: 0; border-color: #c7c4ef; color: var(--fast); }
+.plan .approval { padding: 10px 12px; border: 1px solid #0b6b3a; border-radius: 8px; font-weight: 600; }
+.plan .note { color: var(--muted); font-size: 16px; } .plan ul { padding-left: 22px; } .plan .time { font-weight: 600; white-space: nowrap; }
+
+.facts { margin: 0; padding: 0; list-style: none; }
+.facts li { padding: 14px 0; } .facts li + li { border-top: 1px solid var(--line); }
+.evidence { display: grid; gap: 0 32px; margin: 20px 0; padding: 0; list-style: none; }
+.evidence li { padding: 18px 0; border-top: 1px solid var(--line); }
+.evidence b { display: block; color: var(--teal); font-size: 28px; line-height: 1.2; }
+.evidence span { display: block; margin-top: 4px; }
+footer { padding: 16px 0 40px; color: var(--on-frame); } footer a { color: var(--on-frame-accent); }
+
+@media (max-width: 479px) { .avatar { display: none; } .person { grid-template-columns: 1fr auto; } .person .name { font-size: 17px; } .status { grid-column: 1 / -1; } }
+@media (min-width: 640px) { .chart text { font-size: 9px; } .evidence { grid-template-columns: 1fr 1fr; } .tray { padding: 28px; } .plan { padding: 44px 48px; } .main-button { width: auto; justify-self: start; } }
+@media (min-width: 900px) {
+  .hero { padding: 24px 0 56px; } .hero h1 { margin-top: 64px; font-size: 60px; }
+  .hero .columns { display: grid; grid-template-columns: 1.15fr 1fr; gap: 56px; align-items: end; }
+  main { margin: 20px auto; padding: 0 48px; border-radius: 24px; } section { padding: 64px 0; } h2 { font-size: 36px; }
+  .split { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 48px; align-items: start; }
+  .split > .stack, .split > .people { margin-top: 0; }
+  .card { padding: 24px; } .chart text { font-size: 11px; }
+}
+@media (min-width: 1100px) { main { width: 1080px; } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } html { scroll-behavior: auto; } }
 </style>
 </head>
 <body>
-<p class="research-notice" role="note">Research demo with synthetic patients. Not for the care of any person.</p>
+<a class="skip" href="#list">Skip to step 1</a>
 <header class="hero"><div class="wrap">
-<p class="kicker">Built for the Digital Twin Challenge 2026. The organiser has not endorsed this work.</p>
-<h1>Rozmarra</h1>
-<p>Rozmarra is a research prototype of a digital twin for adults with Type 2 Diabetes who keep a religious fast. The team tests it on past records and synthetic data. This page walks through one run of the prototype, in five steps.</p>
-<span class="synthetic">Every patient on this page is synthetic.</span>
+<p class="brand"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#7fd1d6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2"/></svg>Rozmarra</p>
+<div class="columns">
+<div>
+<h1>Follow one guided run of the prototype</h1>
+<a class="start" href="#list">Start with the doctor's list</a>
+</div>
+<div>
+<p class="notice" role="note"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></svg><span>Research demo with synthetic patients. Not for the care of any person.</span></p>
+<p style="margin-top:20px">Rozmarra is a research prototype of a digital twin for adults with Type 2 Diabetes who keep a religious fast. The team tests it on past records and synthetic data. This page walks through one run of the prototype, in five steps. Every patient on this page is synthetic.</p>
+<p style="margin:0">Built for the Digital Twin Challenge 2026. The organiser has not endorsed this work.</p>
+</div>
+</div>
 </div></header>
 
-<nav class="steps" aria-label="Steps"><ol>
+<nav aria-label="Steps"><ol>
 <li><a href="#list">1. The list</a></li>
 <li><a href="#plans">2. Before the fast</a></li>
 <li><a href="#monitor">3. A replayed fast</a></li>
@@ -142,110 +187,116 @@ a { color: var(--teal); }
 </ol></nav>
 
 <main>
-<section id="list">
-<p class="step">Step 1 · The doctor's list</p>
+<section id="list" class="split">
+<div>
+<p class="step"><b>1</b>The doctor's list</p>
 <h2>Dr Ananya sees who needs her first.</h2>
 <p>Dr Ananya is a fictional doctor. The prototype sorts her synthetic patients by the estimated chance of low blood sugar during the fast, so Ramesh is at the top.</p>
-<ul class="patients"><li class="patient top"><div><strong>Ramesh Patel</strong>, 62<br><span class="muted">Navratri, 15 October 2026</span></div><div class="right"><span class="chance">7%</span><span class="muted small">chance of low</span><span class="status">Draft</span></div></li><li class="patient"><div><strong>Sunita Sharma</strong>, 54<br><span class="muted">Karva Chauth, 28 October 2026</span></div><div class="right"><span class="chance">4%</span><span class="muted small">chance of low</span><span class="status">Approved</span></div></li><li class="patient"><div><strong>Abdul Rahman</strong>, 58<br><span class="muted">Ramadan, 20 February 2027</span></div><div class="right"><span class="chance">under 1%</span><span class="muted small">chance of low</span><span class="status">Draft</span></div></li></ul>
+</div>
+<ul class="people"><li class="person"><span class="avatar" aria-hidden="true">RP</span><div><span class="name">Ramesh Patel, Age 62</span><span class="muted small">Navratri, 15 October 2026</span></div><div class="chance"><b>7%</b><span class="muted small">chance of low</span></div><span class="status">Plan status: Draft</span></li><li class="person"><span class="avatar" aria-hidden="true">SS</span><div><span class="name">Sunita Sharma, Age 54</span><span class="muted small">Karva Chauth, 28 October 2026</span></div><div class="chance"><b>4%</b><span class="muted small">chance of low</span></div><span class="status">Plan status: Approved</span></li><li class="person"><span class="avatar" aria-hidden="true">AR</span><div><span class="name">Abdul Rahman, Age 58</span><span class="muted small">Ramadan, 20 February 2027</span></div><div class="chance"><b>under 1%</b><span class="muted small">chance of low</span></div><span class="status">Plan status: Draft</span></li></ul>
 </section>
 
-<section id="plans">
-<p class="step">Step 2 · Before the fast</p>
+<section id="plans" class="split">
+<div>
+<p class="step"><b>2</b>Before the fast</p>
 <h2>The doctor tests a plan on Ramesh's twin.</h2>
-<p>Ramesh Patel, 62, keeps the Navratri fast on 15 October 2026. Plan A keeps his usual medicines. In Plan B, Dr Ananya changes one dose:</p>
-<ul class="changes"><li>Premixed human insulin 30/70: 18 units at 8 am <span class="arrow">becomes</span> <strong>14 units at 8 am</strong></li></ul>
-<div class="card">
-<div class="legend"><span class="la">Plan A: usual dose</span><span class="lb">Plan B: changed dose</span></div>
-<svg viewBox="0 0 360 230" role="img" aria-label="Ramesh&#x27;s glucose during the fast under Plan A and Plan B, simulated by the twin."><line x1="36" x2="348" y1="181.4" y2="181.4" class="grid"/>
-<text x="30" y="185.4" class="axis" text-anchor="end">70</text>
-<line x1="36" x2="348" y1="107.0" y2="107.0" class="grid"/>
-<text x="30" y="111.0" class="axis" text-anchor="end">150</text>
-<line x1="36" x2="348" y1="14.0" y2="14.0" class="grid"/>
-<text x="30" y="18.0" class="axis" text-anchor="end">250</text>
-<text x="36.0" y="220" class="axis" text-anchor="start">8 pm</text>
-<text x="115.7" y="220" class="axis" text-anchor="middle">2 am</text>
-<text x="195.3" y="220" class="axis" text-anchor="middle">8 am</text>
-<text x="275.0" y="220" class="axis" text-anchor="middle">2 pm</text>
-<text x="348.0" y="220" class="axis" text-anchor="end">7:30 pm</text>
-<line x1="36" x2="348" y1="181.4" y2="181.4" class="low"/>
-<text x="348" y="195.4" class="low-label" text-anchor="end">70 mg/dL: low</text>
-<polygon points="36.0,53.8 37.1,46.7 38.2,40.4 39.3,34.4 40.4,29.0 41.5,24.4 42.6,20.6 43.7,17.4 44.9,15.4 46.0,14.3 47.1,13.8 48.2,13.6 49.3,13.8 50.4,14.5 51.5,15.6 52.6,17.6 53.7,19.9 54.8,22.3 55.9,24.6 57.0,27.2 58.1,30.4 59.2,33.1 60.3,35.7 61.4,39.0 62.6,42.0 63.7,45.1 64.8,48.1 65.9,51.1 67.0,53.9 68.1,57.2 69.2,60.0 70.3,62.7 71.4,65.5 72.5,68.3 73.6,71.1 74.7,73.5 75.8,75.9 76.9,78.2 78.0,80.3 79.1,82.4 80.3,84.5 81.4,86.5 82.5,88.6 83.6,90.6 84.7,92.5 85.8,94.4 86.9,96.1 88.0,97.9 89.1,99.5 90.2,101.0 91.3,102.5 92.4,104.0 93.5,105.3 94.6,106.6 95.7,107.8 96.9,109.0 98.0,110.2 99.1,111.2 100.2,112.2 101.3,113.0 102.4,113.9 103.5,114.6 104.6,115.4 105.7,116.0 106.8,116.7 107.9,117.2 109.0,117.8 110.1,118.3 111.2,118.7 112.3,119.2 113.4,119.6 114.6,120.1 115.7,120.5 116.8,120.8 117.9,121.0 119.0,121.2 120.1,121.4 121.2,121.5 122.3,121.6 123.4,121.8 124.5,121.9 125.6,122.1 126.7,122.2 127.8,122.2 128.9,122.3 130.0,122.3 131.1,122.3 132.3,122.3 133.4,122.4 134.5,122.4 135.6,122.4 136.7,122.4 137.8,122.4 138.9,122.4 140.0,122.3 141.1,122.3 142.2,122.2 143.3,122.1 144.4,122.0 145.5,121.9 146.6,121.8 147.7,121.7 148.9,121.6 150.0,121.5 151.1,121.3 152.2,121.2 153.3,121.1 154.4,121.0 155.5,120.9 156.6,120.8 157.7,120.6 158.8,120.5 159.9,120.4 161.0,120.3 162.1,120.1 163.2,120.0 164.3,119.9 165.4,119.7 166.6,119.6 167.7,119.6 168.8,119.4 169.9,119.3 171.0,119.1 172.1,119.0 173.2,118.8 174.3,118.7 175.4,118.5 176.5,118.4 177.6,118.3 178.7,118.2 179.8,118.1 180.9,118.0 182.0,117.8 183.1,117.7 184.3,117.6 185.4,117.4 186.5,117.3 187.6,117.1 188.7,117.0 189.8,117.0 190.9,116.9 192.0,116.7 193.1,116.6 194.2,116.5 195.3,116.3 196.4,116.3 197.5,116.4 198.6,116.6 199.7,117.0 200.9,117.5 202.0,118.2 203.1,118.8 204.2,119.6 205.3,120.6 206.4,121.6 207.5,122.6 208.6,123.7 209.7,124.9 210.8,126.1 211.9,127.2 213.0,128.4 214.1,129.6 215.2,130.8 216.3,131.9 217.4,133.0 218.6,134.2 219.7,135.4 220.8,136.4 221.9,137.5 223.0,138.4 224.1,139.5 225.2,140.4 226.3,141.2 227.4,142.2 228.5,143.0 229.6,143.8 230.7,144.6 231.8,145.4 232.9,146.2 234.0,146.9 235.1,147.5 236.3,148.1 237.4,148.5 238.5,148.9 239.6,149.3 240.7,149.7 241.8,150.2 242.9,150.5 244.0,150.9 245.1,151.2 246.2,151.5 247.3,151.8 248.4,152.0 249.5,152.2 250.6,152.3 251.7,152.4 252.9,152.3 254.0,152.3 255.1,152.3 256.2,152.3 257.3,152.3 258.4,152.3 259.5,152.3 260.6,152.2 261.7,152.2 262.8,152.1 263.9,152.0 265.0,151.8 266.1,151.7 267.2,151.5 268.3,151.4 269.4,151.2 270.6,151.0 271.7,150.8 272.8,150.6 273.9,150.3 275.0,150.2 276.1,150.0 277.2,149.7 278.3,149.5 279.4,149.2 280.5,149.0 281.6,148.8 282.7,148.6 283.8,148.3 284.9,148.0 286.0,147.7 287.1,147.5 288.3,147.2 289.4,146.9 290.5,146.6 291.6,146.3 292.7,146.1 293.8,145.7 294.9,145.4 296.0,145.1 297.1,144.9 298.2,144.6 299.3,144.2 300.4,143.9 301.5,143.6 302.6,143.4 303.7,143.1 304.9,142.7 306.0,142.4 307.1,142.2 308.2,141.9 309.3,141.6 310.4,141.4 311.5,141.1 312.6,140.9 313.7,140.7 314.8,140.4 315.9,140.1 317.0,139.9 318.1,139.6 319.2,139.5 320.3,139.2 321.4,138.9 322.6,138.6 323.7,138.3 324.8,138.0 325.9,137.7 327.0,137.4 328.1,137.1 329.2,136.9 330.3,136.6 331.4,136.3 332.5,136.0 333.6,135.7 334.7,135.5 335.8,135.2 336.9,135.0 338.0,134.7 339.1,134.4 340.3,134.2 341.4,134.0 342.5,133.7 343.6,133.5 344.7,133.2 345.8,132.9 346.9,132.8 348.0,132.5 348.0,146.2 346.9,146.4 345.8,146.7 344.7,147.0 343.6,147.3 342.5,147.6 341.4,147.9 340.3,148.2 339.1,148.6 338.0,148.8 336.9,149.1 335.8,149.5 334.7,149.8 333.6,150.2 332.5,150.4 331.4,150.7 330.3,151.1 329.2,151.4 328.1,151.7 327.0,152.1 325.9,152.4 324.8,152.8 323.7,153.0 322.6,153.4 321.4,153.7 320.3,154.1 319.2,154.4 318.1,154.7 317.0,155.1 315.9,155.4 314.8,155.7 313.7,156.1 312.6,156.4 311.5,156.8 310.4,157.1 309.3,157.4 308.2,157.8 307.1,158.1 306.0,158.4 304.9,158.8 303.7,159.1 302.6,159.5 301.5,159.7 300.4,160.1 299.3,160.4 298.2,160.8 297.1,161.0 296.0,161.4 294.9,161.7 293.8,162.0 292.7,162.2 291.6,162.6 290.5,162.9 289.4,163.2 288.3,163.5 287.1,163.7 286.0,164.0 284.9,164.3 283.8,164.6 282.7,164.8 281.6,165.0 280.5,165.2 279.4,165.5 278.3,165.7 277.2,165.9 276.1,166.1 275.0,166.2 273.9,166.4 272.8,166.5 271.7,166.7 270.6,166.8 269.4,166.9 268.3,167.0 267.2,167.1 266.1,167.2 265.0,167.2 263.9,167.2 262.8,167.2 261.7,167.2 260.6,167.1 259.5,167.1 258.4,167.0 257.3,166.9 256.2,166.7 255.1,166.5 254.0,166.3 252.9,166.1 251.7,165.9 250.6,165.6 249.5,165.3 248.4,164.9 247.3,164.6 246.2,164.1 245.1,163.6 244.0,163.2 242.9,162.6 241.8,162.1 240.7,161.5 239.6,160.8 238.5,160.1 237.4,159.4 236.3,158.6 235.1,157.9 234.0,157.0 232.9,156.1 231.8,155.3 230.7,154.4 229.6,153.4 228.5,152.5 227.4,151.4 226.3,150.2 225.2,148.9 224.1,147.6 223.0,146.3 221.9,145.0 220.8,143.6 219.7,142.2 218.6,140.7 217.4,139.3 216.3,137.8 215.2,136.3 214.1,134.8 213.0,133.3 211.9,131.9 210.8,130.4 209.7,129.0 208.6,127.6 207.5,126.3 206.4,124.9 205.3,123.6 204.2,122.4 203.1,121.3 202.0,120.3 200.9,119.5 199.7,118.8 198.6,118.3 197.5,117.9 196.4,117.8 195.3,117.9 194.2,118.1 193.1,118.3 192.0,118.4 190.9,118.6 189.8,118.8 188.7,119.0 187.6,119.2 186.5,119.4 185.4,119.6 184.3,119.7 183.1,119.9 182.0,120.2 180.9,120.4 179.8,120.6 178.7,120.8 177.6,121.0 176.5,121.2 175.4,121.5 174.3,121.7 173.2,122.0 172.1,122.2 171.0,122.4 169.9,122.6 168.8,122.8 167.7,123.0 166.6,123.2 165.4,123.4 164.3,123.6 163.2,123.8 162.1,124.0 161.0,124.2 159.9,124.4 158.8,124.6 157.7,124.7 156.6,124.9 155.5,125.0 154.4,125.2 153.3,125.4 152.2,125.6 151.1,125.7 150.0,125.9 148.9,126.0 147.7,126.1 146.6,126.2 145.5,126.3 144.4,126.3 143.3,126.5 142.2,126.7 141.1,126.9 140.0,127.0 138.9,127.1 137.8,127.2 136.7,127.3 135.6,127.3 134.5,127.4 133.4,127.4 132.3,127.5 131.1,127.5 130.0,127.5 128.9,127.5 127.8,127.4 126.7,127.4 125.6,127.4 124.5,127.4 123.4,127.3 122.3,127.2 121.2,127.0 120.1,126.9 119.0,126.8 117.9,126.6 116.8,126.4 115.7,126.2 114.6,125.9 113.4,125.6 112.3,125.3 111.2,124.9 110.1,124.7 109.0,124.3 107.9,123.9 106.8,123.5 105.7,123.2 104.6,122.6 103.5,122.1 102.4,121.4 101.3,120.8 100.2,120.0 99.1,119.2 98.0,118.3 96.9,117.3 95.7,116.3 94.6,115.2 93.5,114.1 92.4,112.9 91.3,111.7 90.2,110.4 89.1,109.0 88.0,107.7 86.9,106.3 85.8,104.8 84.7,103.2 83.6,101.6 82.5,99.8 81.4,98.1 80.3,96.1 79.1,94.2 78.0,92.1 76.9,90.0 75.8,87.7 74.7,85.4 73.6,83.0 72.5,80.3 71.4,77.9 70.3,75.4 69.2,72.7 68.1,70.0 67.0,67.4 65.9,64.6 64.8,61.7 63.7,58.7 62.6,55.7 61.4,52.4 60.3,49.2 59.2,46.3 58.1,43.5 57.0,40.9 55.9,38.5 54.8,36.2 53.7,34.0 52.6,31.8 51.5,30.4 50.4,29.0 49.3,28.0 48.2,27.7 47.1,27.9 46.0,29.0 44.9,30.6 43.7,33.0 42.6,35.9 41.5,39.3 40.4,43.4 39.3,48.1 38.2,53.2 37.1,58.8 36.0,65.0" class="band-a"/>
-<polygon points="36.0,53.8 37.1,46.7 38.2,40.4 39.3,34.4 40.4,29.0 41.5,24.4 42.6,20.6 43.7,17.4 44.9,15.4 46.0,14.3 47.1,13.8 48.2,13.6 49.3,13.8 50.4,14.5 51.5,15.6 52.6,17.6 53.7,19.9 54.8,22.3 55.9,24.6 57.0,27.2 58.1,30.4 59.2,33.1 60.3,35.7 61.4,39.0 62.6,42.0 63.7,45.1 64.8,48.1 65.9,51.1 67.0,53.9 68.1,57.2 69.2,60.0 70.3,62.7 71.4,65.5 72.5,68.3 73.6,71.1 74.7,73.5 75.8,75.9 76.9,78.2 78.0,80.3 79.1,82.4 80.3,84.5 81.4,86.5 82.5,88.6 83.6,90.6 84.7,92.5 85.8,94.4 86.9,96.1 88.0,97.9 89.1,99.5 90.2,101.0 91.3,102.5 92.4,104.0 93.5,105.3 94.6,106.6 95.7,107.8 96.9,109.0 98.0,110.2 99.1,111.2 100.2,112.2 101.3,113.0 102.4,113.9 103.5,114.6 104.6,115.4 105.7,116.0 106.8,116.7 107.9,117.2 109.0,117.8 110.1,118.3 111.2,118.7 112.3,119.2 113.4,119.6 114.6,120.1 115.7,120.5 116.8,120.8 117.9,121.0 119.0,121.2 120.1,121.4 121.2,121.5 122.3,121.6 123.4,121.8 124.5,121.9 125.6,122.1 126.7,122.2 127.8,122.2 128.9,122.3 130.0,122.3 131.1,122.3 132.3,122.3 133.4,122.4 134.5,122.4 135.6,122.4 136.7,122.4 137.8,122.4 138.9,122.4 140.0,122.3 141.1,122.3 142.2,122.2 143.3,122.1 144.4,122.0 145.5,121.9 146.6,121.8 147.7,121.7 148.9,121.6 150.0,121.5 151.1,121.3 152.2,121.2 153.3,121.1 154.4,121.0 155.5,120.9 156.6,120.8 157.7,120.6 158.8,120.5 159.9,120.4 161.0,120.3 162.1,120.1 163.2,120.0 164.3,119.9 165.4,119.7 166.6,119.6 167.7,119.6 168.8,119.4 169.9,119.3 171.0,119.1 172.1,119.0 173.2,118.8 174.3,118.7 175.4,118.5 176.5,118.4 177.6,118.3 178.7,118.2 179.8,118.1 180.9,118.0 182.0,117.8 183.1,117.7 184.3,117.6 185.4,117.4 186.5,117.3 187.6,117.1 188.7,117.0 189.8,117.0 190.9,116.9 192.0,116.7 193.1,116.6 194.2,116.5 195.3,116.3 196.4,116.3 197.5,116.3 198.6,116.6 199.7,116.9 200.9,117.2 202.0,117.7 203.1,118.3 204.2,118.9 205.3,119.6 206.4,120.5 207.5,121.2 208.6,122.1 209.7,123.0 210.8,123.8 211.9,124.8 213.0,125.7 214.1,126.6 215.2,127.6 216.3,128.5 217.4,129.4 218.6,130.3 219.7,131.3 220.8,132.1 221.9,132.9 223.0,133.7 224.1,134.4 225.2,135.2 226.3,135.9 227.4,136.7 228.5,137.3 229.6,137.9 230.7,138.5 231.8,139.1 232.9,139.6 234.0,140.0 235.1,140.5 236.3,140.9 237.4,141.4 238.5,141.8 239.6,142.2 240.7,142.4 241.8,142.8 242.9,143.1 244.0,143.5 245.1,143.6 246.2,143.9 247.3,144.1 248.4,144.2 249.5,144.3 250.6,144.3 251.7,144.4 252.9,144.5 254.0,144.5 255.1,144.6 256.2,144.6 257.3,144.6 258.4,144.6 259.5,144.6 260.6,144.5 261.7,144.5 262.8,144.4 263.9,144.3 265.0,144.2 266.1,144.1 267.2,144.0 268.3,143.9 269.4,143.7 270.6,143.6 271.7,143.5 272.8,143.4 273.9,143.2 275.0,143.0 276.1,142.8 277.2,142.6 278.3,142.4 279.4,142.2 280.5,142.1 281.6,141.9 282.7,141.6 283.8,141.4 284.9,141.2 286.0,140.9 287.1,140.8 288.3,140.5 289.4,140.3 290.5,140.0 291.6,139.8 292.7,139.6 293.8,139.3 294.9,139.1 296.0,138.8 297.1,138.5 298.2,138.3 299.3,138.1 300.4,137.8 301.5,137.6 302.6,137.3 303.7,137.0 304.9,136.8 306.0,136.6 307.1,136.3 308.2,136.0 309.3,135.8 310.4,135.6 311.5,135.3 312.6,135.1 313.7,134.8 314.8,134.6 315.9,134.3 317.0,134.2 318.1,133.9 319.2,133.7 320.3,133.5 321.4,133.2 322.6,133.0 323.7,132.8 324.8,132.6 325.9,132.3 327.0,132.1 328.1,131.8 329.2,131.6 330.3,131.4 331.4,131.2 332.5,130.9 333.6,130.7 334.7,130.4 335.8,130.2 336.9,130.1 338.0,129.8 339.1,129.6 340.3,129.4 341.4,129.2 342.5,129.0 343.6,128.9 344.7,128.7 345.8,128.5 346.9,128.3 348.0,128.1 348.0,140.8 346.9,141.0 345.8,141.3 344.7,141.5 343.6,141.8 342.5,142.0 341.4,142.2 340.3,142.5 339.1,142.8 338.0,143.0 336.9,143.3 335.8,143.5 334.7,143.8 333.6,144.0 332.5,144.3 331.4,144.6 330.3,144.9 329.2,145.1 328.1,145.4 327.0,145.7 325.9,145.9 324.8,146.2 323.7,146.4 322.6,146.7 321.4,147.0 320.3,147.3 319.2,147.5 318.1,147.8 317.0,148.1 315.9,148.4 314.8,148.7 313.7,148.9 312.6,149.2 311.5,149.5 310.4,149.8 309.3,150.1 308.2,150.2 307.1,150.5 306.0,150.8 304.9,151.1 303.7,151.4 302.6,151.6 301.5,151.9 300.4,152.2 299.3,152.5 298.2,152.7 297.1,152.9 296.0,153.2 294.9,153.5 293.8,153.7 292.7,154.0 291.6,154.2 290.5,154.4 289.4,154.7 288.3,154.9 287.1,155.2 286.0,155.4 284.9,155.5 283.8,155.8 282.7,156.0 281.6,156.2 280.5,156.4 279.4,156.6 278.3,156.8 277.2,156.9 276.1,157.0 275.0,157.2 273.9,157.3 272.8,157.5 271.7,157.6 270.6,157.7 269.4,157.8 268.3,157.9 267.2,157.9 266.1,158.0 265.0,158.0 263.9,158.0 262.8,158.0 261.7,158.0 260.6,158.0 259.5,157.9 258.4,157.8 257.3,157.7 256.2,157.6 255.1,157.5 254.0,157.3 252.9,157.1 251.7,156.9 250.6,156.7 249.5,156.4 248.4,156.1 247.3,155.8 246.2,155.5 245.1,155.1 244.0,154.7 242.9,154.2 241.8,153.8 240.7,153.3 239.6,152.8 238.5,152.3 237.4,151.6 236.3,151.0 235.1,150.3 234.0,149.7 232.9,149.0 231.8,148.3 230.7,147.5 229.6,146.7 228.5,145.9 227.4,144.9 226.3,144.0 225.2,143.0 224.1,142.1 223.0,141.0 221.9,139.9 220.8,138.8 219.7,137.6 218.6,136.5 217.4,135.4 216.3,134.2 215.2,133.1 214.1,131.9 213.0,130.7 211.9,129.5 210.8,128.3 209.7,127.2 208.6,126.0 207.5,124.9 206.4,123.6 205.3,122.6 204.2,121.7 203.1,120.8 202.0,119.9 200.9,119.2 199.7,118.6 198.6,118.2 197.5,117.9 196.4,117.8 195.3,117.9 194.2,118.1 193.1,118.3 192.0,118.4 190.9,118.6 189.8,118.8 188.7,119.0 187.6,119.2 186.5,119.4 185.4,119.6 184.3,119.7 183.1,119.9 182.0,120.2 180.9,120.4 179.8,120.6 178.7,120.8 177.6,121.0 176.5,121.2 175.4,121.5 174.3,121.7 173.2,122.0 172.1,122.2 171.0,122.4 169.9,122.6 168.8,122.8 167.7,123.0 166.6,123.2 165.4,123.4 164.3,123.6 163.2,123.8 162.1,124.0 161.0,124.2 159.9,124.4 158.8,124.6 157.7,124.7 156.6,124.9 155.5,125.0 154.4,125.2 153.3,125.4 152.2,125.6 151.1,125.7 150.0,125.9 148.9,126.0 147.7,126.1 146.6,126.2 145.5,126.3 144.4,126.3 143.3,126.5 142.2,126.7 141.1,126.9 140.0,127.0 138.9,127.1 137.8,127.2 136.7,127.3 135.6,127.3 134.5,127.4 133.4,127.4 132.3,127.5 131.1,127.5 130.0,127.5 128.9,127.5 127.8,127.4 126.7,127.4 125.6,127.4 124.5,127.4 123.4,127.3 122.3,127.2 121.2,127.0 120.1,126.9 119.0,126.8 117.9,126.6 116.8,126.4 115.7,126.2 114.6,125.9 113.4,125.6 112.3,125.3 111.2,124.9 110.1,124.7 109.0,124.3 107.9,123.9 106.8,123.5 105.7,123.2 104.6,122.6 103.5,122.1 102.4,121.4 101.3,120.8 100.2,120.0 99.1,119.2 98.0,118.3 96.9,117.3 95.7,116.3 94.6,115.2 93.5,114.1 92.4,112.9 91.3,111.7 90.2,110.4 89.1,109.0 88.0,107.7 86.9,106.3 85.8,104.8 84.7,103.2 83.6,101.6 82.5,99.8 81.4,98.1 80.3,96.1 79.1,94.2 78.0,92.1 76.9,90.0 75.8,87.7 74.7,85.4 73.6,83.0 72.5,80.3 71.4,77.9 70.3,75.4 69.2,72.7 68.1,70.0 67.0,67.4 65.9,64.6 64.8,61.7 63.7,58.7 62.6,55.7 61.4,52.4 60.3,49.2 59.2,46.3 58.1,43.5 57.0,40.9 55.9,38.5 54.8,36.2 53.7,34.0 52.6,31.8 51.5,30.4 50.4,29.0 49.3,28.0 48.2,27.7 47.1,27.9 46.0,29.0 44.9,30.6 43.7,33.0 42.6,35.9 41.5,39.3 40.4,43.4 39.3,48.1 38.2,53.2 37.1,58.8 36.0,65.0" class="band-b"/>
-<polyline points="36.0,58.7 37.1,52.3 38.2,46.3 39.3,40.7 40.4,35.7 41.5,31.3 42.6,27.9 43.7,25.2 44.9,23.0 46.0,21.6 47.1,20.7 48.2,20.4 49.3,20.7 50.4,21.5 51.5,22.7 52.6,24.0 53.7,25.8 54.8,27.8 55.9,30.0 57.0,32.1 58.1,35.0 59.2,38.2 60.3,41.2 61.4,44.5 62.6,47.8 63.7,51.2 64.8,54.3 65.9,57.3 67.0,60.2 68.1,63.0 69.2,65.9 70.3,68.8 71.4,71.6 72.5,74.2 73.6,76.6 74.7,78.9 75.8,81.2 76.9,83.5 78.0,85.7 79.1,87.8 80.3,89.9 81.4,91.9 82.5,94.0 83.6,95.8 84.7,97.7 85.8,99.3 86.9,101.0 88.0,102.5 89.1,104.1 90.2,105.4 91.3,106.8 92.4,108.0 93.5,109.2 94.6,110.4 95.7,111.5 96.9,112.6 98.0,113.6 99.1,114.6 100.2,115.6 101.3,116.4 102.4,117.1 103.5,117.8 104.6,118.4 105.7,119.0 106.8,119.6 107.9,120.1 109.0,120.7 110.1,121.1 111.2,121.6 112.3,122.1 113.4,122.3 114.6,122.6 115.7,123.0 116.8,123.3 117.9,123.5 119.0,123.6 120.1,123.8 121.2,123.9 122.3,124.0 123.4,124.1 124.5,124.2 125.6,124.3 126.7,124.3 127.8,124.3 128.9,124.3 130.0,124.4 131.1,124.4 132.3,124.4 133.4,124.4 134.5,124.3 135.6,124.3 136.7,124.3 137.8,124.2 138.9,124.1 140.0,124.0 141.1,123.9 142.2,123.8 143.3,123.7 144.4,123.6 145.5,123.6 146.6,123.5 147.7,123.4 148.9,123.2 150.0,123.1 151.1,122.9 152.2,122.8 153.3,122.6 154.4,122.5 155.5,122.3 156.6,122.3 157.7,122.1 158.8,122.0 159.9,121.8 161.0,121.6 162.1,121.5 163.2,121.3 164.3,121.1 165.4,121.0 166.6,120.9 167.7,120.7 168.8,120.5 169.9,120.3 171.0,120.2 172.1,120.0 173.2,119.9 174.3,119.7 175.4,119.6 176.5,119.4 177.6,119.3 178.7,119.1 179.8,118.9 180.9,118.8 182.0,118.6 183.1,118.4 184.3,118.3 185.4,118.2 186.5,118.0 187.6,117.9 188.7,117.7 189.8,117.5 190.9,117.4 192.0,117.2 193.1,117.1 194.2,117.0 195.3,116.9 196.4,116.8 197.5,116.9 198.6,117.0 199.7,117.5 200.9,118.1 202.0,118.8 203.1,119.6 204.2,120.7 205.3,121.7 206.4,122.8 207.5,123.9 208.6,125.1 209.7,126.4 210.8,127.6 211.9,128.9 213.0,130.2 214.1,131.5 215.2,132.8 216.3,134.1 217.4,135.3 218.6,136.5 219.7,137.7 220.8,139.0 221.9,140.1 223.0,141.2 224.1,142.3 225.2,143.5 226.3,144.4 227.4,145.3 228.5,146.2 229.6,147.2 230.7,148.0 231.8,148.8 232.9,149.6 234.0,150.3 235.1,151.0 236.3,151.6 237.4,152.2 238.5,152.7 239.6,153.1 240.7,153.6 241.8,154.1 242.9,154.4 244.0,154.7 245.1,155.1 246.2,155.4 247.3,155.7 248.4,156.0 249.5,156.2 250.6,156.4 251.7,156.5 252.9,156.7 254.0,156.8 255.1,156.8 256.2,156.8 257.3,156.8 258.4,156.8 259.5,156.8 260.6,156.8 261.7,156.7 262.8,156.7 263.9,156.6 265.0,156.5 266.1,156.4 267.2,156.3 268.3,156.2 269.4,156.0 270.6,155.9 271.7,155.7 272.8,155.5 273.9,155.3 275.0,155.1 276.1,154.8 277.2,154.6 278.3,154.3 279.4,154.2 280.5,153.9 281.6,153.7 282.7,153.4 283.8,153.1 284.9,152.8 286.0,152.6 287.1,152.4 288.3,152.1 289.4,151.8 290.5,151.5 291.6,151.3 292.7,151.0 293.8,150.7 294.9,150.4 296.0,150.1 297.1,149.8 298.2,149.5 299.3,149.2 300.4,148.8 301.5,148.6 302.6,148.3 303.7,148.0 304.9,147.6 306.0,147.4 307.1,147.0 308.2,146.7 309.3,146.4 310.4,146.1 311.5,145.8 312.6,145.5 313.7,145.2 314.8,144.9 315.9,144.7 317.0,144.4 318.1,144.1 319.2,143.8 320.3,143.5 321.4,143.3 322.6,143.0 323.7,142.7 324.8,142.4 325.9,142.2 327.0,141.9 328.1,141.6 329.2,141.3 330.3,140.9 331.4,140.7 332.5,140.4 333.6,140.1 334.7,139.7 335.8,139.5 336.9,139.2 338.0,138.9 339.1,138.6 340.3,138.4 341.4,138.2 342.5,138.0 343.6,137.7 344.7,137.5 345.8,137.2 346.9,137.0 348.0,136.9" class="line-a"/>
-<polyline points="36.0,58.7 37.1,52.3 38.2,46.3 39.3,40.7 40.4,35.7 41.5,31.3 42.6,27.9 43.7,25.2 44.9,23.0 46.0,21.6 47.1,20.7 48.2,20.4 49.3,20.7 50.4,21.5 51.5,22.7 52.6,24.0 53.7,25.8 54.8,27.8 55.9,30.0 57.0,32.1 58.1,35.0 59.2,38.2 60.3,41.2 61.4,44.5 62.6,47.8 63.7,51.2 64.8,54.3 65.9,57.3 67.0,60.2 68.1,63.0 69.2,65.9 70.3,68.8 71.4,71.6 72.5,74.2 73.6,76.6 74.7,78.9 75.8,81.2 76.9,83.5 78.0,85.7 79.1,87.8 80.3,89.9 81.4,91.9 82.5,94.0 83.6,95.8 84.7,97.7 85.8,99.3 86.9,101.0 88.0,102.5 89.1,104.1 90.2,105.4 91.3,106.8 92.4,108.0 93.5,109.2 94.6,110.4 95.7,111.5 96.9,112.6 98.0,113.6 99.1,114.6 100.2,115.6 101.3,116.4 102.4,117.1 103.5,117.8 104.6,118.4 105.7,119.0 106.8,119.6 107.9,120.1 109.0,120.7 110.1,121.1 111.2,121.6 112.3,122.1 113.4,122.3 114.6,122.6 115.7,123.0 116.8,123.3 117.9,123.5 119.0,123.6 120.1,123.8 121.2,123.9 122.3,124.0 123.4,124.1 124.5,124.2 125.6,124.3 126.7,124.3 127.8,124.3 128.9,124.3 130.0,124.4 131.1,124.4 132.3,124.4 133.4,124.4 134.5,124.3 135.6,124.3 136.7,124.3 137.8,124.2 138.9,124.1 140.0,124.0 141.1,123.9 142.2,123.8 143.3,123.7 144.4,123.6 145.5,123.6 146.6,123.5 147.7,123.4 148.9,123.2 150.0,123.1 151.1,122.9 152.2,122.8 153.3,122.6 154.4,122.5 155.5,122.3 156.6,122.3 157.7,122.1 158.8,122.0 159.9,121.8 161.0,121.6 162.1,121.5 163.2,121.3 164.3,121.1 165.4,121.0 166.6,120.9 167.7,120.7 168.8,120.5 169.9,120.3 171.0,120.2 172.1,120.0 173.2,119.9 174.3,119.7 175.4,119.6 176.5,119.4 177.6,119.3 178.7,119.1 179.8,118.9 180.9,118.8 182.0,118.6 183.1,118.4 184.3,118.3 185.4,118.2 186.5,118.0 187.6,117.9 188.7,117.7 189.8,117.5 190.9,117.4 192.0,117.2 193.1,117.1 194.2,117.0 195.3,116.9 196.4,116.8 197.5,116.8 198.6,117.0 199.7,117.3 200.9,117.9 202.0,118.4 203.1,119.1 204.2,119.9 205.3,120.7 206.4,121.6 207.5,122.5 208.6,123.5 209.7,124.5 210.8,125.4 211.9,126.5 213.0,127.6 214.1,128.5 215.2,129.6 216.3,130.6 217.4,131.6 218.6,132.6 219.7,133.5 220.8,134.4 221.9,135.4 223.0,136.3 224.1,137.1 225.2,138.0 226.3,138.8 227.4,139.6 228.5,140.3 229.6,141.0 230.7,141.7 231.8,142.2 232.9,142.9 234.0,143.5 235.1,144.0 236.3,144.6 237.4,145.1 238.5,145.6 239.6,146.0 240.7,146.4 241.8,146.8 242.9,147.1 244.0,147.5 245.1,147.7 246.2,147.9 247.3,148.1 248.4,148.3 249.5,148.4 250.6,148.5 251.7,148.6 252.9,148.7 254.0,148.7 255.1,148.7 256.2,148.7 257.3,148.8 258.4,148.8 259.5,148.8 260.6,148.8 261.7,148.8 262.8,148.7 263.9,148.7 265.0,148.6 266.1,148.5 267.2,148.3 268.3,148.2 269.4,148.0 270.6,147.9 271.7,147.7 272.8,147.5 273.9,147.4 275.0,147.2 276.1,147.0 277.2,146.8 278.3,146.6 279.4,146.4 280.5,146.2 281.6,146.0 282.7,145.8 283.8,145.6 284.9,145.4 286.0,145.2 287.1,144.9 288.3,144.8 289.4,144.6 290.5,144.4 291.6,144.1 292.7,143.9 293.8,143.6 294.9,143.5 296.0,143.3 297.1,143.0 298.2,142.7 299.3,142.4 300.4,142.2 301.5,142.0 302.6,141.7 303.7,141.4 304.9,141.1 306.0,140.9 307.1,140.7 308.2,140.5 309.3,140.2 310.4,140.0 311.5,139.7 312.6,139.6 313.7,139.3 314.8,139.1 315.9,138.8 317.0,138.5 318.1,138.2 319.2,138.1 320.3,137.8 321.4,137.6 322.6,137.3 323.7,137.1 324.8,136.9 325.9,136.7 327.0,136.4 328.1,136.2 329.2,135.9 330.3,135.7 331.4,135.6 332.5,135.3 333.6,135.1 334.7,134.8 335.8,134.6 336.9,134.3 338.0,134.2 339.1,134.0 340.3,133.7 341.4,133.5 342.5,133.2 343.6,133.0 344.7,132.9 345.8,132.6 346.9,132.4 348.0,132.2" class="line-b"/>
-<circle cx="259.0" cy="157.2" r="4.5" class="dot-a"/>
-<text x="259.0" y="175.2" class="val-a" text-anchor="middle">96</text>
-<circle cx="259.5" cy="148.8" r="4.5" class="dot-b"/>
-<text x="259.5" y="138.8" class="val-b" text-anchor="middle">105</text></svg>
-<p class="muted small">The lines show the twin's middle estimate. The shaded bands show the range from the 10th to the 90th percentile.</p>
-</div>
-<div class="compare">
-<div class="a"><span class="tag">Plan A</span><p class="num">96 <small>mg/dL</small></p><p class="small muted">lowest, at 12:48 pm</p><p class="num">7%</p><p class="small muted">chance of low blood sugar</p></div>
-<div class="b"><span class="tag">Plan B</span><p class="num">105 <small>mg/dL</small></p><p class="small muted">lowest, at 12:50 pm</p><p class="num">4%</p><p class="small muted">chance of low blood sugar</p></div>
-</div>
+<p>Ramesh Patel, Age 62, keeps the Navratri fast on 15 October 2026. Plan A keeps his usual medicines. In Plan B, Dr Ananya changes one dose:</p>
+<ul class="changes"><li>Premixed human insulin 30/70: 18 units at 8 am becomes <strong>14 units at 8 am</strong></li></ul>
 <p><strong>Rozmarra does not choose the dose.</strong> It shows what each plan may do, and the doctor decides.</p>
+</div>
+<div class="stack">
+<div class="card">
+<ul class="legend"><li class="key-a">Plan A: usual dose</li><li class="key-b">Plan B: changed dose</li><li class="key-target">Target range, 70 to 180 mg/dL</li></ul>
+<svg class="chart" viewBox="0 0 340 270" role="img" aria-label="Ramesh&#x27;s glucose during the fast under Plan A and Plan B, simulated by the twin."><rect x="34" y="91.1" width="300" height="124.3" class="target"/>
+<line x1="34" x2="334" y1="215.4" y2="215.4" class="grid"/>
+<text x="28" y="219.4" class="axis" text-anchor="end">70</text>
+<line x1="34" x2="334" y1="91.1" y2="91.1" class="grid"/>
+<text x="28" y="95.1" class="axis" text-anchor="end">180</text>
+<line x1="34" x2="334" y1="12.0" y2="12.0" class="grid"/>
+<text x="28" y="16.0" class="axis" text-anchor="end">250</text>
+<text x="34.0" y="260" class="axis" text-anchor="start">8 pm</text>
+<text x="136.1" y="260" class="axis" text-anchor="middle">4 am</text>
+<text x="238.3" y="260" class="axis" text-anchor="middle">12 pm</text>
+<text x="334.0" y="260" class="axis" text-anchor="end">7:30 pm</text>
+<line x1="34" x2="334" y1="215.4" y2="215.4" class="low"/>
+<text x="334" y="232.4" class="low-label" text-anchor="end">70 mg/dL: low</text>
+<polygon points="34.0,60.4 35.1,51.8 36.1,44.1 37.2,36.7 38.3,30.2 39.3,24.7 40.4,20.0 41.4,16.2 42.5,13.7 43.6,12.3 44.6,11.8 45.7,11.5 46.8,11.8 47.8,12.6 48.9,13.9 50.0,16.4 51.0,19.1 52.1,22.1 53.1,24.9 54.2,28.0 55.3,31.9 56.3,35.2 57.4,38.3 58.5,42.4 59.5,46.0 60.6,49.7 61.7,53.5 62.7,57.1 63.8,60.5 64.9,64.5 65.9,67.9 67.0,71.2 68.0,74.6 69.1,78.0 70.2,81.4 71.2,84.3 72.3,87.3 73.4,90.0 74.4,92.6 75.5,95.2 76.6,97.7 77.6,100.1 78.7,102.6 79.7,105.1 80.8,107.4 81.9,109.6 82.9,111.8 84.0,113.9 85.1,115.8 86.1,117.8 87.2,119.6 88.3,121.4 89.3,123.0 90.4,124.5 91.4,126.0 92.5,127.5 93.6,128.8 94.6,130.1 95.7,131.3 96.8,132.3 97.8,133.4 98.9,134.3 100.0,135.2 101.0,136.0 102.1,136.8 103.1,137.4 104.2,138.1 105.3,138.7 106.3,139.2 107.4,139.8 108.5,140.4 109.5,140.9 110.6,141.4 111.7,141.7 112.7,142.1 113.8,142.3 114.9,142.5 115.9,142.6 117.0,142.7 118.0,143.0 119.1,143.1 120.2,143.3 121.2,143.4 122.3,143.4 123.4,143.5 124.4,143.5 125.5,143.6 126.6,143.6 127.6,143.8 128.7,143.8 129.7,143.8 130.8,143.8 131.9,143.8 132.9,143.8 134.0,143.6 135.1,143.5 136.1,143.4 137.2,143.3 138.3,143.2 139.3,143.1 140.4,143.0 141.4,142.9 142.5,142.7 143.6,142.6 144.6,142.4 145.7,142.3 146.8,142.2 147.8,141.9 148.9,141.8 150.0,141.7 151.0,141.5 152.1,141.4 153.1,141.3 154.2,141.2 155.3,140.9 156.3,140.8 157.4,140.7 158.5,140.5 159.5,140.4 160.6,140.3 161.7,140.0 162.7,139.9 163.8,139.7 164.9,139.6 165.9,139.4 167.0,139.2 168.0,139.0 169.1,138.9 170.2,138.8 171.2,138.6 172.3,138.4 173.4,138.3 174.4,138.1 175.5,138.0 176.6,137.9 177.6,137.7 178.7,137.5 179.7,137.3 180.8,137.2 181.9,137.1 182.9,137.0 184.0,136.8 185.1,136.6 186.1,136.5 187.2,136.3 188.3,136.3 189.3,136.4 190.4,136.6 191.4,137.2 192.5,137.8 193.6,138.6 194.6,139.4 195.7,140.4 196.8,141.5 197.8,142.7 198.9,144.0 200.0,145.3 201.0,146.7 202.1,148.2 203.1,149.5 204.2,151.0 205.3,152.5 206.3,153.9 207.4,155.3 208.5,156.6 209.5,158.1 210.6,159.5 211.7,160.7 212.7,162.1 213.8,163.2 214.9,164.4 215.9,165.6 217.0,166.6 218.0,167.7 219.1,168.7 220.2,169.7 221.2,170.7 222.3,171.7 223.4,172.6 224.4,173.5 225.5,174.3 226.6,174.9 227.6,175.4 228.7,176.0 229.7,176.4 230.8,176.9 231.9,177.4 232.9,177.9 234.0,178.3 235.1,178.7 236.1,179.1 237.2,179.5 238.3,179.7 239.3,179.9 240.4,180.0 241.4,180.1 242.5,180.0 243.6,180.0 244.6,180.0 245.7,180.0 246.8,180.0 247.8,180.0 248.9,180.0 250.0,179.9 251.0,179.9 252.1,179.8 253.1,179.7 254.2,179.5 255.3,179.4 256.3,179.1 257.4,178.9 258.5,178.7 259.5,178.4 260.6,178.2 261.7,178.0 262.7,177.7 263.8,177.4 264.9,177.2 265.9,176.9 267.0,176.6 268.0,176.3 269.1,176.1 270.2,175.7 271.2,175.5 272.3,175.2 273.4,174.8 274.4,174.5 275.5,174.2 276.6,173.8 277.6,173.5 278.7,173.1 279.7,172.8 280.8,172.5 281.9,172.0 282.9,171.7 284.0,171.3 285.1,171.0 286.1,170.7 287.2,170.2 288.3,169.9 289.3,169.5 290.4,169.2 291.4,168.8 292.5,168.4 293.6,168.1 294.6,167.7 295.7,167.4 296.8,167.0 297.8,166.8 298.9,166.5 300.0,166.1 301.0,165.9 302.1,165.6 303.1,165.2 304.2,165.0 305.3,164.7 306.3,164.4 307.4,164.1 308.5,163.8 309.5,163.4 310.6,163.1 311.7,162.6 312.7,162.3 313.8,162.0 314.9,161.6 315.9,161.3 317.0,160.9 318.0,160.6 319.1,160.3 320.2,159.9 321.2,159.6 322.3,159.2 323.4,159.0 324.4,158.7 325.5,158.3 326.6,158.1 327.6,157.8 328.7,157.4 329.7,157.2 330.8,156.9 331.9,156.5 332.9,156.3 334.0,156.0 334.0,172.6 332.9,172.9 331.9,173.3 330.8,173.6 329.7,173.9 328.7,174.4 327.6,174.7 326.6,175.1 325.5,175.5 324.4,175.8 323.4,176.2 322.3,176.6 321.2,177.0 320.2,177.4 319.1,177.8 318.0,178.1 317.0,178.6 315.9,178.9 314.9,179.4 313.8,179.8 312.7,180.1 311.7,180.6 310.6,180.9 309.5,181.4 308.5,181.7 307.4,182.2 306.3,182.6 305.3,183.0 304.2,183.4 303.1,183.8 302.1,184.2 301.0,184.7 300.0,185.0 298.9,185.5 297.8,185.9 296.8,186.2 295.7,186.7 294.6,187.0 293.6,187.5 292.5,187.9 291.4,188.3 290.4,188.7 289.3,189.1 288.3,189.5 287.2,189.9 286.1,190.3 285.1,190.7 284.0,191.1 282.9,191.4 281.9,191.8 280.8,192.1 279.7,192.6 278.7,192.9 277.6,193.3 276.6,193.6 275.5,193.9 274.4,194.3 273.4,194.6 272.3,194.9 271.2,195.2 270.2,195.5 269.1,195.7 268.0,196.1 267.0,196.3 265.9,196.5 264.9,196.8 263.8,197.0 262.7,197.2 261.7,197.3 260.6,197.5 259.5,197.7 258.5,197.8 257.4,197.9 256.3,198.0 255.3,198.1 254.2,198.1 253.1,198.1 252.1,198.1 251.0,198.1 250.0,198.0 248.9,198.0 247.8,197.9 246.8,197.8 245.7,197.5 244.6,197.3 243.6,197.1 242.5,196.9 241.4,196.5 240.4,196.2 239.3,195.9 238.3,195.4 237.2,194.9 236.1,194.4 235.1,193.8 234.0,193.3 232.9,192.6 231.9,191.9 230.8,191.2 229.7,190.4 228.7,189.5 227.6,188.6 226.6,187.7 225.5,186.8 224.4,185.8 223.4,184.7 222.3,183.6 221.2,182.6 220.2,181.4 219.1,180.3 218.0,178.9 217.0,177.4 215.9,176.0 214.9,174.4 213.8,172.8 212.7,171.2 211.7,169.5 210.6,167.7 209.5,165.9 208.5,164.2 207.4,162.4 206.3,160.6 205.3,158.8 204.2,157.0 203.1,155.3 202.1,153.5 201.0,151.8 200.0,150.1 198.9,148.4 197.8,146.7 196.8,145.1 195.7,143.8 194.6,142.4 193.6,141.2 192.5,140.1 191.4,139.4 190.4,138.7 189.3,138.2 188.3,138.1 187.2,138.2 186.1,138.4 185.1,138.7 184.0,138.9 182.9,139.1 181.9,139.4 180.8,139.6 179.7,139.8 178.7,140.0 177.6,140.3 176.6,140.5 175.5,140.7 174.4,141.0 173.4,141.3 172.3,141.5 171.2,141.7 170.2,142.1 169.1,142.3 168.0,142.6 167.0,142.9 165.9,143.2 164.9,143.4 163.8,143.8 162.7,144.0 161.7,144.2 160.6,144.4 159.5,144.7 158.5,144.9 157.4,145.2 156.3,145.5 155.3,145.7 154.2,145.9 153.1,146.1 152.1,146.4 151.0,146.5 150.0,146.7 148.9,146.9 147.8,147.1 146.8,147.4 145.7,147.6 144.6,147.7 143.6,147.9 142.5,148.1 141.4,148.2 140.4,148.3 139.3,148.4 138.3,148.5 137.2,148.7 136.1,149.0 135.1,149.2 134.0,149.3 132.9,149.4 131.9,149.5 130.8,149.6 129.7,149.6 128.7,149.7 127.6,149.7 126.6,149.9 125.5,149.9 124.4,149.9 123.4,149.9 122.3,149.7 121.2,149.7 120.2,149.7 119.1,149.7 118.0,149.6 117.0,149.5 115.9,149.3 114.9,149.2 113.8,149.1 112.7,148.8 111.7,148.6 110.6,148.3 109.5,147.9 108.5,147.6 107.4,147.3 106.3,146.8 105.3,146.5 104.2,146.0 103.1,145.6 102.1,145.0 101.0,144.7 100.0,144.0 98.9,143.3 97.8,142.5 96.8,141.7 95.7,140.8 94.6,139.8 93.6,138.8 92.5,137.5 91.4,136.3 90.4,134.9 89.3,133.6 88.3,132.1 87.2,130.8 86.1,129.2 85.1,127.5 84.0,125.8 82.9,124.1 81.9,122.3 80.8,120.4 79.7,118.4 78.7,116.3 77.6,114.2 76.6,111.8 75.5,109.4 74.4,106.9 73.4,104.3 72.3,101.6 71.2,98.8 70.2,95.8 69.1,92.6 68.0,89.6 67.0,86.6 65.9,83.3 64.9,80.0 63.8,76.9 62.7,73.5 61.7,70.0 60.6,66.4 59.5,62.6 58.5,58.7 57.4,54.8 56.3,51.2 55.3,47.8 54.2,44.7 53.1,41.7 52.1,39.0 51.0,36.3 50.0,33.6 48.9,31.9 47.8,30.2 46.8,29.1 45.7,28.6 44.6,28.9 43.6,30.2 42.5,32.2 41.4,35.1 40.4,38.6 39.3,42.7 38.3,47.7 37.2,53.5 36.1,59.7 35.1,66.5 34.0,73.9" class="band-a"/>
+<polygon points="34.0,60.4 35.1,51.8 36.1,44.1 37.2,36.7 38.3,30.2 39.3,24.7 40.4,20.0 41.4,16.2 42.5,13.7 43.6,12.3 44.6,11.8 45.7,11.5 46.8,11.8 47.8,12.6 48.9,13.9 50.0,16.4 51.0,19.1 52.1,22.1 53.1,24.9 54.2,28.0 55.3,31.9 56.3,35.2 57.4,38.3 58.5,42.4 59.5,46.0 60.6,49.7 61.7,53.5 62.7,57.1 63.8,60.5 64.9,64.5 65.9,67.9 67.0,71.2 68.0,74.6 69.1,78.0 70.2,81.4 71.2,84.3 72.3,87.3 73.4,90.0 74.4,92.6 75.5,95.2 76.6,97.7 77.6,100.1 78.7,102.6 79.7,105.1 80.8,107.4 81.9,109.6 82.9,111.8 84.0,113.9 85.1,115.8 86.1,117.8 87.2,119.6 88.3,121.4 89.3,123.0 90.4,124.5 91.4,126.0 92.5,127.5 93.6,128.8 94.6,130.1 95.7,131.3 96.8,132.3 97.8,133.4 98.9,134.3 100.0,135.2 101.0,136.0 102.1,136.8 103.1,137.4 104.2,138.1 105.3,138.7 106.3,139.2 107.4,139.8 108.5,140.4 109.5,140.9 110.6,141.4 111.7,141.7 112.7,142.1 113.8,142.3 114.9,142.5 115.9,142.6 117.0,142.7 118.0,143.0 119.1,143.1 120.2,143.3 121.2,143.4 122.3,143.4 123.4,143.5 124.4,143.5 125.5,143.6 126.6,143.6 127.6,143.8 128.7,143.8 129.7,143.8 130.8,143.8 131.9,143.8 132.9,143.8 134.0,143.6 135.1,143.5 136.1,143.4 137.2,143.3 138.3,143.2 139.3,143.1 140.4,143.0 141.4,142.9 142.5,142.7 143.6,142.6 144.6,142.4 145.7,142.3 146.8,142.2 147.8,141.9 148.9,141.8 150.0,141.7 151.0,141.5 152.1,141.4 153.1,141.3 154.2,141.2 155.3,140.9 156.3,140.8 157.4,140.7 158.5,140.5 159.5,140.4 160.6,140.3 161.7,140.0 162.7,139.9 163.8,139.7 164.9,139.6 165.9,139.4 167.0,139.2 168.0,139.0 169.1,138.9 170.2,138.8 171.2,138.6 172.3,138.4 173.4,138.3 174.4,138.1 175.5,138.0 176.6,137.9 177.6,137.7 178.7,137.5 179.7,137.3 180.8,137.2 181.9,137.1 182.9,137.0 184.0,136.8 185.1,136.6 186.1,136.5 187.2,136.3 188.3,136.3 189.3,136.3 190.4,136.6 191.4,137.0 192.5,137.4 193.6,138.0 194.6,138.7 195.7,139.5 196.8,140.4 197.8,141.4 198.9,142.3 200.0,143.3 201.0,144.4 202.1,145.5 203.1,146.6 204.2,147.7 205.3,148.8 206.3,150.0 207.4,151.1 208.5,152.2 209.5,153.4 210.6,154.5 211.7,155.5 212.7,156.4 213.8,157.4 214.9,158.3 215.9,159.2 217.0,160.1 218.0,161.0 219.1,161.8 220.2,162.5 221.2,163.3 222.3,164.0 223.4,164.6 224.4,165.1 225.5,165.7 226.6,166.2 227.6,166.8 228.7,167.3 229.7,167.7 230.8,168.1 231.9,168.5 232.9,168.8 234.0,169.3 235.1,169.5 236.1,169.9 237.2,170.1 238.3,170.2 239.3,170.3 240.4,170.3 241.4,170.4 242.5,170.5 243.6,170.5 244.6,170.7 245.7,170.7 246.8,170.7 247.8,170.7 248.9,170.7 250.0,170.5 251.0,170.5 252.1,170.4 253.1,170.3 254.2,170.2 255.3,170.1 256.3,170.0 257.4,169.9 258.5,169.6 259.5,169.5 260.6,169.3 261.7,169.2 262.7,169.0 263.8,168.7 264.9,168.5 265.9,168.3 267.0,168.1 268.0,167.8 269.1,167.6 270.2,167.4 271.2,167.0 272.3,166.8 273.4,166.6 274.4,166.2 275.5,166.0 276.6,165.7 277.6,165.5 278.7,165.1 279.7,164.9 280.8,164.6 281.9,164.2 282.9,164.0 284.0,163.6 285.1,163.3 286.1,163.1 287.2,162.7 288.3,162.4 289.3,162.2 290.4,161.8 291.4,161.5 292.5,161.2 293.6,160.9 294.6,160.6 295.7,160.3 296.8,160.0 297.8,159.7 298.9,159.4 300.0,159.1 301.0,158.8 302.1,158.6 303.1,158.2 304.2,158.0 305.3,157.7 306.3,157.4 307.4,157.2 308.5,156.9 309.5,156.6 310.6,156.3 311.7,156.1 312.7,155.7 313.8,155.5 314.9,155.2 315.9,154.8 317.0,154.6 318.0,154.4 319.1,154.0 320.2,153.8 321.2,153.5 322.3,153.2 323.4,153.0 324.4,152.7 325.5,152.5 326.6,152.2 327.6,152.0 328.7,151.8 329.7,151.6 330.8,151.3 331.9,151.1 332.9,150.9 334.0,150.7 334.0,166.0 332.9,166.4 331.9,166.7 330.8,166.9 329.7,167.3 328.7,167.5 327.6,167.8 326.6,168.2 325.5,168.5 324.4,168.7 323.4,169.1 322.3,169.4 321.2,169.7 320.2,170.0 319.1,170.3 318.0,170.7 317.0,171.0 315.9,171.3 314.9,171.7 313.8,172.0 312.7,172.2 311.7,172.6 310.6,172.9 309.5,173.3 308.5,173.6 307.4,173.9 306.3,174.3 305.3,174.6 304.2,174.9 303.1,175.3 302.1,175.6 301.0,176.0 300.0,176.3 298.9,176.6 297.8,177.0 296.8,177.3 295.7,177.5 294.6,177.9 293.6,178.2 292.5,178.6 291.4,178.9 290.4,179.2 289.3,179.6 288.3,179.9 287.2,180.3 286.1,180.5 285.1,180.8 284.0,181.2 282.9,181.5 281.9,181.7 280.8,182.1 279.7,182.4 278.7,182.6 277.6,183.0 276.6,183.2 275.5,183.5 274.4,183.8 273.4,184.0 272.3,184.3 271.2,184.6 270.2,184.8 269.1,185.0 268.0,185.2 267.0,185.5 265.9,185.7 264.9,185.8 263.8,186.0 262.7,186.1 261.7,186.4 260.6,186.5 259.5,186.6 258.5,186.7 257.4,186.8 256.3,186.8 255.3,186.9 254.2,186.9 253.1,186.9 252.1,186.9 251.0,186.9 250.0,186.9 248.9,186.8 247.8,186.7 246.8,186.6 245.7,186.5 244.6,186.4 243.6,186.1 242.5,185.9 241.4,185.7 240.4,185.3 239.3,185.0 238.3,184.7 237.2,184.3 236.1,183.9 235.1,183.4 234.0,183.0 232.9,182.4 231.9,181.8 230.8,181.3 229.7,180.7 228.7,180.0 227.6,179.2 226.6,178.4 225.5,177.7 224.4,176.9 223.4,176.1 222.3,175.2 221.2,174.3 220.2,173.3 219.1,172.2 218.0,171.1 217.0,170.0 215.9,168.7 214.9,167.6 213.8,166.4 212.7,165.0 211.7,163.6 210.6,162.2 209.5,160.8 208.5,159.5 207.4,158.1 206.3,156.8 205.3,155.3 204.2,153.8 203.1,152.3 202.1,150.9 201.0,149.5 200.0,148.1 198.9,146.7 197.8,145.2 196.8,144.0 195.7,142.9 194.6,141.7 193.6,140.7 192.5,139.8 191.4,139.1 190.4,138.6 189.3,138.2 188.3,138.1 187.2,138.2 186.1,138.4 185.1,138.7 184.0,138.9 182.9,139.1 181.9,139.4 180.8,139.6 179.7,139.8 178.7,140.0 177.6,140.3 176.6,140.5 175.5,140.7 174.4,141.0 173.4,141.3 172.3,141.5 171.2,141.7 170.2,142.1 169.1,142.3 168.0,142.6 167.0,142.9 165.9,143.2 164.9,143.4 163.8,143.8 162.7,144.0 161.7,144.2 160.6,144.4 159.5,144.7 158.5,144.9 157.4,145.2 156.3,145.5 155.3,145.7 154.2,145.9 153.1,146.1 152.1,146.4 151.0,146.5 150.0,146.7 148.9,146.9 147.8,147.1 146.8,147.4 145.7,147.6 144.6,147.7 143.6,147.9 142.5,148.1 141.4,148.2 140.4,148.3 139.3,148.4 138.3,148.5 137.2,148.7 136.1,149.0 135.1,149.2 134.0,149.3 132.9,149.4 131.9,149.5 130.8,149.6 129.7,149.6 128.7,149.7 127.6,149.7 126.6,149.9 125.5,149.9 124.4,149.9 123.4,149.9 122.3,149.7 121.2,149.7 120.2,149.7 119.1,149.7 118.0,149.6 117.0,149.5 115.9,149.3 114.9,149.2 113.8,149.1 112.7,148.8 111.7,148.6 110.6,148.3 109.5,147.9 108.5,147.6 107.4,147.3 106.3,146.8 105.3,146.5 104.2,146.0 103.1,145.6 102.1,145.0 101.0,144.7 100.0,144.0 98.9,143.3 97.8,142.5 96.8,141.7 95.7,140.8 94.6,139.8 93.6,138.8 92.5,137.5 91.4,136.3 90.4,134.9 89.3,133.6 88.3,132.1 87.2,130.8 86.1,129.2 85.1,127.5 84.0,125.8 82.9,124.1 81.9,122.3 80.8,120.4 79.7,118.4 78.7,116.3 77.6,114.2 76.6,111.8 75.5,109.4 74.4,106.9 73.4,104.3 72.3,101.6 71.2,98.8 70.2,95.8 69.1,92.6 68.0,89.6 67.0,86.6 65.9,83.3 64.9,80.0 63.8,76.9 62.7,73.5 61.7,70.0 60.6,66.4 59.5,62.6 58.5,58.7 57.4,54.8 56.3,51.2 55.3,47.8 54.2,44.7 53.1,41.7 52.1,39.0 51.0,36.3 50.0,33.6 48.9,31.9 47.8,30.2 46.8,29.1 45.7,28.6 44.6,28.9 43.6,30.2 42.5,32.2 41.4,35.1 40.4,38.6 39.3,42.7 38.3,47.7 37.2,53.5 36.1,59.7 35.1,66.5 34.0,73.9" class="band-b"/>
+<polyline points="34.0,66.4 35.1,58.6 36.1,51.2 37.2,44.4 38.3,38.3 39.3,33.0 40.4,28.8 41.4,25.6 42.5,23.0 43.6,21.3 44.6,20.1 45.7,19.8 46.8,20.1 47.8,21.2 48.9,22.6 50.0,24.1 51.0,26.4 52.1,28.7 53.1,31.4 54.2,34.0 55.3,37.5 56.3,41.4 57.4,45.1 58.5,49.1 59.5,53.0 60.6,57.2 61.7,60.9 62.7,64.7 63.8,68.2 64.9,71.6 65.9,75.1 67.0,78.6 68.0,81.9 69.1,85.1 70.2,88.0 71.2,90.9 72.3,93.7 73.4,96.4 74.4,99.1 75.5,101.7 76.6,104.2 77.6,106.7 78.7,109.2 79.7,111.4 80.8,113.7 81.9,115.6 82.9,117.7 84.0,119.6 85.1,121.5 86.1,123.1 87.2,124.8 88.3,126.2 89.3,127.7 90.4,129.2 91.4,130.4 92.5,131.8 93.6,133.0 94.6,134.3 95.7,135.4 96.8,136.4 97.8,137.3 98.9,138.1 100.0,138.9 101.0,139.6 102.1,140.3 103.1,140.9 104.2,141.6 105.3,142.2 106.3,142.7 107.4,143.3 108.5,143.6 109.5,144.0 110.6,144.4 111.7,144.8 112.7,145.0 113.8,145.2 114.9,145.5 115.9,145.6 117.0,145.7 118.0,145.8 119.1,145.9 120.2,146.0 121.2,146.0 122.3,146.0 123.4,146.0 124.4,146.1 125.5,146.1 126.6,146.1 127.6,146.1 128.7,146.0 129.7,146.0 130.8,146.0 131.9,145.9 132.9,145.8 134.0,145.7 135.1,145.6 136.1,145.5 137.2,145.3 138.3,145.2 139.3,145.1 140.4,145.0 141.4,144.9 142.5,144.7 143.6,144.5 144.6,144.3 145.7,144.2 146.8,144.0 147.8,143.9 148.9,143.6 150.0,143.5 151.0,143.3 152.1,143.2 153.1,143.0 154.2,142.7 155.3,142.6 156.3,142.4 157.4,142.2 158.5,141.9 159.5,141.8 160.6,141.6 161.7,141.4 162.7,141.2 163.8,141.0 164.9,140.8 165.9,140.7 167.0,140.5 168.0,140.3 169.1,140.0 170.2,139.9 171.2,139.7 172.3,139.5 173.4,139.4 174.4,139.1 175.5,138.9 176.6,138.8 177.6,138.6 178.7,138.3 179.7,138.2 180.8,138.0 181.9,137.8 182.9,137.7 184.0,137.4 185.1,137.3 186.1,137.1 187.2,137.0 188.3,136.9 189.3,137.0 190.4,137.2 191.4,137.8 192.5,138.4 193.6,139.4 194.6,140.4 195.7,141.6 196.8,142.9 197.8,144.2 198.9,145.6 200.0,147.0 201.0,148.6 202.1,150.1 203.1,151.7 204.2,153.2 205.3,154.7 206.3,156.3 207.4,157.9 208.5,159.4 209.5,160.8 210.6,162.3 211.7,163.9 212.7,165.2 213.8,166.6 214.9,167.9 215.9,169.3 217.0,170.4 218.0,171.6 219.1,172.7 220.2,173.8 221.2,174.8 222.3,175.8 223.4,176.8 224.4,177.7 225.5,178.4 226.6,179.2 227.6,179.9 228.7,180.5 229.7,181.0 230.8,181.6 231.9,182.2 232.9,182.6 234.0,183.0 235.1,183.4 236.1,183.8 237.2,184.2 238.3,184.6 239.3,184.8 240.4,185.0 241.4,185.1 242.5,185.3 243.6,185.5 244.6,185.5 245.7,185.5 246.8,185.5 247.8,185.5 248.9,185.5 250.0,185.5 251.0,185.3 252.1,185.3 253.1,185.2 254.2,185.1 255.3,185.0 256.3,184.9 257.4,184.8 258.5,184.6 259.5,184.4 260.6,184.2 261.7,183.9 262.7,183.6 263.8,183.4 264.9,183.1 265.9,182.9 267.0,182.5 268.0,182.3 269.1,182.0 270.2,181.7 271.2,181.4 272.3,181.0 273.4,180.7 274.4,180.4 275.5,180.1 276.6,179.8 277.6,179.5 278.7,179.1 279.7,178.8 280.8,178.4 281.9,178.1 282.9,177.8 284.0,177.3 285.1,177.0 286.1,176.6 287.2,176.3 288.3,175.8 289.3,175.5 290.4,175.2 291.4,174.8 292.5,174.4 293.6,174.0 294.6,173.6 295.7,173.3 296.8,172.9 297.8,172.5 298.9,172.1 300.0,171.8 301.0,171.4 302.1,171.1 303.1,170.8 304.2,170.4 305.3,170.1 306.3,169.7 307.4,169.4 308.5,169.1 309.5,168.7 310.6,168.4 311.7,168.1 312.7,167.7 313.8,167.4 314.9,167.0 315.9,166.7 317.0,166.2 318.0,165.9 319.1,165.6 320.2,165.2 321.2,164.8 322.3,164.4 323.4,164.1 324.4,163.8 325.5,163.4 326.6,163.2 327.6,162.9 328.7,162.6 329.7,162.3 330.8,162.1 331.9,161.7 332.9,161.5 334.0,161.3" class="line-a"/>
+<polyline points="34.0,66.4 35.1,58.6 36.1,51.2 37.2,44.4 38.3,38.3 39.3,33.0 40.4,28.8 41.4,25.6 42.5,23.0 43.6,21.3 44.6,20.1 45.7,19.8 46.8,20.1 47.8,21.2 48.9,22.6 50.0,24.1 51.0,26.4 52.1,28.7 53.1,31.4 54.2,34.0 55.3,37.5 56.3,41.4 57.4,45.1 58.5,49.1 59.5,53.0 60.6,57.2 61.7,60.9 62.7,64.7 63.8,68.2 64.9,71.6 65.9,75.1 67.0,78.6 68.0,81.9 69.1,85.1 70.2,88.0 71.2,90.9 72.3,93.7 73.4,96.4 74.4,99.1 75.5,101.7 76.6,104.2 77.6,106.7 78.7,109.2 79.7,111.4 80.8,113.7 81.9,115.6 82.9,117.7 84.0,119.6 85.1,121.5 86.1,123.1 87.2,124.8 88.3,126.2 89.3,127.7 90.4,129.2 91.4,130.4 92.5,131.8 93.6,133.0 94.6,134.3 95.7,135.4 96.8,136.4 97.8,137.3 98.9,138.1 100.0,138.9 101.0,139.6 102.1,140.3 103.1,140.9 104.2,141.6 105.3,142.2 106.3,142.7 107.4,143.3 108.5,143.6 109.5,144.0 110.6,144.4 111.7,144.8 112.7,145.0 113.8,145.2 114.9,145.5 115.9,145.6 117.0,145.7 118.0,145.8 119.1,145.9 120.2,146.0 121.2,146.0 122.3,146.0 123.4,146.0 124.4,146.1 125.5,146.1 126.6,146.1 127.6,146.1 128.7,146.0 129.7,146.0 130.8,146.0 131.9,145.9 132.9,145.8 134.0,145.7 135.1,145.6 136.1,145.5 137.2,145.3 138.3,145.2 139.3,145.1 140.4,145.0 141.4,144.9 142.5,144.7 143.6,144.5 144.6,144.3 145.7,144.2 146.8,144.0 147.8,143.9 148.9,143.6 150.0,143.5 151.0,143.3 152.1,143.2 153.1,143.0 154.2,142.7 155.3,142.6 156.3,142.4 157.4,142.2 158.5,141.9 159.5,141.8 160.6,141.6 161.7,141.4 162.7,141.2 163.8,141.0 164.9,140.8 165.9,140.7 167.0,140.5 168.0,140.3 169.1,140.0 170.2,139.9 171.2,139.7 172.3,139.5 173.4,139.4 174.4,139.1 175.5,138.9 176.6,138.8 177.6,138.6 178.7,138.3 179.7,138.2 180.8,138.0 181.9,137.8 182.9,137.7 184.0,137.4 185.1,137.3 186.1,137.1 187.2,137.0 188.3,136.9 189.3,136.9 190.4,137.1 191.4,137.5 192.5,138.2 193.6,138.9 194.6,139.7 195.7,140.7 196.8,141.6 197.8,142.7 198.9,143.9 200.0,145.0 201.0,146.2 202.1,147.4 203.1,148.7 204.2,150.0 205.3,151.1 206.3,152.5 207.4,153.7 208.5,154.8 209.5,156.1 210.6,157.2 211.7,158.3 212.7,159.5 213.8,160.6 214.9,161.6 215.9,162.6 217.0,163.6 218.0,164.6 219.1,165.5 220.2,166.4 221.2,167.1 222.3,167.8 223.4,168.6 224.4,169.3 225.5,170.0 226.6,170.7 227.6,171.3 228.7,171.9 229.7,172.3 230.8,172.9 231.9,173.4 232.9,173.7 234.0,174.2 235.1,174.5 236.1,174.7 237.2,174.9 238.3,175.2 239.3,175.3 240.4,175.4 241.4,175.5 242.5,175.6 243.6,175.6 244.6,175.6 245.7,175.6 246.8,175.7 247.8,175.7 248.9,175.7 250.0,175.7 251.0,175.7 252.1,175.6 253.1,175.6 254.2,175.5 255.3,175.4 256.3,175.2 257.4,175.1 258.5,174.8 259.5,174.7 260.6,174.5 261.7,174.3 262.7,174.0 263.8,173.8 264.9,173.6 265.9,173.4 267.0,173.1 268.0,172.9 269.1,172.7 270.2,172.3 271.2,172.1 272.3,171.9 273.4,171.7 274.4,171.4 275.5,171.1 276.6,170.9 277.6,170.7 278.7,170.4 279.7,170.1 280.8,169.9 281.9,169.5 282.9,169.3 284.0,169.1 285.1,168.7 286.1,168.4 287.2,168.1 288.3,167.8 289.3,167.5 290.4,167.1 291.4,166.8 292.5,166.5 293.6,166.2 294.6,165.9 295.7,165.7 296.8,165.3 297.8,165.1 298.9,164.8 300.0,164.6 301.0,164.2 302.1,164.0 303.1,163.6 304.2,163.3 305.3,163.0 306.3,162.7 307.4,162.4 308.5,162.2 309.5,161.8 310.6,161.6 311.7,161.3 312.7,161.0 313.8,160.7 314.9,160.5 315.9,160.1 317.0,159.9 318.0,159.7 319.1,159.4 320.2,159.1 321.2,158.8 322.3,158.6 323.4,158.2 324.4,158.0 325.5,157.8 326.6,157.4 327.6,157.2 328.7,156.9 329.7,156.6 330.8,156.4 331.9,156.1 332.9,155.8 334.0,155.6" class="line-b"/>
+<circle cx="248.5" cy="186.0" r="4.5" class="dot-a"/>
+<text x="248.5" y="204.0" class="val-a" text-anchor="middle">96</text>
+<circle cx="248.9" cy="175.8" r="4.5" class="dot-b"/>
+<text x="248.9" y="165.8" class="val-b" text-anchor="middle">105</text></svg>
+<p class="muted small" style="margin:10px 0 0">The lines show the twin's middle estimate in mg/dL. The shaded bands show the range from the 10th to the 90th percentile.</p>
+</div>
+<div class="card"><table class="compare"><thead><tr><td></td><th scope="col">Plan A</th><th scope="col">Plan B</th></tr></thead><tbody><tr><th scope="row">Predicted lowest glucose</th><td><b>96</b><span>mg/dL at 12:48 pm</span></td><td><b>105</b><span>mg/dL at 12:50 pm</span></td></tr><tr><th scope="row">Chance of low blood sugar</th><td><b>7%</b><span class="bar" aria-hidden="true"><i style="width:7%"></i></span></td><td><b>4%</b><span class="bar" aria-hidden="true"><i style="width:4%"></i></span></td></tr></tbody></table></div>
+</div>
 </section>
 
-<section id="monitor">
-<p class="step">Step 3 · A replayed fast</p>
+<section id="monitor" class="split">
+<div>
+<p class="step"><b>3</b>A replayed fast</p>
 <h2>At 10:50 am, the replay shows a warning.</h2>
 <p>The replay steps through Ramesh's recorded synthetic fasting day. At each five-minute step, the model uses only the readings recorded up to that moment.</p>
 <div class="alert" id="reasons">
-<p class="title">9% chance of low blood sugar in the next 60 minutes (moderate).</p>
-<div class="toggle" data-lang-group="#reasons"><button type="button" data-lang="en" aria-pressed="true">English</button><button type="button" data-lang="hi" aria-pressed="false">हिन्दी</button></div>
+<p class="title"><b>9%</b> chance of low blood sugar in the next 60 minutes (moderate).</p>
+<div class="switch" role="group" aria-label="Language of the reasons" data-lang-group="#reasons"><button type="button" data-lang="en" aria-pressed="true">English</button><button type="button" data-lang="hi" lang="hi" aria-pressed="false">हिन्दी</button></div>
 <ol><li><span data-lang-block="en">The twin predicts a lowest value of 74 mg/dL in the next 2 hours.</span><span data-lang-block="hi" lang="hi" hidden>ट्विन के अनुसार अगले 2 घंटों में शुगर 74 mg/dL तक गिर सकती है।</span></li><li><span data-lang-block="en">The lowest glucose in the last 2 hours was 77 mg/dL.</span><span data-lang-block="hi" lang="hi" hidden>पिछले 2 घंटों में सबसे कम शुगर 77 mg/dL थी।</span></li><li><span data-lang-block="en">Little food is still being absorbed.</span><span data-lang-block="hi" lang="hi" hidden>पेट में अब बहुत कम भोजन पच रहा है।</span></li></ol>
 </div>
-<div class="card">
-<div class="legend"><span class="lg">Readings until 10:50 am</span><span class="lf">Forecast</span><span class="lr reveal" id="after-key">Readings after the warning</span></div>
-<svg viewBox="0 0 360 230" role="img" aria-label="Ramesh&#x27;s glucose readings until 10:50 am with the forecast, and the readings that followed."><line x1="36" x2="348" y1="175.2" y2="175.2" class="grid"/>
-<text x="30" y="179.2" class="axis" text-anchor="end">70</text>
-<line x1="36" x2="348" y1="138.0" y2="138.0" class="grid"/>
-<text x="30" y="142.0" class="axis" text-anchor="end">100</text>
-<line x1="36" x2="348" y1="76.0" y2="76.0" class="grid"/>
-<text x="30" y="80.0" class="axis" text-anchor="end">150</text>
-<line x1="36" x2="348" y1="14.0" y2="14.0" class="grid"/>
-<text x="30" y="18.0" class="axis" text-anchor="end">200</text>
-<text x="36.0" y="220" class="axis" text-anchor="start">8 am</text>
-<text x="98.4" y="220" class="axis" text-anchor="middle">9 am</text>
-<text x="160.8" y="220" class="axis" text-anchor="middle">10 am</text>
-<text x="223.2" y="220" class="axis" text-anchor="middle">11 am</text>
-<text x="285.6" y="220" class="axis" text-anchor="middle">12 pm</text>
-<text x="348.0" y="220" class="axis" text-anchor="end">1 pm</text>
-<line x1="36" x2="348" y1="175.2" y2="175.2" class="low"/>
-<text x="40" y="189.2" class="low-label">70 mg/dL: low</text>
-<polygon points="212.8,166.0 218.0,168.9 223.2,169.6 228.4,169.5 233.6,168.8 238.8,167.9 244.0,166.9 249.2,165.9 254.4,164.8 259.6,163.8 264.8,162.8 270.0,161.8 275.2,160.8 280.4,159.9 285.6,159.1 290.8,158.2 296.0,157.3 301.2,156.5 306.4,155.7 311.6,155.0 316.8,154.2 322.0,153.5 327.2,152.8 332.4,152.0 337.6,151.4 337.6,160.8 332.4,161.3 327.2,161.9 322.0,162.4 316.8,163.0 311.6,163.5 306.4,164.0 301.2,164.7 296.0,165.2 290.8,165.7 285.6,166.3 280.4,166.8 275.2,167.3 270.0,167.8 264.8,168.3 259.6,168.8 254.4,169.4 249.2,169.7 244.0,170.2 238.8,170.6 233.6,170.9 228.4,170.9 223.2,170.5 218.0,169.1 212.8,166.0" class="band-f"/>
-<polyline points="212.8,166.0 218.0,169.0 223.2,170.1 228.4,170.4 233.6,170.1 238.8,169.6 244.0,169.0 249.2,168.4 254.4,167.8 259.6,167.1 264.8,166.4 270.0,165.8 275.2,165.2 280.4,164.4 285.6,163.8 290.8,163.2 296.0,162.6 301.2,161.9 306.4,161.3 311.6,160.7 316.8,160.1 322.0,159.5 327.2,158.8 332.4,158.2 337.6,157.6" class="line-f"/>
-<polyline points="37.0,110.8 42.2,111.3 47.4,117.3 52.6,100.1 57.8,108.5 63.0,106.6 68.2,115.7 73.4,102.5 78.6,98.4 83.8,97.0 89.0,94.5 99.4,108.2 104.6,110.5 109.8,109.6 115.0,108.4 120.2,90.9 125.4,108.7 130.6,122.1 135.8,124.0 141.0,123.9 146.2,130.1 151.4,134.2 156.6,133.7 161.8,136.4 167.0,146.3 172.2,143.0 177.4,133.0 182.6,147.4 187.8,156.4 193.0,157.8 198.2,161.2 203.4,157.8 208.6,166.0" class="line-g"/>
-<line x1="212.8" x2="212.8" y1="14" y2="200" class="alert-line"/>
-<text x="208.8" y="24.0" class="alert-label" text-anchor="end">Warning, 10:50 am</text>
-<g id="after" class="after"><circle cx="213.8" cy="171.2" r="2.6" class="dot-after"/><circle cx="219.0" cy="166.8" r="2.6" class="dot-after"/><circle cx="224.2" cy="171.4" r="2.6" class="dot-after"/><circle cx="229.4" cy="173.3" r="2.6" class="dot-after"/><circle cx="234.6" cy="160.2" r="2.6" class="dot-after"/><circle cx="239.8" cy="164.9" r="2.6" class="dot-after"/><circle cx="245.0" cy="166.4" r="2.6" class="dot-after"/><circle cx="250.2" cy="159.8" r="2.6" class="dot-after"/><circle cx="255.4" cy="176.6" r="2.6" class="dot-after"/><circle cx="260.6" cy="179.7" r="2.6" class="dot-after"/><circle cx="265.8" cy="177.8" r="2.6" class="dot-after"/><circle cx="271.0" cy="177.2" r="2.6" class="dot-after"/><circle cx="276.2" cy="180.2" r="2.6" class="dot-after"/><circle cx="281.4" cy="166.8" r="2.6" class="dot-after"/><circle cx="286.6" cy="167.8" r="2.6" class="dot-after"/><circle cx="291.8" cy="177.8" r="2.6" class="dot-after"/><circle cx="255.4" cy="176.6" r="5" class="dot-low"/><text x="348.0" y="100.8" class="low-callout" text-anchor="end">First reading below 70:</text><text x="348.0" y="115.8" class="low-callout" text-anchor="end">68.9 mg/dL at 11:31 am</text></g></svg>
 </div>
-<div class="toggle"><button type="button" data-reveal="#after, #outcome, #after-key" aria-pressed="false" data-show-text="Show what happened next" data-hide-text="Hide what happened next">Show what happened next</button></div>
-<p class="outcome reveal" id="outcome">In the recorded synthetic day, his glucose fell below 70 mg/dL at <strong>11:31 am</strong>, 41 minutes after the warning.</p>
+<div class="stack">
+<div class="card">
+<ul class="legend"><li class="key-a">Readings until 10:50 am</li><li class="key-forecast">Forecast</li><li class="key-after reveal" id="after-key">Readings after the warning</li></ul>
+<svg class="chart" viewBox="0 0 340 270" role="img" aria-label="Ramesh&#x27;s glucose readings until 10:50 am with the forecast, and the readings that followed."><rect x="34" y="42.1" width="300" height="165.7" class="target"/>
+<line x1="34" x2="334" y1="207.9" y2="207.9" class="grid"/>
+<text x="28" y="211.9" class="axis" text-anchor="end">70</text>
+<line x1="34" x2="334" y1="162.7" y2="162.7" class="grid"/>
+<text x="28" y="166.7" class="axis" text-anchor="end">100</text>
+<line x1="34" x2="334" y1="87.3" y2="87.3" class="grid"/>
+<text x="28" y="91.3" class="axis" text-anchor="end">150</text>
+<line x1="34" x2="334" y1="12.0" y2="12.0" class="grid"/>
+<text x="28" y="16.0" class="axis" text-anchor="end">200</text>
+<text x="34.0" y="260" class="axis" text-anchor="start">8 am</text>
+<text x="154.0" y="260" class="axis" text-anchor="middle">10 am</text>
+<text x="274.0" y="260" class="axis" text-anchor="middle">12 pm</text>
+<line x1="34" x2="334" y1="207.9" y2="207.9" class="low"/>
+<text x="38" y="224.9" class="low-label">70 mg/dL: low</text>
+<polygon points="204.0,196.7 209.0,200.2 214.0,201.1 219.0,200.9 224.0,200.0 229.0,199.0 234.0,197.8 239.0,196.6 244.0,195.2 249.0,194.0 254.0,192.8 259.0,191.6 264.0,190.4 269.0,189.3 274.0,188.3 279.0,187.2 284.0,186.2 289.0,185.1 294.0,184.2 299.0,183.3 304.0,182.4 309.0,181.5 314.0,180.6 319.0,179.7 324.0,178.9 324.0,190.4 319.0,191.0 314.0,191.7 309.0,192.3 304.0,193.1 299.0,193.7 294.0,194.3 289.0,195.1 284.0,195.7 279.0,196.3 274.0,197.0 269.0,197.6 264.0,198.2 259.0,198.8 254.0,199.4 249.0,200.0 244.0,200.8 239.0,201.2 234.0,201.8 229.0,202.3 224.0,202.6 219.0,202.6 214.0,202.1 209.0,200.5 204.0,196.7" class="band-f"/>
+<polyline points="204.0,196.7 209.0,200.3 214.0,201.7 219.0,202.0 224.0,201.7 229.0,201.1 234.0,200.3 239.0,199.6 244.0,198.8 249.0,198.1 254.0,197.2 259.0,196.4 264.0,195.7 269.0,194.8 274.0,194.0 279.0,193.3 284.0,192.5 289.0,191.7 294.0,191.0 299.0,190.2 304.0,189.5 309.0,188.7 314.0,188.0 319.0,187.2 324.0,186.5" class="line-f"/>
+<polyline points="35.0,129.7 40.0,130.3 45.0,137.5 50.0,116.6 55.0,126.8 60.0,124.5 65.0,135.5 70.0,119.6 75.0,114.6 80.0,112.8 85.0,109.8 95.0,126.5 100.0,129.2 105.0,128.2 110.0,126.7 115.0,105.4 120.0,127.1 125.0,143.4 130.0,145.6 135.0,145.5 140.0,153.0 145.0,158.0 150.0,157.4 155.0,160.7 160.0,172.8 165.0,168.7 170.0,156.6 175.0,174.1 180.0,185.0 185.0,186.8 190.0,190.8 195.0,186.8 200.0,196.7" class="line-g"/>
+<line x1="204.0" x2="204.0" y1="12" y2="238" class="alert-line"/>
+<text x="200.0" y="24.0" class="alert-label" text-anchor="end">Warning, 10:50 am</text>
+<g id="after" class="after"><circle cx="205.0" cy="203.0" r="2.6" class="dot-after"/><circle cx="210.0" cy="197.6" r="2.6" class="dot-after"/><circle cx="215.0" cy="203.2" r="2.6" class="dot-after"/><circle cx="220.0" cy="205.6" r="2.6" class="dot-after"/><circle cx="225.0" cy="189.6" r="2.6" class="dot-after"/><circle cx="230.0" cy="195.4" r="2.6" class="dot-after"/><circle cx="235.0" cy="197.2" r="2.6" class="dot-after"/><circle cx="240.0" cy="189.2" r="2.6" class="dot-after"/><circle cx="245.0" cy="209.5" r="2.6" class="dot-after"/><circle cx="250.0" cy="213.3" r="2.6" class="dot-after"/><circle cx="255.0" cy="211.0" r="2.6" class="dot-after"/><circle cx="260.0" cy="210.3" r="2.6" class="dot-after"/><circle cx="265.0" cy="213.9" r="2.6" class="dot-after"/><circle cx="270.0" cy="197.6" r="2.6" class="dot-after"/><circle cx="275.0" cy="198.8" r="2.6" class="dot-after"/><circle cx="280.0" cy="211.0" r="2.6" class="dot-after"/><circle cx="245.0" cy="209.5" r="5" class="dot-low"/><text x="334.0" y="87.3" class="low-callout" text-anchor="end">First low reading:</text><text x="334.0" y="105.3" class="low-callout" text-anchor="end">68.9 mg/dL</text><text x="334.0" y="123.3" class="low-callout" text-anchor="end">at 11:31 am</text></g></svg>
+</div>
+<button type="button" class="main-button" data-reveal="#after, #outcome, #after-key" aria-expanded="false" data-show-text="Show what happened next" data-hide-text="Hide what happened next">Show what happened next</button>
+<div role="status"><p class="outcome reveal" id="outcome" style="margin:0">In the recorded synthetic day, his glucose fell below 70 mg/dL at <strong>11:31 am</strong>, 41 minutes after the warning.</p></div>
+</div>
 </section>
 
-<section id="tradeoff">
-<p class="step">Step 4 · Adjusting non-sulfonylurea medicines</p>
+<section id="tradeoff" class="split">
+<div>
+<p class="step"><b>4</b>Adjusting non-sulfonylurea medicines</p>
 <h2>Sunita fasts without food or water.</h2>
 <p>Sunita Sharma keeps Karva Chauth. Dr Ananya tests Plan B, which moves dapagliflozin to after the fast (with water) and morning metformin to sargi (with food), leaving glimepiride unchanged:</p>
-<ul class="changes"><li>Metformin: 500 mg at 8 am <span class="arrow">becomes</span> <strong>500 mg at 4:30 am</strong></li><li>Dapagliflozin: 10 mg at 8 am <span class="arrow">becomes</span> <strong>10 mg at 8:30 pm</strong></li></ul>
-<div class="card trade">
-<span>Chance of low blood sugar during the fast</span><span class="num good">4% → 3%</span>
-<span>Chance of high blood sugar after the fast</span><span class="num watch">80% → 76%</span>
+<ul class="changes"><li>Metformin: 500 mg at 8 am becomes <strong>500 mg at 4:30 am</strong></li><li>Dapagliflozin: 10 mg at 8 am becomes <strong>10 mg at 8:30 pm</strong></li></ul>
 </div>
+<div class="stack">
+<div class="card"><table class="compare"><thead><tr><td></td><th scope="col">Plan A</th><th scope="col">Plan B</th></tr></thead><tbody><tr><th scope="row">Chance of low blood sugar during the fast</th><td><b>4%</b><span class="bar" aria-hidden="true"><i style="width:4%"></i></span></td><td><b>3%</b><span class="bar" aria-hidden="true"><i style="width:3%"></i></span></td></tr><tr><th scope="row">Chance of high blood sugar after the fast</th><td><b>80%</b><span class="bar" aria-hidden="true"><i style="width:80%"></i></span></td><td><b>76%</b><span class="bar" aria-hidden="true"><i style="width:76%"></i></span></td></tr></tbody></table></div>
 <p><strong>Rozmarra compares both risks without changing the sulfonylurea dose,</strong> because the twin refuses comparisons that differ only in a sulfonylurea dose. Both numbers are estimates for a synthetic patient.</p>
 <div class="caution"><strong>Dehydration caution.</strong> This fast allows no water for 15.2 hours. The risk of dehydration may be higher for this patient. Please review the medicines and the plan for drinking water before and after the fast. <span class="muted">The patient takes dapagliflozin, an SGLT2 inhibitor.</span></div>
+</div>
 </section>
 
 <section id="plan">
-<p class="step">Step 5 · The draft plan</p>
+<p class="step"><b>5</b>The draft plan</p>
 <h2>After approval, the prototype prints a draft plan.</h2>
 <p>The plan comes from fixed, written templates in English and Hindi. No clinician has reviewed these templates, and they are drafts for synthetic patients only. The rule to break the fast comes first. Approved by Dr Ananya Rao on 12 November 2026.</p>
-<div class="toggle" data-lang-group="#plans-doc"><button type="button" data-lang="en" aria-pressed="true">English</button><button type="button" data-lang="hi" aria-pressed="false">हिन्दी</button></div>
-<div id="plans-doc">
+<div class="switch" role="group" aria-label="Language of the plan" data-lang-group="#plans-doc"><button type="button" data-lang="en" aria-pressed="true">English</button><button type="button" data-lang="hi" lang="hi" aria-pressed="false">हिन्दी</button></div>
+<div id="plans-doc" class="tray" style="margin-top:14px">
 <div class="plan" data-lang-block="en" lang="en"><h1>Your fasting plan for Karva Chauth on 28 October 2026</h1>
 <p class="patient">Sunita Sharma, Age 54</p>
-<p class="note"><strong>Synthetic patient. Not a prescription.</strong></p>
+<p class="note"><strong>This is a synthetic patient. This plan is not a prescription.</strong></p>
 
 <div class="rule" role="note">
   <span class="rule-title">The most important rule</span>
@@ -280,12 +331,12 @@ a { color: var(--teal); }
 
 <h2>Your doctor</h2>
 <p>If you have any questions about this plan, please contact Dr Ananya Rao.</p>
-<p class="approval">Approved by Dr Ananya Rao on 12 November 2026</p>
+<p class="approval">This plan was approved by Dr Ananya Rao on 12 November 2026.</p>
 
 <p class="note">Rozmarra, a research prototype, produced this plan for a synthetic patient. The plan does not replace the advice of your doctor.</p></div>
 <div class="plan" data-lang-block="hi" lang="hi" hidden><h1>28 अक्टूबर 2026 को करवा चौथ के व्रत के लिए आपकी योजना</h1>
 <p class="patient">सुनीता शर्मा, उम्र 54</p>
-<p class="note"><strong>कृत्रिम मरीज़। यह दवा की पर्ची नहीं है।</strong></p>
+<p class="note"><strong>यह एक कृत्रिम मरीज़ है। यह योजना दवा की पर्ची नहीं है।</strong></p>
 
 <div class="rule" role="note">
   <span class="rule-title">सबसे ज़रूरी नियम</span>
@@ -294,40 +345,39 @@ a { color: var(--teal); }
 
 <section class="fast">
 <h2>आपका व्रत</h2>
-<p>आपका व्रत <span class="time">सुबह 5 बजे</span> शुरू होगा और <span class="time">रात 8:14 बजे</span> खत्म होगा।</p>
+<p>आपका व्रत <span class="time">सुबह 5 बजे</span> से शुरू होगा और <span class="time">रात 8:14 बजे</span> पर खत्म होगा।</p>
 <p>इस व्रत में पानी पीने की अनुमति नहीं है। कृपया व्रत शुरू होने से पहले और खत्म होने के बाद पर्याप्त पानी पिएँ।</p>
 </section>
 
 <h2>अपनी शुगर की जाँच कब करें</h2>
-<p>कृपया सुबह 4:30 बजे, सुबह 7 बजे, सुबह 10 बजे, दोपहर 1 बजे, शाम 4 बजे, शाम 7 बजे और रात 10:30 बजे अपनी शुगर की जाँच करें।</p>
+<p>कृपया सुबह 4:30 बजे, सुबह 7 बजे, सुबह 10 बजे, दोपहर 1 बजे, शाम 4 बजे, शाम 7 बजे और रात 10:30 बजे पर अपनी शुगर की जाँच करें।</p>
 <p>अगर आपकी तबीयत ठीक न लगे, तो कृपया किसी भी समय अपनी शुगर की जाँच करें।</p>
 <p>पसीना आना, काँपना, दिल की धड़कन तेज़ होना, बहुत ज़्यादा भूख लगना और उलझन होना शुगर कम होने के लक्षण हो सकते हैं।</p>
 
 <h2>आपकी दवाइयाँ</h2>
 <ul>
-  <li>आपके डॉक्टर ने सलाह दी है कि आप मेटफ़ॉर्मिन 500 mg सुबह 8 बजे की जगह <span class="time">सुबह 4:30 बजे</span> लें।</li>
-  <li>कृपया <span class="time">सुबह 8 बजे</span> ग्लिमेपिराइड 2 mg हमेशा की तरह लें।</li>
-  <li>आपके डॉक्टर ने सलाह दी है कि आप डैपाग्लिफ़्लोज़िन 10 mg सुबह 8 बजे की जगह <span class="time">रात 8:30 बजे</span> लें।</li>
-  <li>कृपया <span class="time">रात 8:30 बजे</span> मेटफ़ॉर्मिन 500 mg हमेशा की तरह लें।</li>
+  <li>आपके डॉक्टर ने सलाह दी है कि आप मेटफ़ॉर्मिन 500 mg सुबह 8 बजे की जगह <span class="time">सुबह 4:30 बजे</span> पर लें।</li>
+  <li>कृपया <span class="time">सुबह 8 बजे</span> पर ग्लिमेपिराइड 2 mg हमेशा की तरह लें।</li>
+  <li>आपके डॉक्टर ने सलाह दी है कि आप डैपाग्लिफ़्लोज़िन 10 mg सुबह 8 बजे की जगह <span class="time">रात 8:30 बजे</span> पर लें।</li>
+  <li>कृपया <span class="time">रात 8:30 बजे</span> पर मेटफ़ॉर्मिन 500 mg हमेशा की तरह लें।</li>
 </ul>
 
 <h2>आपका भोजन</h2>
 <ul>
-  <li><span class="time">सुबह 4:30 बजे</span>: सूर्योदय से पहले सरगी, जिसमें लगभग 60 g कार्बोहाइड्रेट है।</li>
-  <li><span class="time">रात 8:24 बजे</span>: व्रत खोलने का भोजन, पानी और मिठाई के साथ, जिसमें लगभग 110 g कार्बोहाइड्रेट है।</li>
+  <li><span class="time">सुबह 4:30 बजे</span>: सूर्योदय से पहले सरगी, जिसमें लगभग 60 ग्राम कार्बोहाइड्रेट है।</li>
+  <li><span class="time">रात 8:24 बजे</span>: व्रत खोलने का भोजन, पानी और मिठाई के साथ, जिसमें लगभग 110 ग्राम कार्बोहाइड्रेट है।</li>
 </ul>
 <p>आपका व्रत रात 8:24 बजे के भोजन से खुलेगा। कृपया इस भोजन की शुरुआत पानी और थोड़े से भोजन से करें। कृपया मिठाई थोड़ी मात्रा में ही खाएँ।</p>
 
 <h2>आपके डॉक्टर</h2>
-<p>अगर इस योजना के बारे में आपका कोई सवाल हो, तो कृपया Dr Ananya Rao से संपर्क करें।</p>
-<p class="approval">Dr Ananya Rao द्वारा 12 नवंबर 2026 को मंज़ूर</p>
+<p>अगर इस योजना के बारे में आपका कोई सवाल हो, तो कृपया डॉ. Ananya Rao से संपर्क करें।</p>
+<p class="approval">यह योजना डॉ. Ananya Rao द्वारा 12 नवंबर 2026 को मंज़ूर की गई है।</p>
 
 <p class="note">यह योजना रोज़मर्रा नाम के एक शोध प्रोटोटाइप ने एक कृत्रिम मरीज़ के लिए बनाई है। यह योजना आपके डॉक्टर की सलाह की जगह नहीं लेती।</p></div>
 </div>
 </section>
 
-<section id="safe">
-<p class="step">Limits of the prototype</p>
+<section id="safe" class="split">
 <h2>What the prototype does not do.</h2>
 <ul class="facts">
 <li>Every sentence a patient reads comes from fixed, written templates. Rozmarra does not use AI to write medical advice.</li>
@@ -337,24 +387,23 @@ a { color: var(--teal); }
 </section>
 
 <section id="evidence">
-<p class="step">The evidence</p>
 <h2>How well did the model predict low blood sugar in the tests so far?</h2>
-<ul class="evidence"><li><span class="big">95 in 100</span><span>On real normal days, the model ranked the hour that ended in low blood sugar higher.</span><span class="muted small">Real data: held-out normal days of 89 patients.</span></li><li><span class="big">97 in 100</span><span>Before the fast, the model ranked the episode with low blood sugar higher.</span><span class="muted small">Simulated: 300 fasting episodes of 100 synthetic test patients.</span></li><li><span class="big">88 in 100</span><span>The model warned before these low blood sugar events.</span><span class="muted small">Simulated: 102 of 116 low blood sugar events in 100 synthetic test patients.</span></li><li><span class="big">25 minutes</span><span>This was the median warning before low blood sugar.</span><span class="muted small">Simulated: 116 low blood sugar events in 100 synthetic test patients.</span></li></ul>
-<p class="small muted">“95 in 100” means that, when the model compared an hour that ended in low blood sugar with one that did not, it gave the risky hour the higher chance 95 times in 100. Random guessing would get 50. It is not accuracy. Technical measures: AUROC 0.946 on real data and 0.973 on synthetic fasting episodes.</p>
-<p class="small muted">Rozmarra is a research prototype tested on past records and synthetic data. It is not a medical device, it is not for the care of any person, and no clinician has reviewed its medical content.</p>
+<ul class="evidence"><li><b>95 in 100</b><span>On real normal days, the model ranked the hour that ended in low blood sugar higher.</span><span class="muted small">Real data: held-out normal days of 89 patients.</span></li><li><b>97 in 100</b><span>Before the fast, the model ranked the episode with low blood sugar higher.</span><span class="muted small">Simulated: 300 fasting episodes of 100 synthetic test patients.</span></li><li><b>88 in 100</b><span>The model warned before these low blood sugar events.</span><span class="muted small">Simulated: 102 of 116 low blood sugar events in 100 synthetic test patients.</span></li><li><b>25 minutes</b><span>This was the median warning before low blood sugar.</span><span class="muted small">Simulated: 116 low blood sugar events in 100 synthetic test patients.</span></li></ul>
+<p class="muted">“95 in 100” means that, when the model compared an hour that ended in low blood sugar with one that did not, it gave the risky hour the higher chance 95 times in 100. Random guessing would get 50. It is not accuracy. Technical measures: AUROC 0.946 on real data and 0.973 on synthetic fasting episodes.</p>
+<p class="muted">Rozmarra is a research prototype tested on past records and synthetic data. It is not a medical device, it is not for the care of any person, and no clinician has reviewed its medical content.</p>
 </section>
 </main>
 
 <footer><div class="wrap">
 <p><strong>Team NOT_SOMEONE_IMPORTANT</strong>, IIT (ISM) Dhanbad: Shivansh Gautam, Aman Soni and Divy Sharma.</p>
 <p>The code, the model card and the data card are on GitHub: <a href="https://github.com/lucifer-135/Rozmarra">github.com/lucifer-135/Rozmarra</a>.</p>
-<p class="small">Rozmarra (रोज़मर्रा) means “everyday”.</p>
+<p>Rozmarra (<span lang="hi">रोज़मर्रा</span>) means “everyday”.</p>
 </div></footer>
 <script>
 document.querySelectorAll("[data-reveal]").forEach(function (button) {
   button.addEventListener("click", function () {
-    var shown = button.getAttribute("aria-pressed") !== "true";
-    button.setAttribute("aria-pressed", String(shown));
+    var shown = button.getAttribute("aria-expanded") !== "true";
+    button.setAttribute("aria-expanded", String(shown));
     button.textContent = shown ? button.dataset.hideText : button.dataset.showText;
     document.querySelectorAll(button.dataset.reveal).forEach(function (el) { el.classList.toggle("shown", shown); });
   });
@@ -372,6 +421,25 @@ document.querySelectorAll("[data-lang-group]").forEach(function (group) {
     });
   });
 });
+var stepLinks = document.querySelectorAll("nav a");
+function markCurrentStep() {
+  var current = null;
+  stepLinks.forEach(function (link) {
+    if (document.querySelector(link.hash).getBoundingClientRect().top < window.innerHeight * 0.4) current = link;
+  });
+  if (!current) stepLinks[0].closest("ol").scrollLeft = 0;
+  stepLinks.forEach(function (link) {
+    if (link === current && !link.hasAttribute("aria-current")) {
+      link.setAttribute("aria-current", "step");
+      var list = link.closest("ol");
+      list.scrollLeft = link.offsetLeft - list.offsetLeft - (list.clientWidth - link.offsetWidth) / 2;
+    } else if (link !== current) {
+      link.removeAttribute("aria-current");
+    }
+  });
+}
+window.addEventListener("scroll", markCurrentStep, { passive: true });
+markCurrentStep();
 </script>
 </body>
 </html>

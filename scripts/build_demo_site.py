@@ -4,7 +4,8 @@ The page is a research demo with synthetic patients. It lets a reader follow one
 the prototype on a phone: the fictional doctor's patient list, Ramesh's two plans, the warning at
 10:50 am in the replay of his synthetic fasting day, Sunita's trade-off and the draft plan in
 English and Hindi. Every number and every patient sentence on the page
-comes from the API at build time, so the page needs no server and no JavaScript library.
+comes from the API at build time, so the page needs no server and no JavaScript library. The page
+has the same colours, fonts and frame picture as the dashboard.
 
 Before running it, restore the prepared demo state and start the API:
 
@@ -24,12 +25,14 @@ import argparse
 import html
 import json
 import re
+import shutil
 import urllib.request
 from datetime import datetime, timedelta
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "site" / "index.html"
+FRAME_PICTURE = ROOT / "frontend" / "src" / "assets" / "glucose-lines.svg"
 REPO = "https://github.com/lucifer-135/Rozmarra"
 
 RAMESH, SUNITA = "SY-0002", "SY-0001"
@@ -68,7 +71,8 @@ EVIDENCE = [
     ),
 ]
 
-INK, MUTED, TEAL, PLAN_A_GREY, AMBER = "#1A1D1E", "#6B7477", "#0F6B73", "#8A9396", "#C2690B"
+# The path of the "activity" icon from Lucide (ISC licence), which is the dashboard's logo mark.
+LOGO = "M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2"
 
 
 class Api:
@@ -116,10 +120,10 @@ def plan_main(document: str) -> str:
 class Chart:
     """A small SVG line chart with a time axis and a glucose axis in mg/dL."""
 
-    def __init__(self, start: datetime, end: datetime, low: float, high: float, width=360, height=230):
+    def __init__(self, start: datetime, end: datetime, low: float, high: float, width=340, height=270):
         self.start, self.end, self.low, self.high = start, end, low, high
         self.width, self.height = width, height
-        self.left, self.right, self.top, self.bottom = 36, 12, 14, 30
+        self.left, self.right, self.top, self.bottom = 34, 6, 12, 32
         self.parts: list[str] = []
 
     def x(self, moment: datetime) -> float:
@@ -149,17 +153,22 @@ class Chart:
         for tick in ticks:
             x = self.x(tick)
             # The first and last labels hug the plot edges so they are not cut off on a narrow screen.
-            anchor = "start" if tick == ticks[0] else "end" if tick == ticks[-1] else "middle"
+            anchor = "start" if tick == self.start else "end" if tick == self.end else "middle"
             x = self.left if anchor == "start" else self.width - self.right if anchor == "end" else x
             self.parts.append(f'<text x="{x:.1f}" y="{self.height - 10}" class="axis" text-anchor="{anchor}">{clock(tick)}</text>')
+
+    def target_range(self) -> None:
+        """The green range from 70 to 180 mg/dL, as on the dashboard charts."""
+        top, bottom = self.y(180), self.y(70)
+        self.parts.append(f'<rect x="{self.left}" y="{top:.1f}" width="{self.width - self.left - self.right}" height="{bottom - top:.1f}" class="target"/>')
 
     def low_line(self, label_at_left: bool = False) -> None:
         y = self.y(70)
         self.parts.append(f'<line x1="{self.left}" x2="{self.width - self.right}" y1="{y:.1f}" y2="{y:.1f}" class="low"/>')
         if label_at_left:
-            self.parts.append(f'<text x="{self.left + 4}" y="{y + 14:.1f}" class="low-label">70 mg/dL: low</text>')
+            self.parts.append(f'<text x="{self.left + 4}" y="{y + 17:.1f}" class="low-label">70 mg/dL: low</text>')
         else:
-            self.parts.append(f'<text x="{self.width - self.right}" y="{y + 14:.1f}" class="low-label" text-anchor="end">70 mg/dL: low</text>')
+            self.parts.append(f'<text x="{self.width - self.right}" y="{y + 17:.1f}" class="low-label" text-anchor="end">70 mg/dL: low</text>')
 
     def band(self, times, lower, upper, css_class: str) -> None:
         top = self.points(times, upper)
@@ -181,7 +190,7 @@ class Chart:
     def svg(self, label: str) -> str:
         body = "\n".join(self.parts)
         return (
-            f'<svg viewBox="0 0 {self.width} {self.height}" role="img" aria-label="{esc(label)}">'
+            f'<svg class="chart" viewBox="0 0 {self.width} {self.height}" role="img" aria-label="{esc(label)}">'
             f"{body}</svg>"
         )
 
@@ -199,8 +208,9 @@ def plans_chart(compare: dict) -> str:
     fast = plan_a["markers"]["fast"]
     start, end = parse(fast["start"]), parse(fast["end"])
     chart = Chart(start, end, 50, 250)
-    ticks = [start, start + timedelta(hours=6), start + timedelta(hours=12), start + timedelta(hours=18), end]
-    chart.grid(ticks, [70, 150, 250])
+    ticks = [start, start + timedelta(hours=8), start + timedelta(hours=16), end]
+    chart.target_range()
+    chart.grid(ticks, [70, 180, 250])
     chart.low_line()
     curve_a, curve_b = plan_a["curve"], plan_b["curve"]
     chart.band(curve_a["times"], curve_a["p10"], curve_a["p90"], "band-a")
@@ -221,7 +231,8 @@ def monitor_chart(at_alert: dict, after: dict) -> str:
     start = alert_time.replace(hour=8, minute=0)
     end = alert_time.replace(hour=13, minute=0)
     chart = Chart(start, end, 50, 200)
-    chart.grid([start + timedelta(hours=h) for h in range(6)], [70, 100, 150, 200])
+    chart.target_range()
+    chart.grid([start + timedelta(hours=h) for h in (0, 2, 4)], [70, 100, 150, 200])
     chart.low_line(label_at_left=True)
     forecast = at_alert["forecast"]
     chart.band(forecast["times"], forecast["p10"], forecast["p90"], "band-f")
@@ -230,7 +241,7 @@ def monitor_chart(at_alert: dict, after: dict) -> str:
     chart.line(glucose["times"], glucose["values"], "line-g")
     x = chart.x(alert_time)
     chart.raw(f'<line x1="{x:.1f}" x2="{x:.1f}" y1="{chart.top}" y2="{chart.height - chart.bottom}" class="alert-line"/>')
-    chart.raw(label(x - 4, chart.top + 10, f"Warning, {clock(alert_time)}", "alert-label", "end"))
+    chart.raw(label(x - 4, chart.top + 12, f"Warning, {clock(alert_time)}", "alert-label", "end"))
 
     later = [
         (t, v)
@@ -242,8 +253,9 @@ def monitor_chart(at_alert: dict, after: dict) -> str:
     lx, ly = chart.x(parse(first_low[0])), chart.y(first_low[1])
     shown += dot(lx, ly, "dot-low", 5)
     # The callout sits in the empty space above the forecast, clear of the axis labels and the 70 mg/dL line.
-    shown += label(chart.width - chart.right, chart.y(130), "First reading below 70:", "low-callout", "end")
-    shown += label(chart.width - chart.right, chart.y(130) + 15, f"{first_low[1]:.1f} mg/dL at {clock(parse(first_low[0]))}", "low-callout", "end")
+    callout = ("First low reading:", f"{first_low[1]:.1f} mg/dL", f"at {clock(parse(first_low[0]))}")
+    for row, text in enumerate(callout):
+        shown += label(chart.width - chart.right, chart.y(150) + 18 * row, text, "low-callout", "end")
     chart.raw(f'<g id="after" class="after">{shown}</g>')
     return chart.svg("Ramesh's glucose readings until 10:50 am with the forecast, and the readings that followed.")
 
@@ -263,7 +275,7 @@ def medicine_changes(compare: dict) -> list[str]:
         unit = new["unit"]
         changes.append(
             f'{esc(new["display_name"])}: {old["dose"]:g} {esc(unit)} at {clock(parse(old["time"]))} '
-            f'<span class="arrow">becomes</span> <strong>{new["dose"]:g} {esc(unit)} at {clock(parse(new["time"]))}</strong>'
+            f'becomes <strong>{new["dose"]:g} {esc(unit)} at {clock(parse(new["time"]))}</strong>'
         )
     return changes
 
@@ -275,8 +287,31 @@ def percent(chance: dict) -> str:
     return f'{chance["percent"]}%'
 
 
+def chance_cell(chance: dict) -> str:
+    width = max(chance["value"] * 100, 1)
+    return f'<td><b>{percent(chance)}</b><span class="bar" aria-hidden="true"><i style="width:{width:.0f}%"></i></span></td>'
+
+
+def comparison_table(rows: list[tuple[str, str, str]]) -> str:
+    """A table with one row for each result and one column for each plan. The cells are ready HTML."""
+    body = "".join(f'<tr><th scope="row">{esc(name)}</th>{plan_a}{plan_b}</tr>' for name, plan_a, plan_b in rows)
+    return (
+        '<table class="compare"><thead><tr><td></td><th scope="col">Plan A</th><th scope="col">Plan B</th></tr></thead>'
+        f"<tbody>{body}</tbody></table>"
+    )
+
+
+def lowest_cell(summary: dict) -> str:
+    return f'<td><b>{summary["lowest_glucose_mg_dl"]:.0f}</b><span>mg/dL at {esc(summary["lowest_glucose_time_text"])}</span></td>'
+
+
+def initials(name: str) -> str:
+    return "".join(word[0] for word in name.split()[:2])
+
+
 def build(api: Api) -> str:
-    patients = api.get("/patients")
+    # A doctor can add local patients to the same API. They must never reach the public page.
+    patients = [p for p in api.get("/patients") if p["source"] == "synthetic"]
     names = {p["patient_id"]: p for p in patients}
     ramesh, sunita = names[RAMESH], names[SUNITA]
 
@@ -315,14 +350,14 @@ def build(api: Api) -> str:
 
     rows = []
     listed = [p for p in patients if p["patient_id"] not in LIVES_ALONE]
-    for rank, p in enumerate(listed, start=1):
+    for p in listed:
         status = {"approved": "Approved", "draft": "Draft", "not_started": "Not started"}.get(p["plan_status"], p["plan_status"])
         rows.append(
-            f'<li class="patient{" top" if rank == 1 else ""}">'
-            f'<div><strong>{esc(p["name"])}</strong>, {p["age"]}<br>'
-            f'<span class="muted">{esc(p["fast"])}, {esc(p["fast_date_text"])}</span></div>'
-            f'<div class="right"><span class="chance">{percent(p["chance_of_low_during_fast"])}</span>'
-            f'<span class="muted small">chance of low</span><span class="status">{status}</span></div></li>'
+            f'<li class="person"><span class="avatar" aria-hidden="true">{esc(initials(p["name"]))}</span>'
+            f'<div><span class="name">{esc(p["name"])}, Age {p["age"]}</span>'
+            f'<span class="muted small">{esc(p["fast"])}, {esc(p["fast_date_text"])}</span></div>'
+            f'<div class="chance"><b>{percent(p["chance_of_low_during_fast"])}</b><span class="muted small">chance of low</span></div>'
+            f'<span class="status">Plan status: {status}</span></li>'
         )
 
     reasons = "".join(
@@ -330,7 +365,7 @@ def build(api: Api) -> str:
         for r in at_alert["reasons"]
     )
     evidence = "".join(
-        f'<li><span class="big">{esc(v)}</span><span>{esc(t)}</span><span class="muted small">{esc(d)}</span></li>'
+        f'<li><b>{esc(v)}</b><span>{esc(t)}</span><span class="muted small">{esc(d)}</span></li>'
         for v, t, d in EVIDENCE
     )
     caution_html = ""
@@ -346,6 +381,7 @@ def build(api: Api) -> str:
     return PAGE.format(
         css=CSS,
         script=SCRIPT,
+        logo=LOGO,
         repo=REPO,
         patient_rows="".join(rows),
         ramesh_name=esc(ramesh["name"]),
@@ -354,12 +390,12 @@ def build(api: Api) -> str:
         ramesh_date=esc(ramesh["fast_date_text"]),
         r_change="".join(f"<li>{c}</li>" for c in r_changes),
         plans_chart=plans_chart(r_compare),
-        ra_low=f'{ra["lowest_glucose_mg_dl"]:.0f}',
-        rb_low=f'{rb["lowest_glucose_mg_dl"]:.0f}',
-        ra_chance=percent(ra["chance_of_low_during_fast"]),
-        rb_chance=percent(rb["chance_of_low_during_fast"]),
-        ra_time=esc(ra["lowest_glucose_time_text"]),
-        rb_time=esc(rb["lowest_glucose_time_text"]),
+        r_table=comparison_table(
+            [
+                ("Predicted lowest glucose", lowest_cell(ra), lowest_cell(rb)),
+                ("Chance of low blood sugar", chance_cell(ra["chance_of_low_during_fast"]), chance_cell(rb["chance_of_low_during_fast"])),
+            ]
+        ),
         alert_time=clock(alert_time),
         alert_chance=percent(at_alert["chance_of_low_next_60_min"]),
         alert_word=esc(at_alert["chance_of_low_next_60_min"]["word"].lower()),
@@ -370,10 +406,12 @@ def build(api: Api) -> str:
         sunita_name=esc(sunita["name"]),
         sunita_fast=esc(sunita["fast"]),
         s_change="".join(f"<li>{c}</li>" for c in s_changes),
-        sa_low=percent(sa["chance_of_low_during_fast"]),
-        sb_low=percent(sb["chance_of_low_during_fast"]),
-        sa_high=percent(sa["chance_of_high_after_fast"]),
-        sb_high=percent(sb["chance_of_high_after_fast"]),
+        s_table=comparison_table(
+            [
+                ("Chance of low blood sugar during the fast", chance_cell(sa["chance_of_low_during_fast"]), chance_cell(sb["chance_of_low_during_fast"])),
+                ("Chance of high blood sugar after the fast", chance_cell(sa["chance_of_high_after_fast"]), chance_cell(sb["chance_of_high_after_fast"])),
+            ]
+        ),
         caution=caution_html,
         approved=esc(approved_text),
         plan_en=plan_en,
@@ -383,125 +421,162 @@ def build(api: Api) -> str:
 
 
 CSS = """
-@font-face { font-family: "Fraunces"; font-weight: 700; font-display: swap; src: url("fonts/Fraunces_72pt-Bold.woff2") format("woff2"); }
-@font-face { font-family: "Plus Jakarta Sans"; font-weight: 400; font-display: swap; src: url("fonts/PlusJakartaSans-Regular.woff2") format("woff2"); }
-@font-face { font-family: "Plus Jakarta Sans"; font-weight: 600; font-display: swap; src: url("fonts/PlusJakartaSans-SemiBold.woff2") format("woff2"); }
-@font-face { font-family: "Plus Jakarta Sans"; font-weight: 700; font-display: swap; src: url("fonts/PlusJakartaSans-Bold.woff2") format("woff2"); }
+@font-face { font-family: "Noto Sans"; font-weight: 400; font-display: swap; src: url("fonts/noto-sans-latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family: "Noto Sans"; font-weight: 600; font-display: swap; src: url("fonts/noto-sans-latin-600-normal.woff2") format("woff2"); }
 @font-face { font-family: "Noto Sans Devanagari"; font-weight: 400; font-display: swap; src: url("fonts/noto-sans-devanagari-devanagari-400-normal.woff2") format("woff2"); unicode-range: U+0900-097F, U+1CD0-1CF9, U+200C-200D, U+20A8, U+20B9, U+25CC, U+A830-A839, U+A8E0-A8FF; }
 @font-face { font-family: "Noto Sans Devanagari"; font-weight: 600; font-display: swap; src: url("fonts/noto-sans-devanagari-devanagari-600-normal.woff2") format("woff2"); unicode-range: U+0900-097F, U+1CD0-1CF9, U+200C-200D, U+20A8, U+20B9, U+25CC, U+A830-A839, U+A8E0-A8FF; }
+/* These colours are the same as in frontend/src/index.css and frontend/src/charts/theme.ts. */
 :root {
-  --bg: #F6F4EF; --card: #FFFFFF; --ink: #1A1D1E; --muted: #5F686B; --line: #E2DED3;
-  --teal: #0F6B73; --deep: #0E2A33; --amber: #C2690B; --amber-soft: #FBEFE1; --a: #8A9396;
-  --serif: "Fraunces", Georgia, serif;
-  --sans: "Plus Jakarta Sans", "Noto Sans Devanagari", "Nirmala UI", system-ui, sans-serif;
+  --frame: #0e3d43; --frame-end: #2b2a72; --on-frame: #d9ecec; --on-frame-accent: #7fd1d6;
+  --panel: #f2f6f6; --card: #ffffff; --ink: #10272b; --muted: #4f6165; --line: #d5dfe0;
+  --teal: #00646d; --teal-soft: #e2f0f1; --fast: #3730a3; --fast-soft: #eeedfb;
+  --plan-a: #246bc2; --plan-b: #c84b18; --low: #a14a00; --alert: #b42318;
   color-scheme: light;
 }
 * { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; }
-body { margin: 0; background: var(--bg); color: var(--ink); font: 400 16px/1.55 var(--sans); }
-.research-notice { margin: 0; padding: 10px 16px; background: var(--amber-soft); color: #8A4A06; font-weight: 700; font-size: 14px; text-align: center; border-bottom: 1px solid var(--line); }
-main { max-width: 600px; margin: 0 auto; padding: 0 16px 48px; }
-header.hero { background: var(--deep); color: #F4F3EE; padding: 28px 16px 26px; }
-header.hero .wrap { max-width: 600px; margin: 0 auto; }
-.kicker { font: 700 12px/1.4 var(--sans); letter-spacing: .12em; text-transform: uppercase; color: #E58A2A; margin: 0 0 8px; }
-h1 { font: 700 40px/1.05 var(--serif); margin: 0 0 10px; }
-.hero p { margin: 0 0 10px; color: #DCE5E4; }
-.synthetic { display: inline-block; margin-top: 6px; font-size: 13px; color: #A9BDBF; border: 1px solid #2E5560; border-radius: 999px; padding: 4px 12px; }
-nav.steps { position: sticky; top: 0; z-index: 2; background: rgba(246,244,239,.94); backdrop-filter: blur(6px); border-bottom: 1px solid var(--line); }
-nav.steps ol { display: flex; gap: 6px; overflow-x: auto; list-style: none; margin: 0 auto; padding: 10px 16px; max-width: 600px; scrollbar-width: none; }
-nav.steps a { display: block; white-space: nowrap; font-size: 13px; font-weight: 600; color: var(--teal); text-decoration: none; padding: 6px 12px; border-radius: 999px; background: #E6EFEE; }
-section { padding-top: 34px; scroll-margin-top: 56px; }
-.step { font: 700 12px/1.4 var(--sans); letter-spacing: .12em; text-transform: uppercase; color: var(--amber); margin: 0 0 6px; }
-h2 { font: 700 27px/1.15 var(--serif); margin: 0 0 10px; }
-h3 { font-size: 16px; margin: 18px 0 6px; }
-p { margin: 0 0 12px; }
-.muted { color: var(--muted); }
-.small { font-size: 13px; }
-.card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px; margin: 14px 0; }
-ul.patients { list-style: none; padding: 0; margin: 14px 0; }
-.patient { display: flex; justify-content: space-between; gap: 12px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; margin-bottom: 8px; }
-.patient.top { border: 2px solid var(--amber); }
-.patient .right { text-align: right; display: flex; flex-direction: column; align-items: flex-end; flex: none; }
-.patient .right .small { white-space: nowrap; }
-.chance { font: 700 22px/1.1 var(--serif); }
-.status { font-size: 12px; font-weight: 600; color: var(--teal); margin-top: 2px; }
-.compare { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 14px 0; }
-.compare > div { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 12px; }
-.compare .tag { font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
-.compare .a .tag { color: #6B7477; } .compare .b .tag { color: var(--teal); }
-.compare .num { font: 700 30px/1.1 var(--serif); margin: 4px 0 0; white-space: nowrap; }
-.compare .num small { font: 600 14px/1 var(--sans); color: var(--muted); }
-.compare .b .num { color: var(--teal); }
-.legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 13px; margin: 4px 0 6px; }
-.legend span::before { content: ""; display: inline-block; width: 16px; height: 3px; border-radius: 2px; margin-right: 6px; vertical-align: middle; background: currentColor; }
-.legend .la { color: #6B7477; } .legend .lb { color: var(--teal); } .legend .lg { color: var(--ink); } .legend .lf { color: var(--teal); }
-.legend .lr { color: #B4232A; } .legend .lr.shown { display: inline; } .legend .lr::before { width: 7px; height: 7px; border-radius: 50%; }
-.legend .lf::before { background: repeating-linear-gradient(90deg, currentColor 0 4px, transparent 4px 7px); }
-svg { display: block; width: 100%; height: auto; font-family: var(--sans); }
-svg .grid { stroke: #ECE8DE; stroke-width: 1; }
-svg .axis { fill: #6B7477; font-size: 11px; }
-svg .low { stroke: var(--amber); stroke-width: 1.5; stroke-dasharray: 5 4; }
-svg .low-label { fill: var(--amber); font-size: 11px; font-weight: 600; }
-svg .band-a { fill: #8A9396; opacity: .16; } svg .band-b { fill: #0F6B73; opacity: .16; } svg .band-f { fill: #0F6B73; opacity: .14; }
-svg .line-a { fill: none; stroke: #8A9396; stroke-width: 2; stroke-linejoin: round; }
-svg .line-b { fill: none; stroke: #0F6B73; stroke-width: 2.5; stroke-linejoin: round; }
-svg .line-g { fill: none; stroke: #1A1D1E; stroke-width: 2; stroke-linejoin: round; }
-svg .line-f { fill: none; stroke: #0F6B73; stroke-width: 2; stroke-dasharray: 4 3; }
-svg .dot-a { fill: #8A9396; stroke: #fff; stroke-width: 2; } svg .dot-b { fill: #0F6B73; stroke: #fff; stroke-width: 2; }
-svg .val-a { fill: #5F686B; font-size: 12px; font-weight: 700; } svg .val-b { fill: #0F6B73; font-size: 12px; font-weight: 700; }
-svg .alert-line { stroke: var(--amber); stroke-width: 2; }
-svg .alert-label { fill: var(--amber); font-size: 11px; font-weight: 700; }
-svg .after { opacity: 0; transition: opacity .4s ease; }
-svg .after.shown { opacity: 1; }
-svg .dot-after { fill: #B4232A; } svg .dot-low { fill: #B4232A; stroke: #fff; stroke-width: 2; }
-svg .low-callout { fill: #B4232A; font-size: 11.5px; font-weight: 700; }
-.alert { border: 2px solid var(--amber); background: var(--amber-soft); border-radius: 14px; padding: 14px 16px; margin: 14px 0; }
-.alert .title { font-weight: 700; color: #8A4A06; margin: 0 0 6px; }
-.alert ol { margin: 6px 0 0; padding-left: 20px; }
-.alert li { margin: 4px 0; }
-.toggle { display: flex; gap: 8px; flex-wrap: wrap; margin: 10px 0; }
-button { font: 600 14px/1 var(--sans); color: var(--teal); background: #fff; border: 1.5px solid var(--teal); border-radius: 999px; padding: 10px 16px; min-height: 44px; cursor: pointer; }
-button[aria-pressed="true"] { background: var(--teal); color: #fff; }
-.reveal { display: none; } .reveal.shown { display: block; }
-.outcome { border-left: 4px solid #B4232A; padding: 6px 0 6px 12px; margin: 12px 0; }
-ul.changes { padding-left: 20px; margin: 8px 0; }
-ul.changes li { margin: 6px 0; }
-.arrow { color: var(--muted); font-size: 13px; }
-.trade { display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; align-items: baseline; }
-.trade .num { font: 700 22px/1.2 var(--serif); white-space: nowrap; }
-.trade .good { color: var(--teal); } .trade .watch { color: var(--amber); }
-.caution { font-size: 14px; background: #F1F4F4; border-radius: 10px; padding: 10px 12px; margin: 12px 0; }
-.plan { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 16px; margin: 12px 0; font-size: 15px; }
-.plan h1 { font: 700 20px/1.3 var(--sans); margin: 0 0 4px; }
-.plan h2 { font: 700 16px/1.3 var(--sans); margin: 16px 0 4px; border-bottom: 1px solid #E2DED3; padding-bottom: 3px; }
-.plan .patient { display: block; border: 0; padding: 0; margin: 0 0 10px; font-weight: 600; background: none; }
-.plan .rule { border: 3px solid #B42318; border-radius: 8px; padding: 10px 12px; margin: 12px 0; font-weight: 700; background: #FFF5F4; }
-.plan .rule-title { display: block; font-size: 12px; letter-spacing: .05em; text-transform: uppercase; color: #B42318; }
-.plan .fast { border-left: 5px solid #3730A3; background: #EEEDFB; border-radius: 0 8px 8px 0; padding: 2px 12px 6px; margin: 16px 0 6px; }
-.plan .fast h2 { color: #3730A3; border-bottom-color: #C7C4EF; }
-.plan .approval { margin-top: 16px; padding: 8px 12px; border: 1px solid #0B6B3A; border-radius: 8px; font-weight: 600; }
-.plan .note { color: #52514E; font-size: 13px; margin-top: 12px; }
-.plan ul { padding-left: 20px; }
-.plan .time { font-weight: 600; white-space: nowrap; }
-ul.facts { list-style: none; padding: 0; margin: 12px 0; }
-ul.facts li { padding: 10px 0; border-top: 1px solid var(--line); }
-ul.evidence { list-style: none; padding: 0; margin: 12px 0; display: grid; gap: 10px; }
-ul.evidence li { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; display: flex; flex-direction: column; }
-ul.evidence .big { font: 700 26px/1.1 var(--serif); color: var(--teal); }
-footer { background: var(--deep); color: #DCE5E4; padding: 26px 16px 34px; font-size: 14px; }
-footer .wrap { max-width: 600px; margin: 0 auto; }
-footer a { color: #7FD1D6; }
+html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
+body { margin: 0; isolation: isolate; background: var(--frame); color: var(--ink); font: 400 17px/1.55 "Noto Sans", "Noto Sans Devanagari", "Nirmala UI", system-ui, sans-serif; }
+/* The picture is a layer that stays still behind the page, because a fixed background scrolls unevenly on phones. */
+body::before { content: ""; position: fixed; inset: 0; z-index: -1; background: url("glucose-lines.svg") center / cover, linear-gradient(135deg, var(--frame) 0%, #13505a 40%, var(--frame-end) 100%); }
+.wrap { max-width: 1080px; margin: 0 auto; padding: 0 20px; }
+strong, h1, h2, h3, th { font-weight: 600; }
+p { margin: 0 0 14px; max-width: 65ch; }
 a { color: var(--teal); }
-:focus-visible { outline: 3px solid var(--amber); outline-offset: 2px; }
-@media (prefers-reduced-motion: reduce) { svg .after { transition: none; } html { scroll-behavior: auto; } }
-@media (min-width: 640px) { h1 { font-size: 52px; } h2 { font-size: 32px; } }
+.muted { color: var(--muted); }
+.small { font-size: 16px; }
+:focus-visible { outline: 3px solid #1a8792; outline-offset: 3px; border-radius: 6px; }
+.skip { position: absolute; left: 12px; top: -80px; z-index: 5; background: #fff; padding: 12px 18px; border-radius: 10px; }
+.skip:focus { top: 12px; }
+
+.hero { color: var(--on-frame); padding: 20px 0 32px; }
+.brand { display: flex; align-items: center; gap: 8px; margin: 0; color: #fff; font-size: 20px; font-weight: 600; }
+.brand svg { width: 26px; height: 26px; flex: none; }
+.hero h1 { margin: 40px 0 16px; max-width: 14ch; color: #fff; font-size: 40px; line-height: 1.12; letter-spacing: -.02em; text-wrap: balance; }
+.notice { display: flex; gap: 10px; margin: 24px 0 0; padding: 14px 16px; border: 1px solid rgba(217, 236, 236, .35); border-radius: 12px; background: rgba(14, 61, 67, .6); color: #fff; font-weight: 600; }
+.notice svg { width: 22px; height: 22px; flex: none; margin-top: 2px; color: var(--on-frame-accent); }
+.start { display: inline-flex; align-items: center; min-height: 48px; margin-top: 8px; padding: 0 22px; border-radius: 10px; background: #fff; color: var(--frame); font-weight: 600; text-decoration: none; transition: background-color .15s ease; }
+.start:hover { background: var(--on-frame); }
+.hero :focus-visible, nav :focus-visible, footer :focus-visible { outline-color: var(--on-frame-accent); }
+
+nav { position: sticky; top: 0; z-index: 2; background: rgba(14, 61, 67, .96); border-block: 1px solid rgba(255, 255, 255, .1); }
+nav ol { display: flex; gap: 4px; max-width: 1080px; margin: 0 auto; padding: 8px 16px; overflow-x: auto; list-style: none; scrollbar-width: none; }
+nav a { display: flex; align-items: center; min-height: 44px; padding: 0 14px; border-radius: 9px; color: var(--on-frame); font-size: 16px; white-space: nowrap; text-decoration: none; transition: background-color .15s ease; }
+nav a:hover { background: rgba(255, 255, 255, .1); }
+nav a[aria-current] { background: #fff; color: var(--frame); font-weight: 600; }
+
+main { max-width: 1080px; margin: 12px 8px 20px; padding: 0 16px; border-radius: 20px; background: var(--panel); box-shadow: 0 20px 60px rgba(0, 0, 0, .25); }
+section { padding: 40px 0; scroll-margin-top: 62px; }
+section + section { border-top: 1px solid var(--line); }
+.step { display: flex; align-items: center; gap: 10px; margin: 0 0 12px; color: var(--teal); font-weight: 600; }
+.step b { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--teal); color: #fff; font-weight: 600; }
+h2 { margin: 0 0 14px; font-size: 28px; line-height: 1.2; letter-spacing: -.012em; text-wrap: balance; }
+section > div { min-width: 0; }
+.card { padding: 16px; border: 1px solid var(--line); border-radius: 14px; background: var(--card); }
+.stack { display: grid; gap: 14px; margin-top: 20px; }
+.stack > * { margin: 0; min-width: 0; }
+
+.people { display: grid; margin: 20px 0 0; padding: 0; list-style: none; border: 1px solid var(--line); border-radius: 14px; background: var(--card); }
+.person { display: grid; grid-template-columns: 44px 1fr auto; gap: 2px 12px; align-items: center; padding: 16px; }
+.person + .person { border-top: 1px solid var(--line); }
+.avatar { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--teal-soft); color: var(--teal); font-size: 16px; font-weight: 600; }
+.person .name { display: block; font-size: 18px; font-weight: 600; }
+.person .chance { text-align: right; }
+.person .chance b { display: block; font-size: 24px; line-height: 1.2; font-weight: 600; }
+.status { grid-column: 2 / -1; color: var(--muted); font-size: 16px; }
+
+.legend { display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 0 0 8px; padding: 0; list-style: none; font-size: 16px; }
+.legend li { display: flex; align-items: center; gap: 8px; }
+.legend li::before { content: ""; width: 18px; height: 3px; border-radius: 2px; background: var(--key); }
+.legend .key-a { --key: var(--plan-a); } .legend .key-b { --key: var(--plan-b); }
+.legend .key-forecast::before { background: repeating-linear-gradient(90deg, var(--plan-a) 0 5px, transparent 5px 8px); }
+.legend .key-after::before { width: 9px; height: 9px; border-radius: 50%; background: var(--plan-a); }
+.legend .key-target::before { height: 14px; background: #e4f4e4; border: 1px solid #b5d8b5; }
+.chart { display: block; width: 100%; height: auto; font-family: inherit; }
+.chart .target { fill: rgba(12, 163, 12, .08); }
+.chart .grid { stroke: #e1e8e8; }
+.chart text { font-size: 15px; }
+.chart .axis { fill: #52514e; }
+.chart .low { stroke: var(--low); stroke-width: 1.5; stroke-dasharray: 5 4; }
+.chart .low-label { fill: var(--low); font-weight: 600; }
+.chart .band-a, .chart .band-f { fill: var(--plan-a); opacity: .14; } .chart .band-b { fill: var(--plan-b); opacity: .13; }
+.chart polyline { fill: none; stroke-width: 2.4; stroke-linejoin: round; }
+.chart .line-a, .chart .line-g, .chart .line-f { stroke: var(--plan-a); } .chart .line-b { stroke: var(--plan-b); }
+.chart .line-f { stroke-dasharray: 5 4; }
+.chart .dot-a, .chart .dot-b, .chart .dot-low { stroke: #fff; stroke-width: 2; }
+.chart .dot-a, .chart .dot-after { fill: var(--plan-a); } .chart .dot-b { fill: var(--plan-b); } .chart .dot-low { fill: var(--low); }
+.chart .val-a { fill: var(--plan-a); font-weight: 600; } .chart .val-b { fill: var(--plan-b); font-weight: 600; }
+.chart .alert-line { stroke: var(--alert); stroke-width: 2; }
+.chart .alert-label { fill: var(--alert); font-weight: 600; }
+.chart .low-callout { fill: var(--low); font-weight: 600; }
+.chart .after { opacity: 0; transition: opacity .3s ease; } .chart .after.shown { opacity: 1; }
+
+.compare { width: 100%; border-collapse: collapse; }
+.compare th, .compare td { padding: 12px 8px; text-align: left; vertical-align: top; }
+.compare thead th { padding-top: 0; }
+.compare thead th:nth-child(2) { color: var(--plan-a); } .compare thead th:nth-child(3) { color: var(--plan-b); }
+.compare tbody tr { border-top: 1px solid var(--line); }
+.compare tbody th { width: 38%; padding-left: 0; color: var(--muted); font-size: 16px; font-weight: 400; }
+.compare td b { display: block; font-size: 22px; line-height: 1.25; font-weight: 600; }
+.compare td span { color: var(--muted); font-size: 16px; }
+.bar { display: block; height: 6px; margin-top: 6px; border-radius: 3px; background: #e4ebeb; overflow: hidden; }
+.bar i { display: block; height: 100%; border-radius: 3px; background: var(--plan-a); }
+td:nth-child(3) .bar i { background: var(--plan-b); }
+.changes { margin: 0 0 14px; padding: 0; list-style: none; }
+.changes li { margin-top: 8px; padding: 12px 16px; border-radius: 10px; background: var(--teal-soft); }
+
+.alert { padding: 18px; border: 2px solid var(--alert); border-radius: 14px; background: #fff5f4; }
+.alert .title { margin: 0 0 12px; color: var(--alert); font-size: 18px; font-weight: 600; }
+.alert .title b { display: block; font-size: 32px; line-height: 1.15; }
+.alert ol { margin: 14px 0 0; padding-left: 22px; } .alert li { margin: 6px 0; }
+.switch { display: inline-flex; gap: 4px; padding: 4px; border-radius: 12px; background: #dfe8e8; }
+button { min-height: 44px; padding: 0 18px; border: 0; border-radius: 9px; background: transparent; color: var(--ink); font-family: inherit; font-size: 16px; font-weight: 600; line-height: 1.2; cursor: pointer; transition: background-color .15s ease, transform .15s ease; }
+.switch button[aria-pressed="true"] { background: #fff; box-shadow: 0 1px 3px rgba(16, 39, 43, .2); }
+.switch button[aria-pressed="false"]:hover { background: rgba(255, 255, 255, .5); }
+.main-button { width: 100%; min-height: 50px; background: var(--teal); color: #fff; } .main-button:hover { background: #005059; }
+button:active { transform: scale(.98); }
+.reveal { display: none !important; } .reveal.shown { display: block !important; } li.reveal.shown { display: flex !important; }
+.outcome { padding: 14px 16px; border-radius: 12px; background: #fdf1e3; color: #6b3200; }
+.caution { padding: 14px 16px; border: 1px solid #f0cf7a; border-radius: 12px; background: #fffaeb; }
+
+.tray { padding: 16px 8px; border-radius: 16px; background: #d9dfe0; }
+.plan { max-width: 794px; margin: 0 auto; padding: 22px 18px; background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, .14), 0 10px 30px rgba(0, 0, 0, .08); }
+.plan h1 { margin: 0 0 4px; font-size: 23px; line-height: 1.3; }
+.plan h2 { margin: 22px 0 8px; padding-bottom: 4px; border-bottom: 1px solid var(--line); font-size: 18px; letter-spacing: 0; }
+.plan section { padding: 0; } .plan .patient { font-weight: 600; }
+.plan .rule { margin: 14px 0; padding: 12px 14px; border: 2px solid var(--alert); border-radius: 8px; background: #fff5f4; font-weight: 600; }
+.plan .rule-title { display: block; color: var(--alert); }
+.plan .fast { margin: 16px 0; padding: 12px 14px 2px; border: 0; border-left: 5px solid var(--fast); background: var(--fast-soft); }
+.plan .fast h2 { margin-top: 0; border-color: #c7c4ef; color: var(--fast); }
+.plan .approval { padding: 10px 12px; border: 1px solid #0b6b3a; border-radius: 8px; font-weight: 600; }
+.plan .note { color: var(--muted); font-size: 16px; } .plan ul { padding-left: 22px; } .plan .time { font-weight: 600; white-space: nowrap; }
+
+.facts { margin: 0; padding: 0; list-style: none; }
+.facts li { padding: 14px 0; } .facts li + li { border-top: 1px solid var(--line); }
+.evidence { display: grid; gap: 0 32px; margin: 20px 0; padding: 0; list-style: none; }
+.evidence li { padding: 18px 0; border-top: 1px solid var(--line); }
+.evidence b { display: block; color: var(--teal); font-size: 28px; line-height: 1.2; }
+.evidence span { display: block; margin-top: 4px; }
+footer { padding: 16px 0 40px; color: var(--on-frame); } footer a { color: var(--on-frame-accent); }
+
+@media (max-width: 479px) { .avatar { display: none; } .person { grid-template-columns: 1fr auto; } .person .name { font-size: 17px; } .status { grid-column: 1 / -1; } }
+@media (min-width: 640px) { .chart text { font-size: 9px; } .evidence { grid-template-columns: 1fr 1fr; } .tray { padding: 28px; } .plan { padding: 44px 48px; } .main-button { width: auto; justify-self: start; } }
+@media (min-width: 900px) {
+  .hero { padding: 24px 0 56px; } .hero h1 { margin-top: 64px; font-size: 60px; }
+  .hero .columns { display: grid; grid-template-columns: 1.15fr 1fr; gap: 56px; align-items: end; }
+  main { margin: 20px auto; padding: 0 48px; border-radius: 24px; } section { padding: 64px 0; } h2 { font-size: 36px; }
+  .split { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 48px; align-items: start; }
+  .split > .stack, .split > .people { margin-top: 0; }
+  .card { padding: 24px; } .chart text { font-size: 11px; }
+}
+@media (min-width: 1100px) { main { width: 1080px; } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } html { scroll-behavior: auto; } }
 """
 
 SCRIPT = """
 document.querySelectorAll("[data-reveal]").forEach(function (button) {
   button.addEventListener("click", function () {
-    var shown = button.getAttribute("aria-pressed") !== "true";
-    button.setAttribute("aria-pressed", String(shown));
+    var shown = button.getAttribute("aria-expanded") !== "true";
+    button.setAttribute("aria-expanded", String(shown));
     button.textContent = shown ? button.dataset.hideText : button.dataset.showText;
     document.querySelectorAll(button.dataset.reveal).forEach(function (el) { el.classList.toggle("shown", shown); });
   });
@@ -519,6 +594,25 @@ document.querySelectorAll("[data-lang-group]").forEach(function (group) {
     });
   });
 });
+var stepLinks = document.querySelectorAll("nav a");
+function markCurrentStep() {
+  var current = null;
+  stepLinks.forEach(function (link) {
+    if (document.querySelector(link.hash).getBoundingClientRect().top < window.innerHeight * 0.4) current = link;
+  });
+  if (!current) stepLinks[0].closest("ol").scrollLeft = 0;
+  stepLinks.forEach(function (link) {
+    if (link === current && !link.hasAttribute("aria-current")) {
+      link.setAttribute("aria-current", "step");
+      var list = link.closest("ol");
+      list.scrollLeft = link.offsetLeft - list.offsetLeft - (list.clientWidth - link.offsetWidth) / 2;
+    } else if (link !== current) {
+      link.removeAttribute("aria-current");
+    }
+  });
+}
+window.addEventListener("scroll", markCurrentStep, { passive: true });
+markCurrentStep();
 """
 
 PAGE = """<!doctype html>
@@ -528,21 +622,29 @@ PAGE = """<!doctype html>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Rozmarra: a guided demo run</title>
 <meta name="description" content="A research demo of the Rozmarra prototype with synthetic patients. Rozmarra is a digital twin for adults with Type 2 Diabetes who keep religious fasts, tested on past records and synthetic data. It is not for the care of any person.">
-<meta name="theme-color" content="#0E2A33">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230E2A33'/%3E%3Ccircle cx='16' cy='16' r='7' fill='none' stroke='%23D9770F' stroke-width='3'/%3E%3C/svg%3E">
-<link rel="preload" href="fonts/Fraunces_72pt-Bold.woff2" as="font" type="font/woff2" crossorigin>
+<meta name="theme-color" content="#0e3d43">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230e3d43'/%3E%3Cpath transform='translate(4 4)' d='{logo}' fill='none' stroke='%237fd1d6' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="preload" href="fonts/noto-sans-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
 <style>{css}</style>
 </head>
 <body>
-<p class="research-notice" role="note">Research demo with synthetic patients. Not for the care of any person.</p>
+<a class="skip" href="#list">Skip to step 1</a>
 <header class="hero"><div class="wrap">
-<p class="kicker">Built for the Digital Twin Challenge 2026. The organiser has not endorsed this work.</p>
-<h1>Rozmarra</h1>
-<p>Rozmarra is a research prototype of a digital twin for adults with Type 2 Diabetes who keep a religious fast. The team tests it on past records and synthetic data. This page walks through one run of the prototype, in five steps.</p>
-<span class="synthetic">Every patient on this page is synthetic.</span>
+<p class="brand"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#7fd1d6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="{logo}"/></svg>Rozmarra</p>
+<div class="columns">
+<div>
+<h1>Follow one guided run of the prototype</h1>
+<a class="start" href="#list">Start with the doctor's list</a>
+</div>
+<div>
+<p class="notice" role="note"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></svg><span>Research demo with synthetic patients. Not for the care of any person.</span></p>
+<p style="margin-top:20px">Rozmarra is a research prototype of a digital twin for adults with Type 2 Diabetes who keep a religious fast. The team tests it on past records and synthetic data. This page walks through one run of the prototype, in five steps. Every patient on this page is synthetic.</p>
+<p style="margin:0">Built for the Digital Twin Challenge 2026. The organiser has not endorsed this work.</p>
+</div>
+</div>
 </div></header>
 
-<nav class="steps" aria-label="Steps"><ol>
+<nav aria-label="Steps"><ol>
 <li><a href="#list">1. The list</a></li>
 <li><a href="#plans">2. Before the fast</a></li>
 <li><a href="#monitor">3. A replayed fast</a></li>
@@ -552,73 +654,80 @@ PAGE = """<!doctype html>
 </ol></nav>
 
 <main>
-<section id="list">
-<p class="step">Step 1 · The doctor's list</p>
+<section id="list" class="split">
+<div>
+<p class="step"><b>1</b>The doctor's list</p>
 <h2>Dr Ananya sees who needs her first.</h2>
 <p>Dr Ananya is a fictional doctor. The prototype sorts her synthetic patients by the estimated chance of low blood sugar during the fast, so Ramesh is at the top.</p>
-<ul class="patients">{patient_rows}</ul>
+</div>
+<ul class="people">{patient_rows}</ul>
 </section>
 
-<section id="plans">
-<p class="step">Step 2 · Before the fast</p>
+<section id="plans" class="split">
+<div>
+<p class="step"><b>2</b>Before the fast</p>
 <h2>The doctor tests a plan on Ramesh's twin.</h2>
-<p>{ramesh_name}, {ramesh_age}, keeps the {ramesh_fast} fast on {ramesh_date}. Plan A keeps his usual medicines. In Plan B, Dr Ananya changes one dose:</p>
+<p>{ramesh_name}, Age {ramesh_age}, keeps the {ramesh_fast} fast on {ramesh_date}. Plan A keeps his usual medicines. In Plan B, Dr Ananya changes one dose:</p>
 <ul class="changes">{r_change}</ul>
-<div class="card">
-<div class="legend"><span class="la">Plan A: usual dose</span><span class="lb">Plan B: changed dose</span></div>
-{plans_chart}
-<p class="muted small">The lines show the twin's middle estimate. The shaded bands show the range from the 10th to the 90th percentile.</p>
-</div>
-<div class="compare">
-<div class="a"><span class="tag">Plan A</span><p class="num">{ra_low} <small>mg/dL</small></p><p class="small muted">lowest, at {ra_time}</p><p class="num">{ra_chance}</p><p class="small muted">chance of low blood sugar</p></div>
-<div class="b"><span class="tag">Plan B</span><p class="num">{rb_low} <small>mg/dL</small></p><p class="small muted">lowest, at {rb_time}</p><p class="num">{rb_chance}</p><p class="small muted">chance of low blood sugar</p></div>
-</div>
 <p><strong>Rozmarra does not choose the dose.</strong> It shows what each plan may do, and the doctor decides.</p>
+</div>
+<div class="stack">
+<div class="card">
+<ul class="legend"><li class="key-a">Plan A: usual dose</li><li class="key-b">Plan B: changed dose</li><li class="key-target">Target range, 70 to 180 mg/dL</li></ul>
+{plans_chart}
+<p class="muted small" style="margin:10px 0 0">The lines show the twin's middle estimate in mg/dL. The shaded bands show the range from the 10th to the 90th percentile.</p>
+</div>
+<div class="card">{r_table}</div>
+</div>
 </section>
 
-<section id="monitor">
-<p class="step">Step 3 · A replayed fast</p>
+<section id="monitor" class="split">
+<div>
+<p class="step"><b>3</b>A replayed fast</p>
 <h2>At {alert_time}, the replay shows a warning.</h2>
 <p>The replay steps through Ramesh's recorded synthetic fasting day. At each five-minute step, the model uses only the readings recorded up to that moment.</p>
 <div class="alert" id="reasons">
-<p class="title">{alert_chance} chance of low blood sugar in the next 60 minutes ({alert_word}).</p>
-<div class="toggle" data-lang-group="#reasons"><button type="button" data-lang="en" aria-pressed="true">English</button><button type="button" data-lang="hi" aria-pressed="false">हिन्दी</button></div>
+<p class="title"><b>{alert_chance}</b> chance of low blood sugar in the next 60 minutes ({alert_word}).</p>
+<div class="switch" role="group" aria-label="Language of the reasons" data-lang-group="#reasons"><button type="button" data-lang="en" aria-pressed="true">English</button><button type="button" data-lang="hi" lang="hi" aria-pressed="false">हिन्दी</button></div>
 <ol>{reasons}</ol>
 </div>
+</div>
+<div class="stack">
 <div class="card">
-<div class="legend"><span class="lg">Readings until {alert_time}</span><span class="lf">Forecast</span><span class="lr reveal" id="after-key">Readings after the warning</span></div>
+<ul class="legend"><li class="key-a">Readings until {alert_time}</li><li class="key-forecast">Forecast</li><li class="key-after reveal" id="after-key">Readings after the warning</li></ul>
 {monitor_chart}
 </div>
-<div class="toggle"><button type="button" data-reveal="#after, #outcome, #after-key" aria-pressed="false" data-show-text="Show what happened next" data-hide-text="Hide what happened next">Show what happened next</button></div>
-<p class="outcome reveal" id="outcome">In the recorded synthetic day, his glucose fell below 70 mg/dL at <strong>{low_time}</strong>, {lead} minutes after the warning.</p>
+<button type="button" class="main-button" data-reveal="#after, #outcome, #after-key" aria-expanded="false" data-show-text="Show what happened next" data-hide-text="Hide what happened next">Show what happened next</button>
+<div role="status"><p class="outcome reveal" id="outcome" style="margin:0">In the recorded synthetic day, his glucose fell below 70 mg/dL at <strong>{low_time}</strong>, {lead} minutes after the warning.</p></div>
+</div>
 </section>
 
-<section id="tradeoff">
-<p class="step">Step 4 · Adjusting non-sulfonylurea medicines</p>
+<section id="tradeoff" class="split">
+<div>
+<p class="step"><b>4</b>Adjusting non-sulfonylurea medicines</p>
 <h2>Sunita fasts without food or water.</h2>
 <p>{sunita_name} keeps {sunita_fast}. Dr Ananya tests Plan B, which moves dapagliflozin to after the fast (with water) and morning metformin to sargi (with food), leaving glimepiride unchanged:</p>
 <ul class="changes">{s_change}</ul>
-<div class="card trade">
-<span>Chance of low blood sugar during the fast</span><span class="num good">{sa_low} → {sb_low}</span>
-<span>Chance of high blood sugar after the fast</span><span class="num watch">{sa_high} → {sb_high}</span>
 </div>
+<div class="stack">
+<div class="card">{s_table}</div>
 <p><strong>Rozmarra compares both risks without changing the sulfonylurea dose,</strong> because the twin refuses comparisons that differ only in a sulfonylurea dose. Both numbers are estimates for a synthetic patient.</p>
 {caution}
+</div>
 </section>
 
 <section id="plan">
-<p class="step">Step 5 · The draft plan</p>
+<p class="step"><b>5</b>The draft plan</p>
 <h2>After approval, the prototype prints a draft plan.</h2>
 <p>The plan comes from fixed, written templates in English and Hindi. No clinician has reviewed these templates, and they are drafts for synthetic patients only. The rule to break the fast comes first. {approved}.</p>
-<div class="toggle" data-lang-group="#plans-doc"><button type="button" data-lang="en" aria-pressed="true">English</button><button type="button" data-lang="hi" aria-pressed="false">हिन्दी</button></div>
-<div id="plans-doc">
+<div class="switch" role="group" aria-label="Language of the plan" data-lang-group="#plans-doc"><button type="button" data-lang="en" aria-pressed="true">English</button><button type="button" data-lang="hi" lang="hi" aria-pressed="false">हिन्दी</button></div>
+<div id="plans-doc" class="tray" style="margin-top:14px">
 <div class="plan" data-lang-block="en" lang="en">{plan_en}</div>
 <div class="plan" data-lang-block="hi" lang="hi" hidden>{plan_hi}</div>
 </div>
 </section>
 
-<section id="safe">
-<p class="step">Limits of the prototype</p>
+<section id="safe" class="split">
 <h2>What the prototype does not do.</h2>
 <ul class="facts">
 <li>Every sentence a patient reads comes from fixed, written templates. Rozmarra does not use AI to write medical advice.</li>
@@ -628,18 +737,17 @@ PAGE = """<!doctype html>
 </section>
 
 <section id="evidence">
-<p class="step">The evidence</p>
 <h2>How well did the model predict low blood sugar in the tests so far?</h2>
 <ul class="evidence">{evidence}</ul>
-<p class="small muted">“95 in 100” means that, when the model compared an hour that ended in low blood sugar with one that did not, it gave the risky hour the higher chance 95 times in 100. Random guessing would get 50. It is not accuracy. Technical measures: AUROC 0.946 on real data and 0.973 on synthetic fasting episodes.</p>
-<p class="small muted">Rozmarra is a research prototype tested on past records and synthetic data. It is not a medical device, it is not for the care of any person, and no clinician has reviewed its medical content.</p>
+<p class="muted">“95 in 100” means that, when the model compared an hour that ended in low blood sugar with one that did not, it gave the risky hour the higher chance 95 times in 100. Random guessing would get 50. It is not accuracy. Technical measures: AUROC 0.946 on real data and 0.973 on synthetic fasting episodes.</p>
+<p class="muted">Rozmarra is a research prototype tested on past records and synthetic data. It is not a medical device, it is not for the care of any person, and no clinician has reviewed its medical content.</p>
 </section>
 </main>
 
 <footer><div class="wrap">
 <p><strong>Team NOT_SOMEONE_IMPORTANT</strong>, IIT (ISM) Dhanbad: Shivansh Gautam, Aman Soni and Divy Sharma.</p>
 <p>The code, the model card and the data card are on GitHub: <a href="{repo}">github.com/lucifer-135/Rozmarra</a>.</p>
-<p class="small">Rozmarra (रोज़मर्रा) means “everyday”.</p>
+<p>Rozmarra (<span lang="hi">रोज़मर्रा</span>) means “everyday”.</p>
 </div></footer>
 <script>{script}</script>
 </body>
@@ -654,6 +762,7 @@ def main() -> None:
     page = build(Api(args.api))
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(page, encoding="utf-8", newline="\n")
+    shutil.copyfile(FRAME_PICTURE, OUT.parent / FRAME_PICTURE.name)
     print(f"Wrote {OUT.relative_to(ROOT)} ({len(page.encode('utf-8')) // 1024} KB)")
 
 

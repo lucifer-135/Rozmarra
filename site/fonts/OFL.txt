@@ -1,10 +1,7 @@
 The fonts in this folder are licensed under the SIL Open Font License, Version 1.1.
 
-- Fraunces: Copyright 2018 The Fraunces Project Authors (https://github.com/undercasetype/Fraunces).
-- Plus Jakarta Sans: Copyright 2020 The Plus Jakarta Sans Project Authors (https://github.com/tokotype/PlusJakartaSans).
+- Noto Sans: Copyright 2022 The Noto Project Authors (https://github.com/notofonts/latin-greek-cyrillic).
 - Noto Sans Devanagari: Copyright 2022 The Noto Project Authors (https://github.com/notofonts/devanagari).
-
-Fraunces and Plus Jakarta Sans were reduced to Latin characters and converted to WOFF2 so that the page loads quickly on a phone.
 
 -----------------------------------------------------------
 SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007
